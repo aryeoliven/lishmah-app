@@ -1,0 +1,687 @@
+import { supabase } from '../lib/supabase';
+import type {
+  AppSettingsConfig,
+  CompletionEvaluation,
+  ParashaProgressSummary,
+  StepCompletionRecord,
+  StepNumber,
+  UserProgress,
+} from '../types';
+import { compressAvatarImage } from '../utils/imageCompress';
+import {
+  ALL_SEVEN_STEPS,
+  clearSingleParashaLocally,
+  DEFAULT_APP_SETTINGS,
+  getBestQuizPearls,
+  markAllSevenCompletedForDev,
+  saveCachedAppSettings,
+  saveUserProgress,
+} from '../utils/storage';
+import { normalizeParashaKey } from './sefaria';
+
+interface ProfileRow {
+  id?: string;
+  display_name?: string | null;
+  avatar_url?: string | null;
+  is_admin?: boolean | null;
+  pearls_balance?: number | null;
+  flames_balance?: number | null;
+  current_streak?: number | null;
+  longest_streak?: number | null;
+  last_study_date?: string | null;
+}
+
+interface AppSettingsRow {
+  id?: number;
+  base_aliyah_pearls?: number | null;
+  chest_bonus_pearls?: number | null;
+  shabbat_safe_streak?: boolean | null;
+  shabbat_note_pearls?: number | null;
+  group_chest_pearls?: number | null;
+}
+
+interface AliyahProgressRow {
+  id?: string;
+  user_id?: string;
+  parasha_key?: string;
+  parasha_he?: string | null;
+  aliyah_num?: number | null;
+  aliyah_number?: number | null;
+  step_number?: number | null;
+  aliyah?: number | null;
+  completed?: boolean | null;
+  best_quiz_pearls?: number | null;
+  base_claimed?: boolean | null;
+  language?: string | null;
+  updated_at?: string | null;
+  created_at?: string | null;
+}
+
+interface ParashaChestRow {
+  id?: string;
+  user_id?: string;
+  parasha_key?: string;
+  pearls_awarded?: number | null;
+}
+
+/**
+ * Fetches profiles (including is_admin and avatar_url), app_settings (id = 1),
+ * aliyah_progress, and parasha_chests for the active normalized parasha_key,
+ * reconciling cleanly with local offline cache.
+ */
+export async function fetchAndReconcileCloudState(options: {
+  userId: string;
+  fallbackDisplayName: string;
+  parashaKey: string;
+  localSnapshot: UserProgress;
+}): Promise<{ progress: UserProgress; settings: AppSettingsConfig }> {
+  const { userId, fallbackDisplayName, localSnapshot } = options;
+  const normalizedKey = normalizeParashaKey(options.parashaKey);
+
+  if (!supabase) {
+    return {
+      progress: localSnapshot,
+      settings: DEFAULT_APP_SETTINGS,
+    };
+  }
+
+  try {
+    const [profileRes, settingsRes, aliyotRes, chestRes] = await Promise.all([
+      supabase
+        .from('profiles')
+        .select(
+          'id, display_name, avatar_url, is_admin, pearls_balance, flames_balance, current_streak, longest_streak, last_study_date'
+        )
+        .eq('id', userId)
+        .maybeSingle(),
+      supabase
+        .from('app_settings')
+        .select(
+          'base_aliyah_pearls, chest_bonus_pearls, shabbat_safe_streak, shabbat_note_pearls, group_chest_pearls'
+        )
+        .eq('id', 1)
+        .maybeSingle(),
+      supabase
+        .from('aliyah_progress')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('parasha_key', normalizedKey),
+      supabase
+        .from('parasha_chests')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('parasha_key', normalizedKey)
+        .maybeSingle(),
+    ]);
+
+    const settingsData = (settingsRes.data ?? null) as AppSettingsRow | null;
+    const settings: AppSettingsConfig = {
+      baseAliyahPearls:
+        typeof settingsData?.base_aliyah_pearls === 'number'
+          ? settingsData.base_aliyah_pearls
+          : DEFAULT_APP_SETTINGS.baseAliyahPearls,
+      chestBonusPearls:
+        typeof settingsData?.chest_bonus_pearls === 'number'
+          ? settingsData.chest_bonus_pearls
+          : DEFAULT_APP_SETTINGS.chestBonusPearls,
+      shabbatSafeStreak:
+        typeof settingsData?.shabbat_safe_streak === 'boolean'
+          ? settingsData.shabbat_safe_streak
+          : DEFAULT_APP_SETTINGS.shabbatSafeStreak,
+      shabbatNotePearls:
+        typeof settingsData?.shabbat_note_pearls === 'number'
+          ? settingsData.shabbat_note_pearls
+          : DEFAULT_APP_SETTINGS.shabbatNotePearls,
+      groupChestPearls:
+        typeof settingsData?.group_chest_pearls === 'number'
+          ? settingsData.group_chest_pearls
+          : DEFAULT_APP_SETTINGS.groupChestPearls,
+    };
+    saveCachedAppSettings(settings);
+
+    let profileData = (profileRes.data ?? null) as ProfileRow | null;
+
+    if (!profileData && !profileRes.error) {
+      const initialRow: ProfileRow = {
+        id: userId,
+        display_name: fallbackDisplayName,
+        avatar_url: null,
+        is_admin: false,
+        pearls_balance: 0,
+        flames_balance: 0,
+        current_streak: 0,
+        longest_streak: 0,
+        last_study_date: null,
+      };
+      await supabase
+        .from('profiles')
+        .upsert(initialRow, { onConflict: 'id' });
+      profileData = initialRow;
+    }
+
+    const existingLocalParasha =
+      localSnapshot.parashaProgress[normalizedKey] ?? {};
+    const mergedSteps: Record<number, StepCompletionRecord> = {
+      ...existingLocalParasha,
+    };
+
+    const aliyahRows = (aliyotRes.data ?? []) as AliyahProgressRow[];
+    for (const row of aliyahRows) {
+      const stepNum = Number(
+        row.aliyah_num ??
+          row.aliyah_number ??
+          row.step_number ??
+          row.aliyah ??
+          0
+      );
+      if (stepNum < 1 || stepNum > 7) continue;
+
+      const localRec = existingLocalParasha[stepNum];
+      const cloudBest = Math.min(
+        3,
+        Math.max(0, Number(row.best_quiz_pearls ?? 0))
+      );
+      const localBest = getBestQuizPearls(localRec);
+
+      mergedSteps[stepNum] = {
+        completed: Boolean(row.completed) || Boolean(localRec?.completed),
+        bestQuizPearls: Math.max(cloudBest, localBest),
+        baseClaimed:
+          Boolean(row.base_claimed ?? row.completed) ||
+          Boolean(localRec?.baseClaimed),
+        completedAt:
+          row.updated_at ??
+          row.created_at ??
+          localRec?.completedAt ??
+          new Date().toISOString(),
+      };
+    }
+
+    const chestRow = (chestRes.data ?? null) as ParashaChestRow | null;
+    const isChestClaimed =
+      Boolean(chestRow) || Boolean(localSnapshot.claimedChests[normalizedKey]);
+
+    const currentStreak =
+      typeof profileData?.current_streak === 'number'
+        ? profileData.current_streak
+        : localSnapshot.streak;
+    const longestStreak =
+      typeof profileData?.longest_streak === 'number'
+        ? Math.max(profileData.longest_streak, currentStreak)
+        : Math.max(localSnapshot.longestStreak, currentStreak);
+    const flamesBalance =
+      typeof profileData?.flames_balance === 'number'
+        ? profileData.flames_balance
+        : localSnapshot.flamesBalance;
+    const pearlsBalance =
+      typeof profileData?.pearls_balance === 'number'
+        ? Math.max(profileData.pearls_balance, localSnapshot.pearls)
+        : localSnapshot.pearls;
+    const displayName =
+      profileData?.display_name?.trim() ||
+      fallbackDisplayName ||
+      localSnapshot.displayName;
+    const avatarUrl =
+      profileData && 'avatar_url' in profileData
+        ? profileData.avatar_url?.trim() || null
+        : localSnapshot.avatarUrl;
+    const lastStudyDate =
+      profileData?.last_study_date ?? localSnapshot.lastStudyDate;
+    const isAdmin = Boolean(profileData?.is_admin);
+
+    const reconciled: UserProgress = {
+      ...localSnapshot,
+      displayName,
+      avatarUrl,
+      isAdmin,
+      streak: currentStreak,
+      longestStreak,
+      flamesBalance,
+      pearls: pearlsBalance,
+      lastStudyDate,
+      parashaProgress: {
+        ...localSnapshot.parashaProgress,
+        [normalizedKey]: mergedSteps,
+      },
+      claimedChests: {
+        ...localSnapshot.claimedChests,
+        ...(isChestClaimed ? { [normalizedKey]: true } : {}),
+      },
+    };
+
+    saveUserProgress(reconciled, userId);
+    return { progress: reconciled, settings };
+  } catch {
+    return { progress: localSnapshot, settings: DEFAULT_APP_SETTINGS };
+  }
+}
+
+/**
+ * Fetches user completion counts (X/7) and chest status across multiple Parashiot
+ * for the Past Parasha Archive modal.
+ */
+export async function fetchArchiveProgressSummaries(options: {
+  userId: string | null;
+  parashaKeys: string[];
+  localSnapshot: UserProgress;
+}): Promise<Record<string, ParashaProgressSummary>> {
+  const { userId, parashaKeys, localSnapshot } = options;
+  const normalizedKeys = Array.from(
+    new Set(parashaKeys.map((k) => normalizeParashaKey(k)))
+  );
+
+  const summaryMap: Record<string, ParashaProgressSummary> = {};
+
+  for (const key of normalizedKeys) {
+    const localSteps = localSnapshot.parashaProgress[key] ?? {};
+    const localCount = ALL_SEVEN_STEPS.filter((s) =>
+      Boolean(localSteps[s]?.completed)
+    ).length;
+    summaryMap[key] = {
+      completedCount: localCount,
+      chestClaimed: Boolean(localSnapshot.claimedChests[key]),
+    };
+  }
+
+  if (!supabase || !userId || normalizedKeys.length === 0) {
+    return summaryMap;
+  }
+
+  try {
+    const [aliyotRes, chestsRes] = await Promise.all([
+      supabase
+        .from('aliyah_progress')
+        .select('parasha_key, aliyah_num, completed')
+        .eq('user_id', userId)
+        .in('parasha_key', normalizedKeys),
+      supabase
+        .from('parasha_chests')
+        .select('parasha_key')
+        .eq('user_id', userId)
+        .in('parasha_key', normalizedKeys),
+    ]);
+
+    const donePerParasha = new Map<string, Set<number>>();
+    for (const key of normalizedKeys) {
+      const localSet = new Set<number>();
+      const localSteps = localSnapshot.parashaProgress[key] ?? {};
+      for (const s of ALL_SEVEN_STEPS) {
+        if (localSteps[s]?.completed) localSet.add(s);
+      }
+      donePerParasha.set(key, localSet);
+    }
+
+    for (const row of (aliyotRes.data ?? []) as AliyahProgressRow[]) {
+      const key = row.parasha_key ? normalizeParashaKey(row.parasha_key) : '';
+      const num = Number(row.aliyah_num ?? 0);
+      if (row.completed && key && num >= 1 && num <= 7) {
+        if (!donePerParasha.has(key)) {
+          donePerParasha.set(key, new Set());
+        }
+        donePerParasha.get(key)?.add(num);
+      }
+    }
+
+    const claimedKeys = new Set<string>();
+    for (const row of (chestsRes.data ?? []) as ParashaChestRow[]) {
+      if (row.parasha_key) {
+        claimedKeys.add(normalizeParashaKey(row.parasha_key));
+      }
+    }
+
+    for (const key of normalizedKeys) {
+      summaryMap[key] = {
+        completedCount: donePerParasha.get(key)?.size ?? 0,
+        chestClaimed:
+          claimedKeys.has(key) || Boolean(localSnapshot.claimedChests[key]),
+      };
+    }
+
+    return summaryMap;
+  } catch {
+    return summaryMap;
+  }
+}
+
+export async function syncAliyahCompletionToCloud(options: {
+  userId: string;
+  parashaKey: string;
+  parashaHe?: string;
+  stepNumber: StepNumber;
+  evaluation: CompletionEvaluation;
+  nextProgress: UserProgress;
+}): Promise<void> {
+  if (!supabase) return;
+
+  const { userId, stepNumber, evaluation, nextProgress } = options;
+  const normalizedKey = normalizeParashaKey(options.parashaKey);
+  const resolvedParashaHe = options.parashaHe?.trim() || normalizedKey;
+
+  try {
+    if (evaluation.outcome === 'first-completion') {
+      const { error } = await supabase.from('aliyah_progress').upsert(
+        {
+          user_id: userId,
+          parasha_key: normalizedKey,
+          parasha_he: resolvedParashaHe,
+          aliyah_num: stepNumber,
+          completed: true,
+          best_quiz_pearls: evaluation.newBestQuizPearls,
+          base_claimed: true,
+          language: 'he',
+        },
+        { onConflict: 'user_id,parasha_key,aliyah_num' }
+      );
+      if (error) {
+        console.error('syncAliyahCompletionToCloud upsert error:', error.message);
+      }
+    } else if (evaluation.outcome === 'replay-improved') {
+      const { error } = await supabase
+        .from('aliyah_progress')
+        .update({ best_quiz_pearls: evaluation.newBestQuizPearls })
+        .eq('user_id', userId)
+        .eq('parasha_key', normalizedKey)
+        .eq('aliyah_num', stepNumber);
+      if (error) {
+        console.error('syncAliyahCompletionToCloud update error:', error.message);
+      }
+    }
+
+    if (evaluation.totalPearlsAwarded > 0 || evaluation.earnedFlameToday) {
+      const { error: profileErr } = await supabase
+        .from('profiles')
+        .update({
+          pearls_balance: nextProgress.pearls,
+          flames_balance: nextProgress.flamesBalance,
+          current_streak: nextProgress.streak,
+          longest_streak: nextProgress.longestStreak,
+          last_study_date: nextProgress.lastStudyDate,
+        })
+        .eq('id', userId);
+      if (profileErr) {
+        console.error(
+          'syncAliyahCompletionToCloud profile update error:',
+          profileErr.message
+        );
+      }
+    }
+  } catch (err) {
+    console.error('syncAliyahCompletionToCloud exception:', err);
+  }
+}
+
+export async function syncParashaChestClaimToCloud(options: {
+  userId: string;
+  parashaKey: string;
+  pearlsAwarded: number;
+  nextPearlsBalance: number;
+}): Promise<void> {
+  if (!supabase) return;
+
+  const { userId, pearlsAwarded, nextPearlsBalance } = options;
+  const normalizedKey = normalizeParashaKey(options.parashaKey);
+
+  try {
+    const { error: insertError } = await supabase
+      .from('parasha_chests')
+      .insert({
+        user_id: userId,
+        parasha_key: normalizedKey,
+        pearls_awarded: pearlsAwarded,
+      });
+
+    if (insertError && insertError.code === '23505') {
+      return;
+    }
+
+    if (insertError) {
+      console.error(
+        'syncParashaChestClaimToCloud insert error:',
+        insertError.message
+      );
+      return;
+    }
+
+    await supabase
+      .from('profiles')
+      .update({ pearls_balance: nextPearlsBalance })
+      .eq('id', userId);
+  } catch {
+    // Local cache preserves claimed state when offline
+  }
+}
+
+/**
+ * Compresses any camera photo client-side into a 256x256 WebP (<150KB),
+ * uploads to Supabase Storage bucket `avatars` under an ASCII-safe path,
+ * and saves the public URL to `profiles.avatar_url`.
+ */
+export async function uploadUserAvatarToCloud(options: {
+  userId: string;
+  file: File;
+}): Promise<{ ok: boolean; avatarUrl?: string }> {
+  if (!supabase) return { ok: false };
+
+  try {
+    const compressed = await compressAvatarImage(options.file, options.userId);
+
+    const { error: uploadErr } = await supabase.storage
+      .from('avatars')
+      .upload(compressed.storagePath, compressed.blob, {
+        contentType: compressed.contentType,
+        upsert: true,
+        cacheControl: '31536000',
+      });
+
+    if (uploadErr) {
+      console.error('uploadUserAvatarToCloud storage error:', uploadErr.message);
+      return { ok: false };
+    }
+
+    const { data: pubData } = supabase.storage
+      .from('avatars')
+      .getPublicUrl(compressed.storagePath);
+
+    const publicUrl = pubData.publicUrl;
+    if (!publicUrl) {
+      return { ok: false };
+    }
+
+    const { error: profileErr } = await supabase
+      .from('profiles')
+      .update({ avatar_url: publicUrl })
+      .eq('id', options.userId);
+
+    if (profileErr) {
+      console.error('uploadUserAvatarToCloud profile error:', profileErr.message);
+      return { ok: false };
+    }
+
+    return { ok: true, avatarUrl: publicUrl };
+  } catch (err) {
+    console.error('uploadUserAvatarToCloud exception:', err);
+    return { ok: false };
+  }
+}
+
+export async function removeUserAvatarInCloud(userId: string): Promise<boolean> {
+  if (!supabase) return false;
+  try {
+    const { error } = await supabase
+      .from('profiles')
+      .update({ avatar_url: null })
+      .eq('id', userId);
+    if (error) {
+      console.error('removeUserAvatarInCloud error:', error.message);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error('removeUserAvatarInCloud exception:', err);
+    return false;
+  }
+}
+
+/**
+ * Admin Tab 1: Updates app_settings (id = 1) including shabbat_note_pearls & group_chest_pearls.
+ */
+export async function updateAppSettingsInCloud(
+  nextSettings: AppSettingsConfig
+): Promise<boolean> {
+  if (!supabase) return false;
+
+  try {
+    const { error } = await supabase
+      .from('app_settings')
+      .upsert(
+        {
+          id: 1,
+          base_aliyah_pearls: nextSettings.baseAliyahPearls,
+          chest_bonus_pearls: nextSettings.chestBonusPearls,
+          shabbat_safe_streak: nextSettings.shabbatSafeStreak,
+          shabbat_note_pearls: nextSettings.shabbatNotePearls,
+          group_chest_pearls: nextSettings.groupChestPearls,
+        },
+        { onConflict: 'id' }
+      );
+
+    if (error) {
+      console.error('updateAppSettingsInCloud error:', error.message);
+      return false;
+    }
+    saveCachedAppSettings(nextSettings);
+    return true;
+  } catch (err) {
+    console.error('updateAppSettingsInCloud exception:', err);
+    return false;
+  }
+}
+
+/**
+ * Admin Tab 3: Marks all 7 aliyot completed ONLY for the admin's own user_id & active parasha_key
+ * (without claiming the chest, and clearing any prior chest claim on this parasha so treasure can be tested).
+ */
+export async function adminMarkSevenAliyotInCloud(options: {
+  userId: string;
+  parashaKey: string;
+  parashaHe?: string;
+  currentProgress: UserProgress;
+}): Promise<{ ok: boolean; nextProgress: UserProgress }> {
+  const { userId, currentProgress } = options;
+  const normalizedKey = normalizeParashaKey(options.parashaKey);
+  const resolvedParashaHe = options.parashaHe?.trim() || normalizedKey;
+
+  if (!supabase) {
+    return { ok: false, nextProgress: currentProgress };
+  }
+
+  try {
+    const rowsToUpsert = ALL_SEVEN_STEPS.map((stepNum) => ({
+      user_id: userId,
+      parasha_key: normalizedKey,
+      parasha_he: resolvedParashaHe,
+      aliyah_num: stepNum,
+      completed: true,
+      best_quiz_pearls: 3,
+      base_claimed: true,
+      language: 'he',
+    }));
+
+    const [upsertRes, delChestRes] = await Promise.all([
+      supabase
+        .from('aliyah_progress')
+        .upsert(rowsToUpsert, {
+          onConflict: 'user_id,parasha_key,aliyah_num',
+        }),
+      supabase
+        .from('parasha_chests')
+        .delete()
+        .eq('user_id', userId)
+        .eq('parasha_key', normalizedKey),
+    ]);
+
+    if (upsertRes.error) {
+      console.error(
+        'adminMarkSevenAliyotInCloud upsert error:',
+        upsertRes.error.message
+      );
+      return { ok: false, nextProgress: currentProgress };
+    }
+
+    if (delChestRes.error) {
+      console.error(
+        'adminMarkSevenAliyotInCloud delete chest error:',
+        delChestRes.error.message
+      );
+    }
+
+    const updatedLocal = markAllSevenCompletedForDev(
+      currentProgress,
+      normalizedKey,
+      userId
+    );
+    return { ok: true, nextProgress: updatedLocal };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error('adminMarkSevenAliyotInCloud exception:', message);
+    return { ok: false, nextProgress: currentProgress };
+  }
+}
+
+/**
+ * Admin Tab 3: Deletes ONLY the admin's own aliyah_progress & parasha_chests rows
+ * for the currently active parasha_key.
+ */
+export async function adminResetParashaInCloud(options: {
+  userId: string;
+  parashaKey: string;
+  currentProgress: UserProgress;
+}): Promise<{ ok: boolean; nextProgress: UserProgress }> {
+  const { userId, currentProgress } = options;
+  const normalizedKey = normalizeParashaKey(options.parashaKey);
+
+  if (!supabase) {
+    return { ok: false, nextProgress: currentProgress };
+  }
+
+  try {
+    const [delAliyot, delChest] = await Promise.all([
+      supabase
+        .from('aliyah_progress')
+        .delete()
+        .eq('user_id', userId)
+        .eq('parasha_key', normalizedKey),
+      supabase
+        .from('parasha_chests')
+        .delete()
+        .eq('user_id', userId)
+        .eq('parasha_key', normalizedKey),
+    ]);
+
+    if (delAliyot.error) {
+      console.error(
+        'adminResetParashaInCloud delete aliyot error:',
+        delAliyot.error.message
+      );
+      return { ok: false, nextProgress: currentProgress };
+    }
+    if (delChest.error) {
+      console.error(
+        'adminResetParashaInCloud delete chest error:',
+        delChest.error.message
+      );
+      return { ok: false, nextProgress: currentProgress };
+    }
+
+    const updatedLocal = clearSingleParashaLocally(
+      currentProgress,
+      normalizedKey,
+      userId
+    );
+    return { ok: true, nextProgress: updatedLocal };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error('adminResetParashaInCloud exception:', message);
+    return { ok: false, nextProgress: currentProgress };
+  }
+}

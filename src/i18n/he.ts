@@ -1,0 +1,581 @@
+import type {
+  CuratedQuestionType,
+  StepNumber,
+  TranslationMode,
+} from '../types';
+import { toHebrewNumeral } from '../utils/hebrewNum';
+
+export { toHebrewNumeral };
+
+export const HE = {
+  brand: 'קביעו׳ס',
+  tagline: 'שניים מקרא ואחד תרגום · מסע יומי',
+
+  setupNotice: {
+    badge: 'הגדרת סביבה',
+    title: 'חיבור הענן ממתין להגדרה',
+    body: 'הוסף קובץ .env עם VITE_SUPABASE_URL ו-VITE_SUPABASE_ANON_KEY (לפי .env.example) כדי להפעיל התחברות וסנכרון ענן.',
+    continueLocalBtn: 'המשך במצב מקומי',
+  },
+
+  auth: {
+    invitedPill: 'הוזמנת להצטרף לחבורה · התחבר להמשך',
+    signInTab: 'התחברות',
+    signUpTab: 'הרשמה',
+    displayNameLabel: 'שם תצוגה',
+    displayNamePlaceholder: 'איך נקרא לך?',
+    emailLabel: 'אימייל',
+    emailPlaceholder: 'name@example.com',
+    passwordLabel: 'סיסמה',
+    passwordPlaceholder: 'לפחות 6 תווים',
+    newPasswordLabel: 'סיסמה חדשה',
+    forgotPasswordLink: 'שכחתי סיסמה?',
+    backToSignInLink: 'חזרה להתחברות',
+    forgotTitle: 'איפוס סיסמה',
+    forgotSubtitle: 'נשלח קישור לאיפוס סיסמה אל כתובת המייל שלך.',
+    recoveryTitle: 'בחר סיסמה חדשה',
+    recoverySubtitle: 'הזן סיסמה חדשה כדי להשלים את השחזור ולהמשיך למסלול.',
+    signInBtn: 'כניסה למסלול',
+    signUpBtn: 'יצירת חשבון',
+    sendResetBtn: 'שלח קישור לאיפוס',
+    updatePasswordBtn: 'עדכן סיסמה והמשך',
+    loadingBtn: 'מבצע פעולה...',
+    resetEmailSent: 'נשלח קישור לאיפוס סיסמה לתיבת המייל שלך.',
+    confirmEmailSent: 'נשלח מייל אימות. אשר את המייל כדי להתחבר.',
+    passwordUpdated: 'הסיסמה עודכנה בהצלחה.',
+    errors: {
+      missingDisplayName: 'נא להזין שם תצוגה.',
+      invalidEmail: 'נא להזין כתובת אימייל תקינה.',
+      weakPassword: 'הסיסמה חייבת להכיל לפחות 6 תווים.',
+      invalidCredentials: 'פרטי ההתחברות שגויים. בדוק את המייל והסיסמה.',
+      alreadyRegistered: 'כתובת המייל כבר רשומה במערכת.',
+      emailNotConfirmed: 'כתובת המייל טרם אומתה. בדוק את תיבת הדואר.',
+      rateLimit: 'בוצעו יותר מדי ניסיונות. המתן מעט ונסה שוב.',
+      samePassword: 'הסיסמה החדשה חייבת להיות שונה מהסיסמה הקודמת.',
+      generic: 'אירעה שגיאת תקשורת. נסה שוב בעוד רגע.',
+    },
+  },
+
+  account: {
+    buttonAria: 'פרופיל וחשבון',
+    defaultReaderName: 'לומד אורח',
+    localModeTag: 'מצב מקומי',
+    changeAvatarBtn: 'החלף תמונה',
+    uploadingAvatarBtn: 'מעלה...',
+    removeAvatarBtn: 'הסר תמונה',
+    avatarUploadError: 'העלאת התמונה נכשלה.',
+    flamesWalletLabel: 'להבות',
+    streakWalletLabel: 'רצף',
+    pearlsWalletLabel: 'מרגליות',
+    installAppBtn: 'התקן למסך הבית',
+    installIosHint: 'להתקנה באייפון: לחץ שיתוף ← הוסף למסך הבית',
+    soundAndMusicLabel: 'צלילים ומוזיקה',
+    musicLabel: 'מוזיקת רקע',
+    sfxLabel: 'צלילי ממשק',
+    soundOnLabel: 'פעיל',
+    soundOffLabel: 'כבוי',
+    signOutBtn: 'התנתק',
+  },
+
+  stats: {
+    streakAria: 'רצף התמדה',
+    pearlsAria: 'קופת המרגליות',
+    audioControlsAria: 'הגדרות שמע ומוזיקה',
+    soundMuteAria: 'השתק צלילים ומוזיקה',
+    soundUnmuteAria: 'הפעל צלילים ומוזיקה',
+    musicToggleLabel: 'מוזיקת רקע',
+    sfxToggleLabel: 'צלילי ממשק',
+    currentStreakLine: (streak: number) => `רצף התמדה: ${streak} ימים`,
+    longestStreakBadge: (longest: number) => `שיא: ${longest}`,
+    flamesWalletLine: (flames: number) => `להבות בקופה: ${flames}`,
+    streakPopoverDesc: 'נצברות בכל יום שלומדים ברצף · שבת שומרת על הרצף',
+    pearlsPopoverTitle: (pearls: number) => `קופת המרגליות: ${pearls}`,
+    pearlsPopoverDesc:
+      'נצברות בסיום עליות, בחידון ובפתיחת אוצר הפרשה.',
+  },
+
+  banner: {
+    parashaPrefix: 'פרשת',
+    openArchiveAria: 'בחירת פרשה מארכיון פרשות קודמות',
+    pastParashaBadge: 'פרשה קודמת',
+    returnToCurrentWeekBtn: 'חזור לפרשת השבוע',
+    fallbackBadge: 'מצב לא מקוון',
+    loadingParasha: 'טוען פרשה...',
+  },
+
+  archive: {
+    title: 'ארכיון פרשות קודמות',
+    subtitle: 'השלמת פרשות משבועות קודמים',
+    closeAria: 'סגירת ארכיון',
+    thisWeekBadge: 'השבוע',
+    chestClaimedAria: 'אוצר הפרשה נאסף',
+    loadingInitial: 'טוען פרשות קודמות...',
+    loadMoreBtn: 'טען עוד פרשות',
+    loadingMoreBtn: 'טוען...',
+    noMoreParashiot: 'הגעת לסוף הארכיון הזמין',
+  },
+
+  steps: {
+    todayPointer: 'הלימוד של היום',
+    fridayClusterLabel: 'מדרגת ערב שבת',
+    unlocksTomorrow: 'נפתח מחר',
+    unlocksOnDay: (dayName: string) => `נפתח ביום ${dayName}`,
+    aliyot: {
+      1: {
+        label: 'ראשון',
+        unlockDayName: 'ראשון',
+        shortNum: 'א',
+      },
+      2: {
+        label: 'שני',
+        unlockDayName: 'שני',
+        shortNum: 'ב',
+      },
+      3: {
+        label: 'שלישי',
+        unlockDayName: 'שלישי',
+        shortNum: 'ג',
+      },
+      4: {
+        label: 'רביעי',
+        unlockDayName: 'רביעי',
+        shortNum: 'ד',
+      },
+      5: {
+        label: 'חמישי',
+        unlockDayName: 'חמישי',
+        shortNum: 'ה',
+      },
+      6: {
+        label: 'שישי',
+        unlockDayName: 'שישי',
+        shortNum: 'ו',
+      },
+      7: {
+        label: 'שביעי',
+        unlockDayName: 'שישי',
+        shortNum: 'ז',
+      },
+    } as Record<
+      StepNumber,
+      { label: string; unlockDayName: string; shortNum: string }
+    >,
+    treasureTitle: 'אוצר הפרשה שלי',
+    treasureLockedPopoverBody: (bonusPearls: number) =>
+      `בסיום כל 7 העליות של הפרשה תפתח את התיבה ותזכה ב-${bonusPearls} מרגליות בונוס! בהצלחה!`,
+    treasurePopoverCloseBtn: 'סגור',
+    treasurePopoverCloseAria: 'סגירת חלון אוצר הפרשה',
+    treasureTapCallout: 'לחץ לפתיחת אוצר הפרשה',
+    treasureUnlockedStatus: 'אוצר הפרשה נאסף',
+  },
+
+  nav: {
+    path: 'מסלול',
+    group: 'חבורה',
+    shop: 'חנות',
+  },
+
+  shop: {
+    title: 'החנות נפתחת בקרוב',
+    subtitle: 'אספו מרגליות לאורך הדרך — בקרוב יחכו לכם כאן הפתעות חדשות.',
+    backToPathBtn: 'חזרה למסלול',
+  },
+
+  group: {
+    emptyState: 'לומדים יחד בחבורה',
+  },
+
+  chavura: {
+    emptyHeading: 'לומדים יחד בחבורה',
+    localModeNotice: 'התחבר לענן לחבורה',
+    joinTab: 'הצטרף עם קוד',
+    createTab: 'צור חבורה חדשה',
+    codeLabel: 'קוד החבורה',
+    codePlaceholder: 'ABCDEF',
+    joinBtn: 'הצטרף לחבורה',
+    joiningBtn: 'מצטרף...',
+    groupNameLabel: 'שם החבורה',
+    groupNamePlaceholder: 'למשל: חבורת בית המדרש',
+    dedicationLabel: 'הקדשת הלימוד',
+    dedicationPlaceholder: 'לעילוי נשמת / לרפואת / להצלחת...',
+    studyTimeLabel: 'שעת לימוד מומלצת',
+    studyTimePlaceholder: '21:00',
+    createBtn: 'פתח חבורה',
+    creatingBtn: 'פותח חבורה...',
+    welcomeJoinedToast: (name: string) => `הצטרפת לחבורת ${name}`,
+    welcomeCreatedToast: (name: string) => `חבורת ${name} נפתחה`,
+    leftGroupToast: 'עזבת את החבורה.',
+    errors: {
+      groupNotFound: 'לא נמצאה חבורה עם הקוד שהוזן.',
+      groupFull: 'החבורה מלאה (עד 10 חברים).',
+      alreadyInGroup: 'חשבונך כבר משויך לחבורה פעילה.',
+      invalidCode: 'נא להזין קוד הזמנה בן 6 תווים.',
+      invalidGroupName: 'שם החבורה חייב להכיל בין 2 ל-40 תווים.',
+      generic: 'הפעולה מול החבורה נכשלה. נסה שוב.',
+    },
+
+    incomingEncourage: (senderName: string) =>
+      `${senderName} שלח לך שכוייח!`,
+    incomingShkoyachPopup: (senderName: string) =>
+      `${senderName} שלח לך שכוייח!`,
+    shkoyachPopupDismissAria: 'סגירת התראת שכוייח',
+    dismissBannerAria: 'סגירת התראה',
+
+    inviteAria: 'הזמן לחבורה',
+    inviteCodeTitle: 'קוד הזמנה לחבורה',
+    copyCodeBtn: 'העתק קוד',
+    copiedCodeBtn: 'הקוד הועתק',
+    whatsappInviteBtn: 'שלח הזמנה בוואטסאפ',
+    whatsappInviteText: (groupName: string, code: string, joinUrl: string) =>
+      `מוזמן להצטרף לחבורת "${groupName}" בקביעו׳ס — לומדים יחד שניים מקרא ואחד תרגום במהלך השבוע.\nקוד חבורה: ${code}\nהצטרפות מהירה: ${joinUrl}`,
+
+    editGroupAria: 'עריכת פרטי החבורה',
+    editGroupTitle: 'עריכת פרטי החבורה',
+    saveGroupBtn: 'שמור שינויים',
+    savingGroupBtn: 'שומר...',
+    groupUpdatedToast: 'פרטי החבורה עודכנו.',
+
+    leaveGroupAria: 'עזוב חבורה',
+    leaveGroupBtn: 'עזוב חבורה',
+    leaveConfirmPrompt: 'לעזוב את החבורה הנוכחית?',
+    leaveConfirmYes: 'כן, עזוב',
+    leavingBtn: 'עוזב...',
+    cancelBtn: 'ביטול',
+    closeModalBtn: 'סגור',
+
+    treasureParashaTitle: (parashaName: string) => `אוצר פרשת ${parashaName}`,
+    treasureExplainBody: (target: number, bonusPearls: number) =>
+      `כאשר תאספו יחד ${target} עליות בפרשה, כל חבר שלמד השבוע יזכה ב-${bonusPearls} מרגליות בונוס!`,
+    treasureChestTapAria: 'אוצר החבורה — לחץ להסבר או פתיחה',
+    treasureProgressAria: 'התקדמות אוצר החבורה השבועי',
+    treasureRatio: (done: number, target: number) =>
+      `\u2066${done} / ${target}\u2069`,
+    treasureWeeklyLabel: (done: number, target: number) =>
+      `${done} מתוך ${target} עליות השבוע`,
+    openTreasureHeroBtn: 'פתח את האוצר',
+    openingTreasureBtn: 'פותח אוצר...',
+    needOneAliyahHint: 'השלם עלייה אחת לפתיחה',
+    treasureClaimedBadge: 'האוצר נאסף השבוע',
+
+    leaderBadge: 'ראש חבורה',
+    studyingNowTooltip: 'לומד עכשיו',
+    studyingCallTooltip: 'לומד עכשיו — מוזמן להתקשר לחברותא',
+    studyingCallAria: (name: string) =>
+      `${name} לומד עכשיו — מוזמן להתקשר לחברותא`,
+    waveInviteAria: (memberName: string) =>
+      `שלח הזמנה ללימוד משותף ל${memberName} בוואטסאפ`,
+    whatsappWaveText: (memberName: string, appOrigin: string) =>
+      `היי ${memberName}! אני עכשיו בקביעו׳ס בלימוד הפרשה, איזה כיף אם נלמד יחד — הנה הקישור: ${appOrigin}`,
+    encourageBtn: 'שכוייח',
+    sentBtn: 'נשלח',
+    sentActionToast: (friendName: string) => `שכוייח נשלח ל${friendName}`,
+    sendAlsoWhatsappBtn: 'שלח בוואטסאפ',
+    whatsappEncourageText: (
+      friendName: string,
+      parashaName: string,
+      appUrl: string
+    ) =>
+      `שכוייח ${friendName} על הלימוד היום בפרשת ${parashaName} בקביעו׳ס! ממשיכים לטפס יחד בחבורה: ${appUrl}`,
+
+    parashaIdeaHeading: 'רעיון על הפרשה',
+    parashaIdeaSubtitle: 'מתאפס בכל שבוע לפרשה חדשה',
+    allMembersWroteBadge: 'כל החבורה כתבה השבוע',
+    emptyIdeasTitle: 'עדיין לא נכתב רעיון על הפרשה השבוע',
+    writeIdeaBtn: 'כתוב רעיון על הפרשה',
+    editMyIdeaBtn: 'ערוך את הרעיון שלי',
+    shkoyachBtn: 'שכוייח',
+    deckCounter: (current: number, total: number) =>
+      `\u2066${current} / ${total}\u2069`,
+    prevNoteAria: 'הרעיון הקודם',
+    nextNoteAria: 'הרעיון הבא',
+    editNoteAria: 'עריכת רעיון',
+    deleteNoteAria: 'מחיקת רעיון',
+    confirmDeleteNotePrompt: 'למחוק את הרעיון מהחבורה?',
+    confirmDeleteNoteYes: 'כן, מחק',
+    todayLabel: 'היום',
+    yesterdayLabel: 'אתמול',
+    weekdayLabels: [
+      'יום א׳',
+      'יום ב׳',
+      'יום ג׳',
+      'יום ד׳',
+      'יום ה׳',
+      'יום ו׳',
+      'שבת',
+    ] as const,
+
+    writerNewTitle: 'כתוב רעיון על הפרשה',
+    writerEditTitle: 'ערוך את הרעיון שלי',
+    writerPlaceholder:
+      'כתוב רעיון קצר על הפרשה, פסוק שתפס אותך או נקודה לשולחן שבת...',
+    writerRewardPill: (pearls: number) => `+${pearls} מרגליות`,
+    writerCharCounter: (len: number, max: number) =>
+      `\u2066${len}/${max}\u2069`,
+    publishBtn: 'פרסם לחבורה',
+    updateNoteBtn: 'עדכן רעיון',
+    confirmPublishPrompt: 'לפרסם את הרעיון לחברי החבורה?',
+    confirmPublishYes: 'כן, פרסם',
+    backToEditBtn: 'חזור לעריכה',
+    publishingBtn: 'מפרסם...',
+    notePublishedToast: 'הרעיון פורסם לחבורה.',
+    noteUpdatedToast: 'הרעיון עודכן.',
+    noteDeletedToast: 'הרעיון נמחק.',
+    closeWriterAria: 'סגירת עורך הרעיון',
+  },
+
+  study: {
+    exitAria: 'יציאה למסלול',
+    settingsAria: 'הגדרות תצוגה',
+    verseProgressCounter: (current: number, total: number) =>
+      `\u2066${current} / ${total}\u2069`,
+    verseBadge: (verseNum: number) => `פסוק ${toHebrewNumeral(verseNum)}`,
+    chapterVerseBadge: (chapter: number, verseNum: number) =>
+      `פרק ${toHebrewNumeral(chapter)} • פסוק ${toHebrewNumeral(verseNum)}`,
+    translations: {
+      onkelos: 'אונקלוס',
+      rashi: 'רש"י',
+      en: 'EN',
+    } as Record<TranslationMode, string>,
+    drawerHeadingByMode: {
+      onkelos: 'תרגום אונקלוס',
+      rashi: 'פירוש רש״י',
+      en: 'English',
+    } as Record<TranslationMode, string>,
+    showTranslationByMode: {
+      onkelos: 'הצג אונקלוס',
+      rashi: 'הצג רש״י',
+      en: 'הצג אנגלית',
+    } as Record<TranslationMode, string>,
+    hideTranslationByMode: {
+      onkelos: 'הסתר אונקלוס',
+      rashi: 'הסתר רש״י',
+      en: 'הסתר אנגלית',
+    } as Record<TranslationMode, string>,
+    settings: {
+      title: 'הגדרות לימוד',
+      translationLabel: 'תרגום ופרשנות',
+      fontSizeLabel: 'גודל פסוק',
+      fontSmaller: 'א-',
+      fontLarger: 'א+',
+      taamimLabel: 'טעמי המקרא',
+      soundLabel: 'צלילי ממשק',
+      on: 'פעיל',
+      off: 'כבוי',
+    },
+    stampedBadge: 'תרגום ✓',
+    lockedHint: 'פתח תרגום להשלמת החותמת',
+    noOnkelos: 'תרגום אונקלוס אינו זמין לפסוק זה',
+    noRashi: 'אין פירוש רש"י על פסוק זה',
+    noEnglish: 'התרגום לאנגלית אינו זמין לפסוק זה',
+    nextBtn: 'הבא',
+    toQuizBtn: 'לבוחן',
+    prevAria: 'הקודם',
+    loadingStep: 'טוען פסוקים...',
+    round2BurstTitle: 'סבב שני',
+  },
+
+  quiz: {
+    headerCounter: (current: number, total: number) =>
+      `שאלה ${current} מתוך ${total}`,
+    loadingQuiz: 'מכין שאלות...',
+    fillBlankPrompt: 'השלם את המילה החסרה בפסוק',
+    matchTranslationPrompt: 'איזה תרגום מתאים לפסוק?',
+    matchContinuationPrompt: 'מהו ההמשך המדויק של הפסוק?',
+    binaryOrderPrompt: 'איזה פסוק הופיע קודם בעלייה?',
+    optionCardA: 'פסוק א',
+    optionCardB: 'פסוק ב',
+    curatedBinaryBadgeA: 'א׳',
+    curatedBinaryBadgeB: 'ב׳',
+    blankToken: '______',
+    continueBtn: 'המשך',
+    finishQuizBtn: 'לסיכום העלייה',
+  },
+
+  victory: {
+    aliyahCompletedTitle: (aliyahName: string) => `עליית ${aliyahName} הושלמה`,
+    blessedReviewTitle: 'חזרה מבורכת!',
+    collectedPearlsLine: (count: number) =>
+      count === 1 ? 'אספת מרגליה אחת' : `אספת ${count} מרגליות`,
+    streakEarnedPill: '+ התמדה',
+    collectingBtn: 'אוסף מרגליות...',
+    returnToPathBtn: 'חזרה למסלול',
+  },
+
+  parashaChest: {
+    title: 'אוצר הפרשה נפתח',
+    subtitle: 'כתר השלמת כל שבע העליות בפרשה',
+    buildupLabel: 'פותח את אוצר הפרשה...',
+    bonusTally: (bonus: number) => `+${bonus} מרגליות הפרשה`,
+    collectBtn: 'אסוף אוצר הפרשה',
+    collectingBtn: 'אוסף אוצר הפרשה...',
+  },
+
+  chavuraChest: {
+    title: 'אוצר החבורה נפתח',
+    subtitle: 'כתר הלימוד המשותף של החבורה השבוע',
+    buildupLabel: 'פותח את אוצר החבורה...',
+    bonusTally: (bonus: number) => `+${bonus} מרגליות החבורה`,
+    collectBtn: 'אסוף אוצר החבורה',
+    collectingBtn: 'אוסף אוצר החבורה...',
+  },
+
+  admin: {
+    triggerAria: 'פאנל ניהול',
+    title: 'ניהול מערכת',
+    closeAria: 'סגירת פאנל ניהול',
+    tabs: {
+      settings: 'הגדרות',
+      questions: 'בנק שאלות',
+      testing: 'כלי בדיקה',
+      moderation: 'פיקוח חבורות',
+    },
+    settingsTab: {
+      basePearlsLabel: 'מרגליות בסיס לעלייה',
+      chestBonusLabel: 'בונוס אוצר הפרשה',
+      shabbatNotePearlsLabel: 'בונוס פתק לשבת',
+      groupChestPearlsLabel: 'בונוס אוצר החבורה',
+      shabbatSafeLabel: 'רצף שומר שבת',
+      activeState: 'פעיל',
+      inactiveState: 'כבוי',
+      saveBtn: 'שמור הגדרות',
+      savingBtn: 'שומר...',
+      savedToast: 'ההגדרות נשמרו ועודכנו בהצלחה.',
+      saveErrorToast: 'שמירת ההגדרות נכשלה.',
+    },
+    questionsTab: {
+      parashaSelectLabel: 'פרשה פעילה',
+      aliyahSelectLabel: 'עלייה',
+      existingHeading: (count: number) => `שאלות קיימות בעלייה (${count})`,
+      emptyList: 'אין עדיין שאלות ערוכות לעלייה זו. המערכת תייצר שאלות אוטומטיות.',
+      editBtn: 'ערוך',
+      deleteBtn: 'מחק',
+      confirmDeletePrompt: 'למחוק שאלה זו לצמיתות?',
+      confirmDeleteYes: 'כן, מחק',
+      cancelBtn: 'ביטול',
+      editorNewHeading: 'הוספת שאלה חדשה',
+      editorEditHeading: 'עריכת שאלה',
+      cancelEditBtn: 'ביטול עריכה',
+      typeLabels: {
+        multiple_choice: 'אמריקאית',
+        fill_blank: 'השלמת מילה',
+        binary: 'בחירה בין 2',
+      } as Record<CuratedQuestionType, string>,
+      promptLabel: 'נוסח השאלה / הפסוק',
+      promptPlaceholder:
+        'לדוגמה: איזה תרגום מתאים לפסוק? (בהשלמת מילה ניתן לשלב ______ בתוך הפסוק)',
+      optionsLabel: 'אפשרויות תשובה (סמן את התשובה הנכונה)',
+      optionPlaceholder: (idx: number) => `אפשרות ${idx + 1}`,
+      correctRadioAria: (idx: number) => `סמן אפשרות ${idx + 1} כנכונה`,
+      addQuestionBtn: 'הוסף שאלה',
+      updateQuestionBtn: 'עדכן שאלה',
+      savingQuestionBtn: 'שומר שאלה...',
+      questionSavedToast: 'השאלה נשמרה בבנק השאלות.',
+      questionDeletedToast: 'השאלה נמחקה.',
+      questionErrorToast: 'שגיאה בשמירת השאלה. בדוק הרשאות וחיבור.',
+      validationMissingFields: 'נא למלא את נוסח השאלה וכל אפשרויות התשובה.',
+      bulkImportToggle: 'ייבוא JSON מהיר',
+      bulkImportHint:
+        'הדבק מערך JSON של שאלות עבור הפרשה הנבחרת: [{ "aliyah_num": 1, "question_type": "multiple_choice", "prompt": "...", "options": ["...", "...", "..."], "correct_index": 0 }]',
+      bulkImportBtn: 'ייבא שאלות לפרשה',
+      bulkImportingBtn: 'מייבא...',
+      bulkSuccessToast: (count: number) => `יובאו ${count} שאלות בהצלחה.`,
+      bulkInvalidJson: 'מבנה ה-JSON אינו תקין. ודא שמדובר במערך שאלות חוקי.',
+      bulkItemError: (idx: number, detail: string) =>
+        `שגיאה בפריט #${idx + 1}: ${detail}`,
+      bulkErrAliyah: 'aliyah_num חייב להיות מספר בין 1 ל-7.',
+      bulkErrType:
+        'question_type חייב להיות multiple_choice, fill_blank או binary.',
+      bulkErrPrompt: 'חסר שדה prompt טקסטואלי.',
+      bulkErrOptionsCount: (expected: number) =>
+        `נדרשות בדיוק ${expected} אפשרויות תשובה לא ריקות.`,
+      bulkErrCorrectIdx: 'correct_index חורג ממספר האפשרויות.',
+    },
+    testingTab: {
+      accountOnlyNotice: 'פועל על החשבון שלך בלבד',
+      bypassDayLockLabel: 'עקיפת נעילת ימים',
+      bypassDayLockDesc: 'פותח זמנית את כל 7 העליות של השבוע הנוכחי לבדיקה.',
+      markSevenBtn: 'סמן 7 עליות (בדיקת אוצר)',
+      markingSevenBtn: 'מסמן 7 עליות...',
+      markedSevenToast: '7 העליות סומנו כהושלמו עבור החשבון שלך.',
+      resetParashaBtn: 'אפס התקדמות בפרשה הנוכחית',
+      resetConfirmPrompt:
+        'לאפס את ההתקדמות ואוצר הפרשה בחשבון שלך עבור הפרשה הנוכחית בלבד?',
+      resetConfirmYes: 'כן, אפס פרשה זו',
+      resettingBtn: 'מאפס...',
+      resetDoneToast: 'ההתקדמות בפרשה הנוכחית אופסה.',
+      actionErrorToast: 'הפעולה נכשלה מול שרת הענן.',
+    },
+    moderationTab: {
+      loading: 'טוען נתוני פיקוח...',
+      refreshBtn: 'רענן',
+      groupsHeading: (count: number) => `חבורות פעילות (${count})`,
+      emptyGroups: 'אין חבורות פעילות',
+      inviteCodeTag: (code: string) => `קוד: \u2066${code}\u2069`,
+      membersCountTag: (count: number) => `${count} חברים`,
+      deleteGroupBtn: 'מחק חבורה',
+      confirmDeleteGroupPrompt: 'למחוק חבורה זו לצמיתות?',
+      confirmDeleteYes: 'כן, מחק',
+      groupDeletedToast: 'החבורה נמחקה.',
+      notesHeading: (count: number) => `פתקי שבת אחרונים (${count})`,
+      emptyNotes: 'אין פתקי שבת',
+      deleteNoteBtn: 'מחק פתק',
+      confirmDeleteNotePrompt: 'למחוק פתק זה לצמיתות?',
+      noteDeletedToast: 'הפתק נמחק.',
+      moderationErrorToast: 'הפעולה נכשלה.',
+    },
+  },
+} as const;
+
+export function mapAuthErrorToHebrew(rawMessage: string): string {
+  const msg = rawMessage.toLowerCase();
+  if (
+    msg.includes('invalid login credentials') ||
+    msg.includes('invalid_credentials')
+  ) {
+    return HE.auth.errors.invalidCredentials;
+  }
+  if (
+    msg.includes('already registered') ||
+    msg.includes('already been registered') ||
+    msg.includes('user_already_exists')
+  ) {
+    return HE.auth.errors.alreadyRegistered;
+  }
+  if (
+    msg.includes('password should be at least') ||
+    msg.includes('weak_password')
+  ) {
+    return HE.auth.errors.weakPassword;
+  }
+  if (msg.includes('email not confirmed')) {
+    return HE.auth.errors.emailNotConfirmed;
+  }
+  if (
+    msg.includes('rate limit') ||
+    msg.includes('for security purposes') ||
+    msg.includes('too many requests')
+  ) {
+    return HE.auth.errors.rateLimit;
+  }
+  if (msg.includes('different from the old password')) {
+    return HE.auth.errors.samePassword;
+  }
+  if (msg.includes('unable to validate email') || msg.includes('invalid email')) {
+    return HE.auth.errors.invalidEmail;
+  }
+  return HE.auth.errors.generic;
+}
+
+export function mapChavuraErrorToHebrew(rawMessage: string): string {
+  const msg = rawMessage.toUpperCase();
+  if (msg.includes('GROUP_NOT_FOUND') || msg.includes('CHAVURA_NOT_FOUND') || msg.includes('INVALID_CODE')) {
+    return HE.chavura.errors.groupNotFound;
+  }
+  if (msg.includes('GROUP_FULL') || msg.includes('CHAVURA_FULL') || msg.includes('MAX_MEMBERS')) {
+    return HE.chavura.errors.groupFull;
+  }
+  if (msg.includes('ALREADY_IN_GROUP') || msg.includes('ALREADY_MEMBER') || msg.includes('23505')) {
+    return HE.chavura.errors.alreadyInGroup;
+  }
+  return HE.chavura.errors.generic;
+}

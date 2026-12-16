@@ -1,0 +1,2460 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: 'KeterYG';
+  src: url('/fonts/KeterYG-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Kviyus Bespoke Design System — Exact Palette (style-board.png) */
+  --kviyus-background: #FBF4E3;
+  --kviyus-surface: #FFFAEF;
+  --kviyus-foreground: #3A3C66;
+  --kviyus-muted-foreground: #5E608C;
+  --kviyus-sky: #DADCEF;
+  --kviyus-today: #F8D9A8;
+  --kviyus-success: #8489E2;
+  --kviyus-success-soft: #B4B9E2;
+  --kviyus-coral: #EFA48C;
+  --kviyus-reading: #17182B;
+  --kviyus-verse-card: #FFFFFF;
+
+  /* Kviyus Typography Scale (style-board.png) */
+  --text-verse: 1.75rem;     /* 28px KeterYG */
+  --text-targum: 1.375rem;   /* 22px KeterYG */
+  --text-title-lg: 2rem;     /* 32px / 500 Heebo */
+  --text-title-sm: 1.5rem;   /* 24px / 500 Heebo */
+  --text-question: 1.375rem; /* 22px / 500 Heebo */
+  --text-answer: 1.125rem;   /* 18px / 400 Heebo */
+  --text-body: 1rem;         /* 16px / 400 Heebo */
+  --text-label: 0.875rem;    /* 14px / 400 Heebo */
+
+  /* Typography */
+  --font-display: 'Heebo', sans-serif;
+  --font-editorial: 'KeterYG', 'Frank Ruhl Libre', 'Noto Serif Hebrew', serif;
+  --font-ui: 'Heebo', sans-serif;
+  --font-torah: 'KeterYG', 'Noto Serif Hebrew', 'Frank Ruhl Libre', serif;
+
+  /* Surface & Spatial Backgrounds */
+  --color-bg-study: #FBF4E3;
+  --color-bg-sky-mid: #DADCEF;
+  --color-bg-sky-summit: #DADCEF;
+  --color-bg-mountain-base: #8B90BB;
+  --color-bg-group: #0A0F24;
+  --color-bg-group-top: #0A0F24;
+  --color-bg-group-bottom: #1C2959;
+  --color-chavura-night-top: #0A0F24;
+  --color-chavura-night-mid: #141D42;
+  --color-chavura-night-bottom: #1C2959;
+  --color-chavura-night-surface: #18234E;
+  --color-chavura-night-border: #324486;
+  --color-chavura-night-text: #F8FAFC;
+  --color-chavura-night-muted: #A9B8DF;
+  --color-parchment-top: #FFFBF0;
+  --color-parchment-mid: #FDF6E3;
+  --color-parchment-bottom: #F5E6C4;
+  --color-parchment-border: #C8963E;
+  --color-parchment-ink: #3B2810;
+  --color-parchment-rod-light: #E8C06A;
+  --color-parchment-rod-mid: #C8963E;
+  --color-parchment-rod-dark: #8A5D1B;
+  --color-dedication-bg: #FDF6E3;
+  --color-dedication-border: #C8963E;
+  --color-completed-jade-top: #16C784;
+  --color-completed-jade-bottom: #059669;
+  --color-bg-outer: #E8E6F2;
+  --color-surface-card: #FFFFFF;
+  --color-surface-subtle: #F2F1FA;
+
+  /* Chavura Nocturnal Midnight-Indigo Treasure Stage */
+  --color-chavura-hero-top: #141B3A;
+  --color-chavura-hero-bottom: #1E2959;
+  --color-chavura-hero-border: #314180;
+  --color-chavura-hero-lip: #0A0F24;
+  --color-electric-cyan: #38BDF8;
+  --color-chavura-track-bg: #0B1026;
+  --color-chavura-track-border: #2C3D7A;
+  --color-chavura-wood-dark: #161C3B;
+  --color-chavura-wood-mid: #232D5E;
+  --color-chavura-wood-light: #354488;
+
+  /* Locked Future Step Surfaces */
+  --color-locked-fill: #DCE3F0;
+  --color-locked-border: #B9C4DA;
+  --color-locked-lip: #9AA7C2;
+  --color-locked-ink: #67718E;
+
+  /* Refined 3D Opaque Stepping Circle Tokens */
+  --color-circle-locked-bg: #F1F5FC;
+  --color-circle-locked-top: #FFFFFF;
+  --color-circle-locked-border: #C4D2E8;
+  --color-circle-locked-lip: #A7B8D6;
+  --color-circle-locked-ink: #64718E;
+  --shadow-circle-locked: 0 4.5px 0 #A7B8D6, inset 0 1.5px 0 rgba(255, 255, 255, 0.95), 0 8px 16px rgba(71, 95, 145, 0.09);
+  --shadow-circle-completed: 0 5px 0 #047857, inset 0 1.5px 0 rgba(255, 255, 255, 0.42), 0 10px 20px rgba(5, 150, 105, 0.2);
+  --shadow-circle-active: 0 5.5px 0 #B45309, inset 0 2px 0 rgba(255, 255, 255, 0.72), 0 10px 22px rgba(180, 83, 9, 0.18);
+  --shadow-circle-unlocked: 0 4.5px 0 #2B2766, inset 0 1.5px 0 #FFFFFF, 0 9px 18px rgba(43, 39, 102, 0.11);
+  --shadow-circle-friday: 0 4.5px 0 #B45309, inset 0 1.5px 0 #FFFFFF, 0 9px 18px rgba(180, 83, 9, 0.14);
+
+  /* Ink & Borders */
+  --color-ink-primary: #3A3C66;
+  --color-ink-secondary: #5E608C;
+  --color-ink-muted: #7C7EA6;
+  --color-border-ink: #3A3C66;
+  --color-border-subtle: #DADCEF;
+
+  /* Primary Action & Onkelos Tab (Vibrant Indigo) */
+  --color-primary: #4F46E5;
+  --color-primary-hover: #4338CA;
+  --color-primary-lip: #3730A3;
+  --color-primary-soft: #EEF2FF;
+  --color-primary-past: #818CF8;
+  --color-primary-ring: #C7D2FE;
+
+  /* Luminous Progress Shimmer Cyan */
+  --color-shimmer-cyan: #22D3EE;
+
+  /* Rashi Tab Accent (Warm Amber-Gold) */
+  --color-tab-rashi: #D97706;
+  --color-tab-rashi-soft: #FEF3C7;
+
+  /* English Tab Accent (Crisp Teal) */
+  --color-tab-en: #0D9488;
+  --color-tab-en-soft: #CCFBF1;
+
+  /* Streak Accent (Warm Orange-Amber) */
+  --color-streak: #F97316;
+
+  /* Success / Completion / Translation Stamp (Vibrant Emerald) */
+  --color-success: #10B981;
+  --color-success-hover: #059669;
+  --color-success-lip: #047857;
+  --color-success-deep: #065F46;
+  --color-success-soft: #ECFDF5;
+  --color-success-muted: #6EE7B7;
+
+  /* Radiant Gold / Active Step / Pearls / Shabbat Treasure */
+  --color-gold: #F59E0B;
+  --color-gold-bright: #FBBF24;
+  --color-gold-light: #FDE68A;
+  --color-gold-hover: #D97706;
+  --color-gold-lip: #B45309;
+  --color-gold-soft: #FFFBEB;
+  --color-gold-ring: #FDE68A;
+
+  /* 3D Faceted SVG Pearl & Debossed Socket Palette */
+  --color-pearl-highlight: #FFFFFF;
+  --color-pearl-cyan: #A5F3FC;
+  --color-pearl-top: #FEF08A;
+  --color-pearl-core: #FBBF24;
+  --color-pearl-mid: #F59E0B;
+  --color-pearl-deep: #B45309;
+  --color-pearl-rim: #78350F;
+  --color-pearl-socket: #262259;
+  --color-pearl-socket-light: #DCE2F2;
+  --color-pearl-deboss-fill: #055A42;
+  --color-pearl-deboss-inner: #034230;
+  --color-pearl-deboss-rim: #34D399;
+
+  /* Custom Treasure Chest Vector Palette */
+  --color-chest-indigo: #1E1B4B;
+  --color-chest-indigo-mid: #2D286B;
+  --color-chest-indigo-light: #3F398F;
+  --color-chest-shadow: #121033;
+
+  /* Royal Indigo Celebration Stage Palette */
+  --color-victory-deep: #131033;
+  --color-victory-mid: #1E1B4B;
+  --color-victory-indigo: #2B266B;
+  --color-victory-card: #1B1747;
+  --color-victory-card-border: #433D94;
+  --color-sunburst-ray: rgba(251, 191, 36, 0.14);
+  --color-sunburst-core: rgba(254, 240, 138, 0.34);
+
+  /* Natural Sunlit Daytime & Moonlit Nighttime Cloud Palette */
+  --color-cloud-white: #FFFAEF;
+  --color-cloud-cream: #F3EFF6;
+  --color-cloud-tint: #DADCEF;
+  --color-cloud-shadow: rgba(58, 60, 102, 0.14);
+  --color-night-cloud-base: #2A3B6E;
+  --color-night-cloud-deep: #1D2B54;
+  --color-night-cloud-rim: #B8CEF4;
+  --color-light-ray: rgba(248, 217, 168, 0.36);
+  --color-light-core: rgba(255, 250, 239, 0.78);
+  --color-friday-halo: rgba(248, 217, 168, 0.2);
+  --color-friday-halo-border: rgba(239, 164, 140, 0.32);
+
+  /* Error / Wrong Quiz Choice */
+  --color-danger: #EF4444;
+  --color-danger-hover: #DC2626;
+  --color-danger-lip: #B91C1C;
+  --color-danger-soft: #FEF2F2;
+
+  /* Modal Scrim Backdrop */
+  --color-modal-backdrop: rgba(58, 60, 102, 0.32);
+
+  /* Stage 3: Dignified Rank Badges & Podium Glows */
+  --color-rank-silver-bg: #EEF2F8;
+  --color-rank-silver-border: #94A3B8;
+  --color-rank-silver-ink: #334155;
+  --color-rank-bronze-bg: #FDF2E9;
+  --color-rank-bronze-border: #D97706;
+  --color-rank-bronze-ink: #92400E;
+  --color-podium-1-bg: #FFFBEB;
+  --color-podium-1-border: #F59E0B;
+  --color-podium-1-lip: #D97706;
+  --color-podium-2-bg: #F8FAFC;
+  --color-podium-2-border: #94A3B8;
+  --color-podium-2-lip: #64748B;
+  --color-podium-3-bg: #FFF8F2;
+  --color-podium-3-border: #D97706;
+  --color-podium-3-lip: #B45309;
+  --shadow-podium-1: 0 3.5px 0 #D97706, 0 0 22px rgba(245, 158, 11, 0.34), 0 10px 22px rgba(5, 8, 22, 0.3);
+  --shadow-podium-2: 0 3.5px 0 #64748B, 0 0 18px rgba(148, 163, 184, 0.32), 0 10px 22px rgba(5, 8, 22, 0.28);
+  --shadow-podium-3: 0 3.5px 0 #B45309, 0 0 18px rgba(217, 119, 6, 0.26), 0 10px 22px rgba(5, 8, 22, 0.28);
+  --shadow-chavura-hero: 0 5px 0 #0A0F24, 0 18px 36px rgba(11, 16, 38, 0.26);
+  --shadow-chavura-hero-ready: 0 5px 0 #B45309, 0 0 28px rgba(251, 191, 36, 0.42), 0 16px 34px rgba(11, 16, 38, 0.32);
+  --shadow-live-emerald: 0 0 8px rgba(16, 185, 129, 0.92);
+  --shadow-chavura-card: 0 3.5px 0 #233064, 0 10px 22px rgba(5, 8, 22, 0.32);
+  --shadow-completed-jade: 0 4.5px 0 #047857, inset 0 1.5px 0 rgba(254, 240, 138, 0.56), 0 8px 18px rgba(5, 150, 105, 0.22);
+
+  /* Stage 3: Harmonized Pastel Member Initial Avatar Palette */
+  --color-avatar-0-bg: #DFE2F5;
+  --color-avatar-0-ink: #3A3C66;
+  --color-avatar-0-border: #D2D5EE;
+  --color-avatar-1-bg: #FDE5DA;
+  --color-avatar-1-ink: #3A3C66;
+  --color-avatar-1-border: #F5D0C0;
+  --color-avatar-2-bg: #FBEED3;
+  --color-avatar-2-ink: #3A3C66;
+  --color-avatar-2-border: #F3DEB4;
+  --color-avatar-3-bg: #E2F2EC;
+  --color-avatar-3-ink: #3A3C66;
+  --color-avatar-3-border: #C9E6DC;
+  --color-avatar-4-bg: #EAE3F7;
+  --color-avatar-4-ink: #3A3C66;
+  --color-avatar-4-border: #D9CEEE;
+  --color-avatar-5-bg: #FBE2E6;
+  --color-avatar-5-ink: #3A3C66;
+  --color-avatar-5-border: #F2CCD2;
+
+  /* Deep Indigo Study Header & Navigation Pill */
+  --color-nav-dark: #1E1B4B;
+  --color-header-surface: #2A2663;
+  --color-header-border: #3D3888;
+  --color-nav-inactive: #CBD5E8;
+  --color-nav-lip: #0E0C29;
+
+  /* Tactile 3D Lip Shadows & Luminous Glows */
+  --shadow-tactile-ink: 0 4px 0 #1E1B4B;
+  --shadow-tactile-ink-sm: 0 2.5px 0 #1E1B4B;
+  --shadow-tactile-ink-lg: 0 6px 0 #1E1B4B;
+  --shadow-tactile-primary: 0 4px 0 #3730A3;
+  --shadow-tactile-primary-sm: 0 2.5px 0 #3730A3;
+  --shadow-tactile-success: 0 4px 0 #047857;
+  --shadow-tactile-success-sm: 0 2.5px 0 #047857;
+  --shadow-tactile-gold: 0 4px 0 #B45309;
+  --shadow-tactile-gold-lg: 0 5px 0 #B45309, 0 0 22px rgba(245, 158, 11, 0.38);
+  --shadow-tactile-gold-sm: 0 2.5px 0 #B45309;
+  --shadow-tactile-locked: 0 3.5px 0 #9AA7C2;
+  --shadow-tactile-danger: 0 4px 0 #B91C1C;
+  --shadow-tactile-subtle: 0 3px 0 #CBD4E8;
+  --shadow-tactile-nav: 0 5px 0 #0E0C29;
+  --shadow-soft-card: 0 8px 24px rgba(30, 27, 75, 0.07);
+  --shadow-popover: 0 14px 34px rgba(14, 12, 41, 0.24), 0 3px 0 #1E1B4B;
+  --shadow-gold-bar: 0 0 12px rgba(34, 211, 238, 0.55), 0 0 18px rgba(251, 191, 36, 0.45);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-ui);
+    color: var(--color-ink-primary);
+    background-color: var(--color-bg-outer);
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+    max-width: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--color-bg-outer);
+    color: var(--color-ink-primary);
+    overflow-x: hidden;
+    max-width: 100%;
+  }
+}
+
+@layer components {
+  /* 100% Opaque Tactile Interactive / Verse Card */
+  .tactile-card {
+    background-color: var(--color-surface-card);
+    border: 1.5px solid var(--color-border-ink);
+    border-radius: 1.125rem;
+    box-shadow: var(--shadow-tactile-ink);
+  }
+
+  /* Clean Non-Interactive Chrome Surface */
+  .clean-chrome-card {
+    background-color: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 1.125rem;
+    box-shadow: var(--shadow-soft-card);
+  }
+
+  /* Opaque Tactile Popover Card */
+  .tactile-popover {
+    background-color: var(--color-surface-card);
+    border: 1.5px solid var(--color-border-ink);
+    border-radius: 1.125rem;
+    box-shadow: var(--shadow-popover);
+  }
+
+  /* Radiant Gold Active Today Tile */
+  .tile-active-gold {
+    background-image: linear-gradient(
+      180deg,
+      var(--color-gold-bright) 0%,
+      var(--color-gold) 100%
+    );
+    border: 1.5px solid var(--color-gold-lip);
+    box-shadow: var(--shadow-tactile-gold-lg);
+  }
+
+  /* Celebratory Illuminated Emerald-Jade Completed Aliyah Tile */
+  .tile-completed-emerald {
+    background-image: linear-gradient(
+      180deg,
+      var(--color-completed-jade-top) 0%,
+      var(--color-completed-jade-bottom) 100%
+    );
+    color: var(--color-surface-card);
+    border: 1.5px solid var(--color-success-lip);
+    box-shadow: var(--shadow-completed-jade);
+  }
+
+  /* Stable Biblical Typography for Ta'amei HaMikra & Nikud */
+  .torah-verse-text {
+    font-family: var(--font-torah);
+    line-height: 2.15;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: 'kern' 1, 'mark' 1, 'mkmk' 1;
+  }
+
+  /* Refined Tactile 3D Floating Path Circles (100% Opaque, Harmonious with Sky) */
+  .circle-completed-emerald {
+    background-image: linear-gradient(
+      180deg,
+      #18CA89 0%,
+      var(--color-completed-jade-bottom) 100%
+    );
+    color: var(--color-surface-card);
+    border: 1.5px solid var(--color-success-lip);
+    box-shadow: var(--shadow-circle-completed);
+  }
+
+  .circle-active-today {
+    background-image: linear-gradient(
+      180deg,
+      #FCD34D 0%,
+      var(--color-gold) 100%
+    );
+    color: var(--color-ink-primary);
+    border: 1.5px solid var(--color-gold-lip);
+    box-shadow: var(--shadow-circle-active);
+  }
+
+  /* Soft, Understated Breathing Luminous Halo for Today's Active Circle */
+  .circle-active-halo {
+    background: radial-gradient(
+      circle,
+      rgba(254, 243, 199, 0.58) 0%,
+      rgba(251, 191, 36, 0.2) 48%,
+      transparent 72%
+    );
+  }
+
+  .circle-active-ring {
+    border: 1.5px solid rgba(245, 158, 11, 0.36);
+    background-color: rgba(255, 251, 235, 0.24);
+    box-shadow: 0 0 14px rgba(251, 191, 36, 0.18),
+      inset 0 0 8px rgba(255, 255, 255, 0.55);
+  }
+
+  .circle-unlocked-surface {
+    background-image: linear-gradient(180deg, #FFFFFF 0%, #F7F9FE 100%);
+    color: var(--color-ink-primary);
+    border: 1.5px solid #2B2766;
+    box-shadow: var(--shadow-circle-unlocked);
+  }
+
+  .circle-unlocked-friday {
+    background-image: linear-gradient(180deg, #FFFDF5 0%, #FEF5DA 100%);
+    color: var(--color-ink-primary);
+    border: 1.5px solid var(--color-gold-hover);
+    box-shadow: var(--shadow-circle-friday);
+  }
+
+  .circle-locked-frosted {
+    background-image: linear-gradient(
+      180deg,
+      var(--color-circle-locked-top) 0%,
+      var(--color-circle-locked-bg) 100%
+    );
+    color: var(--color-circle-locked-ink);
+    border: 1.5px solid var(--color-circle-locked-border);
+    box-shadow: var(--shadow-circle-locked);
+  }
+
+  .progress-segment-done {
+    background-image: linear-gradient(
+      180deg,
+      var(--color-completed-jade-top) 0%,
+      var(--color-completed-jade-bottom) 100%
+    );
+  }
+
+  /* Composed Rising Sky Gradient (Cool Base -> Serene Mid -> Warm Dawn Summit) */
+  .path-sky-canvas {
+    background-image: linear-gradient(
+      0deg,
+      var(--color-bg-study) 0%,
+      var(--color-bg-sky-mid) 58%,
+      var(--color-bg-sky-summit) 100%
+    );
+  }
+
+  /* Deep Royal-Indigo Celebratory Stage Backdrop */
+  .victory-royal-stage {
+    background-image: radial-gradient(
+        circle at 50% 38%,
+        var(--color-victory-indigo) 0%,
+        var(--color-victory-mid) 52%,
+        var(--color-victory-deep) 100%
+      );
+  }
+
+  /* Celebratory Translucent-Solid Royal Card */
+  .victory-stage-card {
+    background-color: var(--color-surface-card);
+    border: 1.5px solid var(--color-gold);
+    border-radius: 1.35rem;
+    box-shadow: 0 6px 0 var(--color-gold-lip), 0 20px 50px rgba(9, 7, 28, 0.55);
+  }
+
+  /* Festive Friday-Shabbat Summit Halo Grouping (Steps 6 & 7) */
+  .friday-summit-halo {
+    background: radial-gradient(
+      ellipse at center,
+      var(--color-friday-halo) 0%,
+      rgba(251, 191, 36, 0.05) 62%,
+      transparent 82%
+    );
+    border: 1px dashed var(--color-friday-halo-border);
+  }
+
+  /* High-Energy Luminous Progress Fill (Indigo -> Cyan -> Gold Shimmer) */
+  .progress-luminous-fill {
+    background-image: linear-gradient(
+      270deg,
+      var(--color-primary-past) 0%,
+      var(--color-shimmer-cyan) 52%,
+      var(--color-gold-bright) 100%
+    );
+    box-shadow: var(--shadow-gold-bar);
+    transition: width 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Tactile Primary CTA Button */
+  .tactile-btn-primary {
+    background-color: var(--color-primary);
+    color: var(--color-surface-card);
+    border: 1.5px solid var(--color-primary-lip);
+    border-radius: 0.875rem;
+    box-shadow: var(--shadow-tactile-primary);
+    transition: transform 80ms ease, box-shadow 80ms ease, background-color 120ms ease;
+  }
+
+  .tactile-btn-primary:hover {
+    background-color: var(--color-primary-hover);
+  }
+
+  .tactile-btn-primary:active {
+    transform: translateY(3px);
+    box-shadow: none;
+  }
+
+  /* Tactile Emerald Button */
+  .tactile-btn-success {
+    background-color: var(--color-success);
+    color: var(--color-surface-card);
+    border: 1.5px solid var(--color-success-lip);
+    border-radius: 0.875rem;
+    box-shadow: var(--shadow-tactile-success);
+    transition: transform 80ms ease, box-shadow 80ms ease, background-color 120ms ease;
+  }
+
+  .tactile-btn-success:hover {
+    background-color: var(--color-success-hover);
+  }
+
+  .tactile-btn-success:active {
+    transform: translateY(3px);
+    box-shadow: none;
+  }
+
+  /* Tactile Gold Button */
+  .tactile-btn-gold {
+    background-image: linear-gradient(
+      180deg,
+      var(--color-gold-bright) 0%,
+      var(--color-gold) 100%
+    );
+    color: var(--color-ink-primary);
+    border: 1.5px solid var(--color-gold-lip);
+    border-radius: 0.875rem;
+    box-shadow: var(--shadow-tactile-gold);
+    transition: transform 80ms ease, box-shadow 80ms ease;
+  }
+
+  .tactile-btn-gold:active {
+    transform: translateY(3px);
+    box-shadow: none;
+  }
+
+  /* Tactile White Surface Button */
+  .tactile-btn-surface {
+    background-color: var(--color-surface-card);
+    color: var(--color-ink-primary);
+    border: 1.5px solid var(--color-border-ink);
+    border-radius: 0.875rem;
+    box-shadow: var(--shadow-tactile-ink);
+    transition: transform 80ms ease, box-shadow 80ms ease, background-color 120ms ease;
+  }
+
+  .tactile-btn-surface:active {
+    transform: translateY(3px);
+    box-shadow: none;
+  }
+
+  /* Tactile Danger-Accent Button */
+  .tactile-btn-danger {
+    background-color: var(--color-danger-soft);
+    color: var(--color-danger-lip);
+    border: 1.5px solid var(--color-danger-lip);
+    border-radius: 0.875rem;
+    box-shadow: var(--shadow-tactile-danger);
+    transition: transform 80ms ease, box-shadow 80ms ease, background-color 120ms ease,
+      color 120ms ease;
+  }
+
+  .tactile-btn-danger:hover {
+    background-color: var(--color-danger);
+    color: var(--color-surface-card);
+  }
+
+  .tactile-btn-danger:active {
+    transform: translateY(3px);
+    box-shadow: none;
+  }
+
+  /* Crisp Modal Overlay Scrim */
+  .modal-backdrop {
+    background-color: var(--color-modal-backdrop);
+  }
+
+  /* Chavura Enchanting Starry Night Sky Canvas */
+  .chavura-plaza-canvas {
+    background-color: var(--color-chavura-night-top);
+    background-image: radial-gradient(
+        circle at 50% 18%,
+        rgba(56, 189, 248, 0.09) 0%,
+        rgba(251, 191, 36, 0.05) 28%,
+        transparent 62%
+      ),
+      linear-gradient(
+        180deg,
+        var(--color-chavura-night-top) 0%,
+        var(--color-chavura-night-mid) 48%,
+        var(--color-chavura-night-bottom) 100%
+      );
+  }
+
+  /* Tactile Parchment Scroll (קלף) Body (100% Opaque Aged Parchment) */
+  .chavura-parchment-body {
+    background-color: var(--color-parchment-mid);
+    background-image: linear-gradient(
+      180deg,
+      var(--color-parchment-top) 0%,
+      var(--color-parchment-mid) 52%,
+      var(--color-parchment-bottom) 100%
+    );
+    border-inline: 1.5px solid var(--color-parchment-border);
+    box-shadow: inset 0 6px 10px -8px rgba(138, 93, 27, 0.45),
+      inset 0 -6px 10px -8px rgba(138, 93, 27, 0.45),
+      0 10px 24px rgba(5, 8, 22, 0.34);
+  }
+
+  /* Subtle Night-Sky Header Action Icon Buttons */
+  .chavura-night-icon-btn {
+    background-color: var(--color-chavura-night-surface);
+    border: 1.5px solid var(--color-chavura-night-border);
+    color: var(--color-chavura-night-text);
+    box-shadow: 0 2.5px 0 #070B1A;
+    transition: transform 80ms ease, box-shadow 80ms ease, background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+
+  .chavura-night-icon-btn:hover {
+    background-color: #223168;
+    border-color: #4A62B8;
+  }
+
+  .chavura-night-icon-btn:active {
+    transform: translateY(2px);
+    box-shadow: none;
+  }
+
+  /* Thick Plush Glowing Progress Bar Track & Flowing Shimmer Fill */
+  .chavura-progress-track {
+    background-color: #070C1F;
+    border: 1.5px solid #32468C;
+    box-shadow: inset 0 3px 8px rgba(2, 5, 16, 0.85),
+      0 1px 0 rgba(148, 179, 255, 0.16),
+      0 8px 20px rgba(4, 7, 20, 0.45);
+  }
+
+  .chavura-progress-fill {
+    background-image: linear-gradient(
+      270deg,
+      #38BDF8 0%,
+      #6366F1 34%,
+      #F59E0B 72%,
+      #FEF08A 100%
+    );
+    background-size: 220% 100%;
+    animation: chavura-bar-shimmer 2.6s linear infinite;
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.48),
+      0 0 16px rgba(56, 189, 248, 0.52),
+      0 0 22px rgba(251, 191, 36, 0.46);
+    transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Clean Opaque Member Cards Floating Over Starry Sky (Top-3 Metallic Tints) */
+  .podium-card-1 {
+    background-color: #FFFFFF;
+    background-image: linear-gradient(
+      180deg,
+      #FFFDF2 0%,
+      #FFFFFF 72%
+    );
+    border: 2px solid #F59E0B;
+    border-radius: 1rem;
+    box-shadow: var(--shadow-podium-1);
+  }
+
+  .podium-card-2 {
+    background-color: #FFFFFF;
+    background-image: linear-gradient(
+      180deg,
+      #F8FAFC 0%,
+      #FFFFFF 72%
+    );
+    border: 2px solid #94A3B8;
+    border-radius: 1rem;
+    box-shadow: var(--shadow-podium-2);
+  }
+
+  .podium-card-3 {
+    background-color: #FFFFFF;
+    background-image: linear-gradient(
+      180deg,
+      #FFF9F2 0%,
+      #FFFFFF 72%
+    );
+    border: 2px solid #D97706;
+    border-radius: 1rem;
+    box-shadow: var(--shadow-podium-3);
+  }
+
+  .podium-card-default {
+    background-color: #FFFFFF;
+    border: 1.5px solid #D7E0F2;
+    border-radius: 1rem;
+    box-shadow: var(--shadow-chavura-card);
+  }
+
+  /* Shkoyach Global Floating Celebration Balloon Card (100% Opaque) */
+  .shkoyach-balloon-card {
+    background-color: #FFFFFF;
+    background-image: linear-gradient(
+      180deg,
+      #FFFDF5 0%,
+      #FFFFFF 68%
+    );
+    border: 2px solid var(--color-gold);
+    border-radius: 1.5rem;
+    box-shadow: 0 5px 0 var(--color-gold-lip),
+      0 0 28px rgba(251, 191, 36, 0.38),
+      0 18px 36px rgba(10, 15, 36, 0.38);
+  }
+
+  /* Stage 3: Dignified Top-3 Rank Pills */
+  .rank-badge-1 {
+    background-image: linear-gradient(
+      180deg,
+      var(--color-gold-light) 0%,
+      var(--color-gold-bright) 100%
+    );
+    border: 1.5px solid var(--color-gold-lip);
+    color: var(--color-ink-primary);
+  }
+
+  .rank-badge-2 {
+    background-image: linear-gradient(
+      180deg,
+      #F1F5F9 0%,
+      #CBD5E1 100%
+    );
+    border: 1.5px solid var(--color-rank-silver-border);
+    color: var(--color-rank-silver-ink);
+  }
+
+  .rank-badge-3 {
+    background-image: linear-gradient(
+      180deg,
+      #FDE6D2 0%,
+      #F4B886 100%
+    );
+    border: 1.5px solid var(--color-rank-bronze-border);
+    color: var(--color-rank-bronze-ink);
+  }
+
+  /* Twinkling Live Emerald Orb */
+  .live-emerald-orb {
+    background-color: var(--color-success);
+    box-shadow: var(--shadow-live-emerald);
+  }
+
+  /* Stage 3: Deterministic Colored Initial Avatars */
+  .avatar-hue-0 {
+    background-color: var(--color-avatar-0-bg);
+    color: var(--color-avatar-0-ink);
+    border: 1.5px solid var(--color-avatar-0-border);
+  }
+
+  .avatar-hue-1 {
+    background-color: var(--color-avatar-1-bg);
+    color: var(--color-avatar-1-ink);
+    border: 1.5px solid var(--color-avatar-1-border);
+  }
+
+  .avatar-hue-2 {
+    background-color: var(--color-avatar-2-bg);
+    color: var(--color-avatar-2-ink);
+    border: 1.5px solid var(--color-avatar-2-border);
+  }
+
+  .avatar-hue-3 {
+    background-color: var(--color-avatar-3-bg);
+    color: var(--color-avatar-3-ink);
+    border: 1.5px solid var(--color-avatar-3-border);
+  }
+
+  .avatar-hue-4 {
+    background-color: var(--color-avatar-4-bg);
+    color: var(--color-avatar-4-ink);
+    border: 1.5px solid var(--color-avatar-4-border);
+  }
+
+  .avatar-hue-5 {
+    background-color: var(--color-avatar-5-bg);
+    color: var(--color-avatar-5-ink);
+    border: 1.5px solid var(--color-avatar-5-border);
+  }
+
+  /* --- Kviyus Bespoke Pass 1 UI Surfaces & Effects --- */
+
+  .kviyus-parasha-pill {
+    background-color: rgba(255, 250, 239, 0.74);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    box-shadow: 0 4px 18px rgba(58, 60, 102, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  }
+
+  .kviyus-parasha-pill:hover {
+    background-color: rgba(255, 250, 239, 0.9);
+  }
+
+  .kviyus-nav-glass {
+    background-color: rgba(255, 250, 239, 0.46);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.58);
+    box-shadow: 0 10px 30px rgba(58, 60, 102, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  }
+
+  .kviyus-nav-glass-solid {
+    background-color: rgba(255, 250, 239, 0.94);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 10px 28px rgba(58, 60, 102, 0.12),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  }
+
+  .kviyus-nav-tab-active {
+    background-color: var(--kviyus-surface);
+    color: var(--kviyus-foreground);
+    box-shadow: 0 2px 10px rgba(58, 60, 102, 0.1);
+  }
+
+  .kviyus-nav-tab-active-group {
+    background-color: rgba(218, 220, 239, 0.65);
+    color: var(--kviyus-foreground);
+  }
+
+  .kviyus-popover {
+    background-color: var(--kviyus-surface);
+    border: 1px solid rgba(218, 220, 239, 0.9);
+    border-radius: 1.5rem;
+    box-shadow: 0 18px 42px rgba(58, 60, 102, 0.16),
+      0 2px 6px rgba(58, 60, 102, 0.06);
+  }
+
+  .kviyus-modal-scrim {
+    background-color: rgba(218, 220, 239, 0.52);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  .kviyus-modal-card {
+    background-color: var(--kviyus-surface);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: 1.75rem;
+    box-shadow: 0 24px 56px rgba(58, 60, 102, 0.18),
+      0 4px 14px rgba(58, 60, 102, 0.06);
+  }
+
+  .kviyus-orb-today-halo {
+    background: radial-gradient(
+      circle,
+      rgba(248, 217, 168, 0.88) 0%,
+      rgba(248, 217, 168, 0.42) 44%,
+      rgba(248, 217, 168, 0) 74%
+    );
+  }
+
+  .kviyus-orb-done-shadow {
+    filter: drop-shadow(0 6px 14px rgba(132, 137, 226, 0.34));
+  }
+
+  .kviyus-orb-soft-shadow {
+    filter: drop-shadow(0 6px 12px rgba(58, 60, 102, 0.14));
+  }
+
+  .kviyus-orb-missed-ring {
+    box-shadow: 0 0 0 2px rgba(255, 250, 239, 0.72),
+      0 8px 18px rgba(58, 60, 102, 0.16);
+  }
+
+  .kviyus-ark-halo {
+    background: radial-gradient(
+      circle,
+      rgba(248, 217, 168, 0.82) 0%,
+      rgba(248, 217, 168, 0.34) 46%,
+      rgba(248, 217, 168, 0) 74%
+    );
+  }
+
+  .kviyus-mountain-shell {
+    background: linear-gradient(
+      180deg,
+      var(--kviyus-sky) 0%,
+      #E4E3F0 32%,
+      #B5B4D4 68%,
+      var(--color-bg-mountain-base) 100%
+    );
+  }
+
+  .kviyus-shop-canvas {
+    background: linear-gradient(
+      180deg,
+      var(--kviyus-sky) 0%,
+      #EEEAF4 36%,
+      var(--kviyus-background) 100%
+    );
+  }
+
+  /* --- Kviyus Bespoke Pass 2 Study, Quiz & Completion Surfaces --- */
+
+  .kviyus-study-canvas {
+    background: linear-gradient(
+      180deg,
+      #E4E6F5 0%,
+      #F2F1F7 34%,
+      var(--kviyus-background) 100%
+    );
+  }
+
+  .kviyus-icon-circle {
+    background-color: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: var(--kviyus-foreground);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    box-shadow: 0 4px 16px rgba(58, 60, 102, 0.08);
+    transition: transform 120ms ease, background-color 140ms ease, box-shadow 140ms ease;
+  }
+
+  .kviyus-icon-circle:hover {
+    background-color: #FFFFFF;
+    box-shadow: 0 6px 20px rgba(58, 60, 102, 0.12);
+  }
+
+  .kviyus-icon-circle:active {
+    transform: scale(0.95);
+  }
+
+  .kviyus-verse-card {
+    background-color: var(--kviyus-verse-card);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 1.75rem;
+    box-shadow: 0 22px 56px rgba(239, 164, 140, 0.2),
+      0 8px 26px rgba(58, 60, 102, 0.06);
+  }
+
+  .kviyus-onkelos-box {
+    background-color: #F4F5FA;
+    border-radius: 1.25rem;
+  }
+
+  .kviyus-onkelos-toggle {
+    background-color: #EFF0F8;
+    color: var(--kviyus-muted-foreground);
+    border-radius: 1rem;
+    transition: background-color 140ms ease, transform 120ms ease, box-shadow 160ms ease;
+  }
+
+  .kviyus-onkelos-toggle:hover {
+    background-color: #E6E8F4;
+  }
+
+  .kviyus-onkelos-toggle:active {
+    transform: scale(0.99);
+  }
+
+  .kviyus-secondary-btn {
+    background-color: var(--kviyus-surface);
+    color: var(--kviyus-foreground);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 1rem;
+    box-shadow: 0 6px 18px rgba(58, 60, 102, 0.08);
+    transition: transform 120ms ease, background-color 140ms ease, box-shadow 140ms ease;
+  }
+
+  .kviyus-secondary-btn:hover:not(:disabled) {
+    background-color: #FFFFFF;
+    box-shadow: 0 8px 22px rgba(58, 60, 102, 0.12);
+  }
+
+  .kviyus-secondary-btn:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  .kviyus-quiz-card {
+    background-color: var(--kviyus-surface);
+    color: var(--kviyus-foreground);
+    border: 1px solid rgba(255, 255, 255, 0.88);
+    border-radius: 1.25rem;
+    box-shadow: 0 6px 22px rgba(58, 60, 102, 0.07);
+    transition: transform 120ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  }
+
+  .kviyus-quiz-card:hover:not(:disabled) {
+    background-color: #FFFFFF;
+    box-shadow: 0 10px 26px rgba(58, 60, 102, 0.11);
+  }
+
+  .kviyus-quiz-card:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+
+  .kviyus-quiz-card-correct {
+    background-color: rgba(132, 137, 226, 0.18);
+    color: var(--kviyus-foreground);
+    border: 1px solid rgba(132, 137, 226, 0.45);
+    border-radius: 1.25rem;
+    box-shadow: 0 8px 24px rgba(132, 137, 226, 0.22);
+  }
+
+  .kviyus-quiz-card-wrong {
+    background-color: rgba(239, 164, 140, 0.34);
+    color: var(--kviyus-foreground);
+    border: 1px solid rgba(239, 164, 140, 0.62);
+    border-radius: 1.25rem;
+    box-shadow: 0 6px 20px rgba(239, 164, 140, 0.2);
+  }
+
+  .kviyus-quiz-card-dim {
+    background-color: rgba(255, 250, 239, 0.78);
+    color: var(--kviyus-muted-foreground);
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    border-radius: 1.25rem;
+    box-shadow: 0 4px 14px rgba(58, 60, 102, 0.04);
+  }
+
+  .kviyus-cloud-halo {
+    background: radial-gradient(
+      circle,
+      rgba(248, 217, 168, 0.56) 0%,
+      rgba(248, 217, 168, 0.18) 48%,
+      rgba(248, 217, 168, 0) 74%
+    );
+  }
+
+  .kviyus-victory-canvas {
+    background: linear-gradient(
+      180deg,
+      var(--kviyus-sky) 0%,
+      #ECECF5 34%,
+      var(--kviyus-background) 100%
+    );
+  }
+
+  .kviyus-victory-card {
+    background-color: var(--kviyus-surface);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 1.75rem;
+    box-shadow: 0 22px 54px rgba(58, 60, 102, 0.11),
+      0 4px 14px rgba(58, 60, 102, 0.05);
+  }
+
+  /* --- Kviyus Bespoke Pass 3 Chavura Group, Notes & Popups --- */
+
+  .kviyus-group-canvas {
+    background: linear-gradient(
+      180deg,
+      #DCDFF2 0%,
+      #EBEAF5 18%,
+      #F7EAE5 36%,
+      #F8EFE8 52%,
+      #EEEDF7 72%,
+      #E4E6F5 100%
+    );
+  }
+
+  .kviyus-parchment-body {
+    background: linear-gradient(
+      180deg,
+      #FFFBF0 0%,
+      #FFFAEF 52%,
+      #FBEED5 100%
+    );
+    box-shadow: inset 0 6px 12px -8px rgba(227, 169, 122, 0.35),
+      inset 0 -6px 12px -8px rgba(227, 169, 122, 0.35),
+      0 12px 30px rgba(58, 60, 102, 0.08);
+  }
+
+  .kviyus-group-progress-track {
+    background-color: rgba(210, 213, 236, 0.85);
+    box-shadow: inset 0 1px 3px rgba(58, 60, 102, 0.1);
+  }
+
+  .kviyus-group-progress-fill {
+    background-image: linear-gradient(
+      270deg,
+      var(--kviyus-coral) 0%,
+      #F3BC9B 56%,
+      var(--kviyus-today) 100%
+    );
+    transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .kviyus-group-progress-fill-complete {
+    background-image: linear-gradient(
+      270deg,
+      var(--kviyus-success) 0%,
+      #A4A8EC 48%,
+      var(--kviyus-today) 100%
+    );
+    box-shadow: 0 0 14px rgba(248, 217, 168, 0.65);
+    transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .kviyus-member-card {
+    background-color: var(--kviyus-surface);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    border-radius: 1.375rem;
+    box-shadow: 0 8px 24px rgba(58, 60, 102, 0.06),
+      0 1px 3px rgba(58, 60, 102, 0.03);
+  }
+
+  .kviyus-member-card-1 {
+    background-color: var(--kviyus-surface);
+    border: 1.5px solid rgba(248, 217, 168, 0.95);
+    border-radius: 1.375rem;
+    box-shadow: 0 8px 28px rgba(248, 217, 168, 0.42),
+      0 2px 10px rgba(58, 60, 102, 0.05);
+  }
+
+  .kviyus-member-card-2 {
+    background-color: var(--kviyus-surface);
+    border: 1px solid rgba(180, 185, 226, 0.65);
+    border-radius: 1.375rem;
+    box-shadow: 0 8px 24px rgba(132, 137, 226, 0.1),
+      0 1px 3px rgba(58, 60, 102, 0.03);
+  }
+
+  .kviyus-member-card-3 {
+    background-color: var(--kviyus-surface);
+    border: 1px solid rgba(239, 164, 140, 0.5);
+    border-radius: 1.375rem;
+    box-shadow: 0 8px 24px rgba(239, 164, 140, 0.14),
+      0 1px 3px rgba(58, 60, 102, 0.03);
+  }
+
+  .kviyus-shkoyach-pill {
+    background-color: #E3E5F7;
+    color: var(--kviyus-foreground);
+    border-radius: 0.9rem;
+    transition: background-color 140ms ease, transform 120ms ease, box-shadow 140ms ease;
+  }
+
+  .kviyus-shkoyach-pill:hover:not(:disabled) {
+    background-color: #D7DAF3;
+  }
+
+  .kviyus-shkoyach-pill:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  .kviyus-note-card-warm {
+    background: linear-gradient(180deg, #FFF7E4 0%, #FFF2D6 100%);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: 1.5rem;
+    box-shadow: 0 12px 30px rgba(58, 60, 102, 0.07),
+      0 2px 6px rgba(58, 60, 102, 0.03);
+  }
+
+  .kviyus-note-card-cool {
+    background: linear-gradient(180deg, #F4F5FC 0%, #ECEEF9 100%);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: 1.5rem;
+    box-shadow: 0 12px 30px rgba(58, 60, 102, 0.07),
+      0 2px 6px rgba(58, 60, 102, 0.03);
+  }
+
+  .kviyus-shkoyach-popup-card {
+    background-color: var(--kviyus-surface);
+    border: 1.5px solid rgba(248, 217, 168, 0.92);
+    border-radius: 1.5rem;
+    box-shadow: 0 18px 42px rgba(58, 60, 102, 0.16),
+      0 0 28px rgba(248, 217, 168, 0.45);
+  }
+}
+
+/* הכפתור הראשי */
+.glow-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  position: relative;
+  isolation: isolate;
+  height: 54px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 16px;
+  font: 500 17px/1.2 Heebo, sans-serif;
+  cursor: pointer;
+  transition: transform .14s ease-out, box-shadow .25s;
+  -webkit-tap-highlight-color: transparent;
+}
+.glow-button svg { transition: transform .25s ease-out; }
+.glow-button:hover svg { transform: translateX(-3px); }
+.glow-button:active { transform: scale(.985); }
+.glow-button:active svg { transform: translateX(-5px); }
+.glow-button:focus-visible { outline: 3px solid #3A3C66; outline-offset: 3px; }
+/* כהה ונקי: אור עדין מלמעלה, וטיפת חום בתחתית */
+.glow-button {
+  color: #FFFAEF;
+  background:
+    radial-gradient(110% 80% at 14% 130%, rgb(243 180 156 / .5), rgb(243 180 156 / 0) 64%),
+    linear-gradient(172deg, #5C5F98 0%, #4A4D84 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .24),
+    0 8px 20px rgb(74 77 132 / .24);
+}
+.glow-button:hover { box-shadow: inset 0 1px 0 rgb(255 255 255 / .24), 0 10px 26px rgb(74 77 132 / .32); }
+.glow-button:disabled { color: #5E608C; background: #DADCEF; box-shadow: none; cursor: default; }
+.glow-button:disabled::before, .glow-button:disabled::after { display: none; }
+@media (prefers-reduced-motion: reduce) { .glow-button, .glow-button svg { transition: none; } }
+
+/* Pearl Glow & Cloud Drop Shadows */
+.pearl-glow {
+  filter: drop-shadow(0 2px 4px rgba(245, 158, 11, 0.52))
+    drop-shadow(0 0 7px rgba(165, 243, 252, 0.45));
+}
+
+.cloud-ambient-shadow {
+  filter: drop-shadow(0 8px 16px var(--color-cloud-shadow));
+}
+
+/* Pure Sunlit Sky Mist & Sculpted Veil for Cloud Transitions (#ECEEF8 / #FFFAEF) */
+.cloud-sky-mist {
+  background: radial-gradient(
+    circle,
+    rgba(255, 250, 239, 0.88) 0%,
+    rgba(236, 238, 248, 0.56) 54%,
+    transparent 78%
+  );
+}
+
+.cloud-transition-veil {
+  background: linear-gradient(
+    180deg,
+    rgba(236, 238, 248, 0.94) 0%,
+    rgba(248, 246, 244, 0.96) 52%,
+    rgba(255, 250, 239, 0.96) 100%
+  );
+}
+
+/* Crisp Subtle Drop-Shadow Glow for Prominent Gems */
+.gem-subtle-glow {
+  filter: drop-shadow(0 3px 8px rgba(239, 164, 140, 0.48));
+}
+
+/* Chavura Member Icon-Only Waving Hand Button */
+.kviyus-wave-btn {
+  background-color: #E7E9F8;
+  color: var(--kviyus-foreground);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  border-radius: 1rem;
+  box-shadow: 0 4px 12px rgba(58, 60, 102, 0.07);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.kviyus-wave-btn:hover {
+  background-color: #DCDFF4;
+  box-shadow: 0 6px 16px rgba(58, 60, 102, 0.12);
+}
+
+.kviyus-wave-btn:active {
+  transform: scale(0.93);
+}
+
+/* Summit radial golden aura */
+.summit-golden-aura {
+  background: radial-gradient(
+    circle,
+    var(--color-light-core) 0%,
+    var(--color-light-ray) 46%,
+    transparent 74%
+  );
+}
+
+/* Silky Fast Sculpted Cloud Sweep Keyframes (~500ms total, 100% GPU-composited) */
+@keyframes cloud-veil-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes cloud-veil-out {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes cloud-layer-in-right {
+  0% {
+    opacity: 0;
+    transform: translate3d(42%, 0, 0) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0%, 0, 0) scale(1);
+  }
+}
+
+@keyframes cloud-layer-in-left {
+  0% {
+    opacity: 0;
+    transform: translate3d(-42%, 0, 0) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0%, 0, 0) scale(1);
+  }
+}
+
+@keyframes cloud-layer-in-up {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 28%, 0) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0%, 0) scale(1);
+  }
+}
+
+@keyframes cloud-layer-out-right {
+  0% {
+    opacity: 1;
+    transform: translate3d(0%, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(46%, -3%, 0) scale(1.06);
+  }
+}
+
+@keyframes cloud-layer-out-left {
+  0% {
+    opacity: 1;
+    transform: translate3d(0%, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-46%, -3%, 0) scale(1.06);
+  }
+}
+
+@keyframes cloud-layer-out-down {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 32%, 0) scale(1.06);
+  }
+}
+
+@keyframes modal-scrim-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes hand-wave-wiggle {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  18% {
+    transform: rotate(18deg) scale(1.1);
+  }
+  38% {
+    transform: rotate(-14deg) scale(1.1);
+  }
+  58% {
+    transform: rotate(14deg) scale(1.06);
+  }
+  78% {
+    transform: rotate(-8deg) scale(1.02);
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+/* Single-Card Spring Entrance Physics (GPU transform + opacity) */
+@keyframes card-spring-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes cloud-drift-slow {
+  0%,
+  100% {
+    transform: translate3d(-5px, 0, 0);
+  }
+  50% {
+    transform: translate3d(5px, 0, 0);
+  }
+}
+
+@keyframes aura-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.58;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.92;
+  }
+}
+
+@keyframes leading-edge-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 1;
+  }
+}
+
+@keyframes particle-burst {
+  0% {
+    transform: rotate(var(--p-angle)) translateY(0) scale(0.4);
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: rotate(var(--p-angle)) translateY(-30px) scale(0);
+    opacity: 0;
+  }
+}
+
+.animate-cloud-veil-in {
+  animation: cloud-veil-in 210ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: opacity;
+}
+
+.animate-cloud-veil-out {
+  animation: cloud-veil-out 250ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: opacity;
+}
+
+.animate-cloud-layer-in-right {
+  animation: cloud-layer-in-right 210ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-cloud-layer-in-left {
+  animation: cloud-layer-in-left 210ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-cloud-layer-in-up {
+  animation: cloud-layer-in-up 210ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-cloud-layer-out-right {
+  animation: cloud-layer-out-right 250ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-cloud-layer-out-left {
+  animation: cloud-layer-out-left 250ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-cloud-layer-out-down {
+  animation: cloud-layer-out-down 250ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-modal-scrim-in {
+  animation: modal-scrim-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: opacity;
+}
+
+.animate-hand-wave-wiggle {
+  animation: hand-wave-wiggle 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: 70% 80%;
+  will-change: transform;
+}
+
+.kviyus-wave-btn:hover .wave-hand-icon {
+  animation: hand-wave-wiggle 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: 70% 80%;
+}
+
+.animate-card-spring-enter {
+  animation: card-spring-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-cloud-drift {
+  animation: cloud-drift-slow 10s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-cloud-drift-reverse {
+  animation: cloud-drift-slow 12s ease-in-out infinite reverse;
+  will-change: transform;
+}
+
+.animate-aura-pulse {
+  animation: aura-pulse 2.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-edge-pulse {
+  animation: leading-edge-pulse 1.6s ease-in-out infinite;
+}
+
+.animate-particle-burst {
+  animation: particle-burst 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* --- Celebration & Reward Collection Choreography Keyframes --- */
+
+@keyframes sunburst-spin {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.05);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes shockwave-ring {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+@keyframes socket-ring-expand {
+  0% {
+    transform: scale(0.6);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.95);
+    opacity: 0;
+  }
+}
+
+@keyframes pearl-elastic-snap {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  48% {
+    transform: scale(1.34);
+    opacity: 1;
+  }
+  72% {
+    transform: scale(0.9);
+  }
+  88% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes pearl-drop-overshoot {
+  0% {
+    transform: translateY(-18px) scale(0);
+    opacity: 0;
+  }
+  55% {
+    transform: translateY(2px) scale(1.25);
+    opacity: 1;
+  }
+  78% {
+    transform: translateY(-2px) scale(0.93);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes counter-impact-bump {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.28);
+  }
+  70% {
+    transform: scale(0.95);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes tile-triumph-bounce {
+  0% {
+    transform: scale(0.88) translateY(8px);
+  }
+  40% {
+    transform: scale(1.12) translateY(-10px);
+  }
+  68% {
+    transform: scale(0.97) translateY(2px);
+  }
+  85% {
+    transform: scale(1.03) translateY(-3px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes chest-buildup-wobble {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  15% {
+    transform: scale(1.04) rotate(-4deg);
+  }
+  30% {
+    transform: scale(1.07) rotate(4.5deg);
+  }
+  45% {
+    transform: scale(1.1) rotate(-5.5deg);
+  }
+  60% {
+    transform: scale(1.13) rotate(6deg);
+  }
+  75% {
+    transform: scale(1.16) rotate(-6.5deg);
+  }
+  90% {
+    transform: scale(1.2) rotate(5deg);
+  }
+  100% {
+    transform: scale(1.22) rotate(0deg);
+  }
+}
+
+@keyframes chest-burst-pop {
+  0% {
+    transform: scale(0.84);
+  }
+  45% {
+    transform: scale(1.18);
+  }
+  75% {
+    transform: scale(0.96);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes confetti-launch {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.3);
+    opacity: 0;
+  }
+  14% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(var(--cf-dx), var(--cf-dy), 0) rotate(var(--cf-rot))
+      scale(0.85);
+    opacity: 0;
+  }
+}
+
+@keyframes chest-beacon-pulse {
+  0%,
+  100% {
+    transform: scale(0.96);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+
+@keyframes chest-invite-bounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-7px) scale(1.04);
+  }
+}
+
+.animate-chest-invite-bounce {
+  animation: chest-invite-bounce 1.8s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.animate-sunburst-spin {
+  animation: sunburst-spin 28s linear infinite;
+}
+
+.animate-shockwave-ring {
+  animation: shockwave-ring 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-socket-ring {
+  animation: socket-ring-expand 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-pearl-elastic-snap {
+  animation: pearl-elastic-snap 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-pearl-drop-overshoot {
+  animation: pearl-drop-overshoot 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-counter-bump {
+  animation: counter-impact-bump 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-tile-triumph {
+  animation: tile-triumph-bounce 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-chest-wobble {
+  animation: chest-buildup-wobble 450ms ease-in forwards;
+}
+
+.animate-chest-burst {
+  animation: chest-burst-pop 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-confetti-piece {
+  animation: confetti-launch var(--cf-dur, 1350ms)
+    cubic-bezier(0.16, 0.84, 0.32, 1) var(--cf-delay, 0ms) forwards;
+}
+
+.animate-chest-beacon {
+  animation: chest-beacon-pulse 1.9s ease-in-out infinite;
+}
+
+/* Stage 3: Social Micro-Animations & Live Presence Dot */
+@keyframes encourage-thumb-pop {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  30% {
+    transform: scale(1.34) rotate(-15deg);
+  }
+  62% {
+    transform: scale(0.94) rotate(8deg);
+  }
+  84% {
+    transform: scale(1.08) rotate(-3deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes nudge-hand-wave {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  20% {
+    transform: rotate(20deg) scale(1.2);
+  }
+  40% {
+    transform: rotate(-16deg) scale(1.2);
+  }
+  60% {
+    transform: rotate(16deg) scale(1.14);
+  }
+  80% {
+    transform: rotate(-10deg) scale(1.06);
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+@keyframes live-dot-ping {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.78;
+  }
+  70% {
+    transform: scale(2.05);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+@keyframes shkoyach-bounce {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.14);
+  }
+  70% {
+    transform: scale(0.95);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-encourage-pop {
+  animation: encourage-thumb-pop 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-nudge-wave {
+  animation: nudge-hand-wave 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-live-ping {
+  animation: live-dot-ping 2.1s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.animate-shkoyach-bounce {
+  animation: shkoyach-bounce 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Chavura Redesign: Sculptural Chest Motion, Charged Bar Shimmer, Idle Action Micro-Animations & Half-Sheet Drawer */
+@keyframes chavura-chest-idle {
+  0%,
+  56%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  28% {
+    transform: translate3d(0, -5px, 0) rotate(0deg) scale(1.015);
+  }
+  64% {
+    transform: translate3d(0, -3px, 0) rotate(-3.2deg) scale(1.02);
+  }
+  72% {
+    transform: translate3d(0, -4px, 0) rotate(3.2deg) scale(1.02);
+  }
+  80% {
+    transform: translate3d(0, -2px, 0) rotate(-1.8deg) scale(1.01);
+  }
+  88% {
+    transform: translate3d(0, -1px, 0) rotate(1deg) scale(1);
+  }
+}
+
+@keyframes chavura-chest-excited {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  18% {
+    transform: translate3d(0, -7px, 0) rotate(-4.5deg) scale(1.05);
+  }
+  36% {
+    transform: translate3d(0, -8px, 0) rotate(4.5deg) scale(1.06);
+  }
+  54% {
+    transform: translate3d(0, -5px, 0) rotate(-3.2deg) scale(1.04);
+  }
+  72% {
+    transform: translate3d(0, -3px, 0) rotate(2.4deg) scale(1.02);
+  }
+}
+
+@keyframes chavura-chest-shadow-breathe {
+  0%,
+  56%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.45;
+  }
+  28%,
+  72% {
+    transform: scaleX(0.88);
+    opacity: 0.3;
+  }
+}
+
+@keyframes chavura-aura-breathe {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.62;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 0.96;
+  }
+}
+
+@keyframes chavura-bar-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -120% 0;
+  }
+}
+
+@keyframes idle-thumb-bounce {
+  0%,
+  65%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  76% {
+    transform: translateY(-2.5px) rotate(-10deg);
+  }
+  86% {
+    transform: translateY(0.5px) rotate(4deg);
+  }
+  94% {
+    transform: translateY(-1px) rotate(-3deg);
+  }
+}
+
+@keyframes idle-hand-wave {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0deg);
+  }
+  70% {
+    transform: rotate(15deg);
+  }
+  80% {
+    transform: rotate(-12deg);
+  }
+  90% {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes live-emerald-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(0.86);
+  }
+}
+
+@keyframes drawer-slide-up {
+  0% {
+    transform: translate3d(0, 100%, 0);
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes tray-expand {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-chavura-chest-idle {
+  animation: chavura-chest-idle 3.6s ease-in-out infinite;
+  transform-origin: 50% 78%;
+}
+
+.animate-chavura-chest-excited {
+  animation: chavura-chest-excited 1.35s ease-in-out infinite;
+  transform-origin: 50% 78%;
+}
+
+.animate-chavura-chest-shadow {
+  animation: chavura-chest-shadow-breathe 3.6s ease-in-out infinite;
+  transform-origin: 50% 50%;
+}
+
+.animate-chavura-aura {
+  animation: chavura-aura-breathe 3.2s ease-in-out infinite;
+}
+
+.animate-idle-thumb {
+  animation: idle-thumb-bounce 2.6s ease-in-out infinite;
+}
+
+.animate-idle-wave {
+  animation: idle-hand-wave 2.4s ease-in-out infinite;
+  transform-origin: 65% 80%;
+}
+
+.animate-live-twinkle {
+  animation: live-emerald-twinkle 1.8s ease-in-out infinite;
+}
+
+.animate-drawer-slide-up {
+  animation: drawer-slide-up 290ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-tray-expand {
+  animation: tray-expand 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes parasha-chest-gentle-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+.animate-parasha-chest-float {
+  animation: parasha-chest-gentle-float 3.2s ease-in-out infinite;
+}
+
+/* Stepping Path 3D Floating Circle Keyframes */
+@keyframes circle-idle-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+@keyframes circle-active-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) scale(1.022);
+  }
+}
+
+@keyframes circle-ring-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.56;
+  }
+  50% {
+    transform: scale(1.07);
+    opacity: 0.92;
+  }
+}
+
+.animate-circle-idle-float {
+  animation: circle-idle-float 3.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-circle-active-float {
+  animation: circle-active-float 2.9s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  will-change: transform;
+}
+
+.animate-circle-ring-pulse {
+  animation: circle-ring-pulse 3.1s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Silky Hebrew Book Page-Turn Directional Entrances (GPU translate3d) */
+@keyframes card-enter-rtl-next {
+  0% {
+    opacity: 0.4;
+    transform: translate3d(-28px, 6px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes card-enter-rtl-prev {
+  0% {
+    opacity: 0.4;
+    transform: translate3d(28px, 6px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-card-enter-rtl-next {
+  animation: card-enter-rtl-next 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-card-enter-rtl-prev {
+  animation: card-enter-rtl-prev 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Energetic ~0.9s Round 1 -> Round 2 Celebratory Burst */
+@keyframes round-burst-pop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.76);
+  }
+  24% {
+    opacity: 1;
+    transform: translate3d(0, -2px, 0) scale(1.07);
+  }
+  42% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.96);
+  }
+}
+
+.animate-round-burst-pop {
+  animation: round-burst-pop 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Victory Screen Centerpiece Pearls & Golden/Iridescent Geometric Sparkle Particles */
+@keyframes victory-pearl-breathe {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) scale(1.03);
+  }
+}
+
+@keyframes victory-sparkle-drift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.35) rotate(0deg);
+  }
+  25% {
+    opacity: 1;
+    transform: translate3d(var(--sp-dx-mid, 4px), -4px, 0) scale(1.1) rotate(35deg);
+  }
+  65% {
+    opacity: 0.92;
+    transform: translate3d(var(--sp-dx-end, -4px), -14px, 0) scale(0.85) rotate(75deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--sp-dx-end, -4px), -22px, 0) scale(0.25) rotate(115deg);
+  }
+}
+
+@keyframes victory-sparkle-twinkle {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: scale(0.65) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18) rotate(22deg);
+  }
+}
+
+.animate-victory-pearl-breathe {
+  animation: victory-pearl-breathe 3.1s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-victory-sparkle-drift {
+  animation: victory-sparkle-drift var(--sp-dur, 2.8s) ease-in-out var(--sp-delay, 0ms) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-victory-sparkle-twinkle {
+  animation: victory-sparkle-twinkle var(--sp-dur, 2.2s) ease-in-out var(--sp-delay, 0ms) infinite;
+  will-change: transform, opacity;
+}
+
+/* Custom thin scrollbar for translation drawer */
+.torah-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.torah-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.torah-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--color-border-subtle);
+  border-radius: 9999px;
+}
+
+/* Hide scrollbars cleanly for horizontal snap idea deck */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* --- Starry Night Sky, Drifting Night Clouds, Chest Peek, Wiggling Phone & Global Shkoyach Balloon --- */
+@keyframes star-twinkle {
+  0%,
+  100% {
+    opacity: var(--star-min, 0.22);
+    transform: scale(0.82);
+  }
+  50% {
+    opacity: var(--star-max, 0.95);
+    transform: scale(1.18);
+  }
+}
+
+@keyframes night-cloud-drift-a {
+  0%,
+  100% {
+    transform: translate3d(-12px, 0, 0);
+  }
+  50% {
+    transform: translate3d(14px, -3px, 0);
+  }
+}
+
+@keyframes night-cloud-drift-b {
+  0%,
+  100% {
+    transform: translate3d(12px, 0, 0);
+  }
+  50% {
+    transform: translate3d(-14px, 3px, 0);
+  }
+}
+
+@keyframes chavura-chest-peek-wobble {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  16% {
+    transform: translate3d(0, -6px, 0) rotate(-6deg) scale(1.06);
+  }
+  34% {
+    transform: translate3d(0, -8px, 0) rotate(5.5deg) scale(1.08);
+  }
+  52% {
+    transform: translate3d(0, -5px, 0) rotate(-4deg) scale(1.05);
+  }
+  72% {
+    transform: translate3d(0, -3px, 0) rotate(2.5deg) scale(1.02);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes chavura-lid-peek {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  26% {
+    transform: translate3d(-1px, -13px, 0) rotate(-9deg);
+  }
+  66% {
+    transform: translate3d(-1px, -11px, 0) rotate(-7.5deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+@keyframes chavura-peek-pearls {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.7);
+  }
+  24% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 0) scale(1.06);
+  }
+  68% {
+    opacity: 1;
+    transform: translate3d(0, -2px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 5px, 0) scale(0.8);
+  }
+}
+
+@keyframes phone-playful-wiggle {
+  0%,
+  52%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  58% {
+    transform: rotate(-16deg) scale(1.1);
+  }
+  65% {
+    transform: rotate(16deg) scale(1.1);
+  }
+  72% {
+    transform: rotate(-13deg) scale(1.07);
+  }
+  79% {
+    transform: rotate(11deg) scale(1.04);
+  }
+  86% {
+    transform: rotate(-6deg) scale(1.02);
+  }
+}
+
+@keyframes shkoyach-balloon-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 52px, 0) scale(0.82);
+  }
+  58% {
+    opacity: 1;
+    transform: translate3d(0, -7px, 0) scale(1.04);
+  }
+  80% {
+    opacity: 1;
+    transform: translate3d(0, 2px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes shkoyach-balloon-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+@keyframes shkoyach-balloon-out {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0) scale(0.9);
+  }
+}
+
+@keyframes shkoyach-sparkle-pop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.25) rotate(0deg);
+  }
+  28% {
+    opacity: 1;
+    transform: translate3d(var(--sk-dx, 14px), var(--sk-dy, -18px), 0) scale(1.15) rotate(32deg);
+  }
+  75% {
+    opacity: 0.9;
+    transform: translate3d(var(--sk-dx-end, 22px), var(--sk-dy-end, -28px), 0) scale(0.9) rotate(68deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--sk-dx-end, 22px), var(--sk-dy-end, -34px), 0) scale(0.2) rotate(95deg);
+  }
+}
+
+.animate-star-twinkle {
+  animation: star-twinkle var(--star-dur, 3.2s) ease-in-out var(--star-delay, 0s) infinite;
+  will-change: opacity, transform;
+}
+
+.animate-night-cloud-a {
+  animation: night-cloud-drift-a 14s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-night-cloud-b {
+  animation: night-cloud-drift-b 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-chavura-chest-peek-wobble {
+  animation: chavura-chest-peek-wobble 780ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: 50% 78%;
+}
+
+.animate-chavura-lid-peek {
+  animation: chavura-lid-peek 820ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: 36px 65px;
+}
+
+.animate-chavura-peek-pearls {
+  animation: chavura-peek-pearls 820ms ease-out both;
+  transform-origin: 82px 66px;
+}
+
+.animate-phone-wiggle {
+  animation: phone-playful-wiggle 2.2s ease-in-out infinite;
+  transform-origin: 50% 50%;
+}
+
+.animate-shkoyach-balloon-in {
+  animation: shkoyach-balloon-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-shkoyach-balloon-float {
+  animation: shkoyach-balloon-float 2.6s ease-in-out 480ms infinite;
+}
+
+.animate-shkoyach-balloon-out {
+  animation: shkoyach-balloon-out 260ms ease-in both;
+}
+
+.animate-shkoyach-sparkle {
+  animation: shkoyach-sparkle-pop var(--sk-dur, 1.4s) ease-out var(--sk-delay, 80ms) infinite;
+  will-change: transform, opacity;
+}

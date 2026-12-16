@@ -1,0 +1,27 @@
+{
+  "name": "קביעו׳ס — שניים מקרא ואחד תרגום",
+  "short_name": "קביעו׳ס",
+  "description": "לימוד יומי קצר ומהנה של שניים מקרא ואחד תרגום — לבד או בחבורה",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "he",
+  "theme_color": "#1E1B4B",
+  "background_color": "#F4F6FB",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
