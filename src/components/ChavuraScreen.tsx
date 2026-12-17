@@ -28,6 +28,7 @@ import type {
   ParashaCalendarData,
   ShabbatNoteItem,
 } from '../types';
+import { buildChavuraJoinUrl, getAppOrigin } from '../utils/appUrl';
 import {
   playChestPeek,
   playChestRattle,
@@ -259,9 +260,7 @@ export function ChavuraScreen({
   };
 
   const buildWhatsappInviteHref = (chavura: ChavuraInfo): string => {
-    const origin =
-      typeof window !== 'undefined' ? window.location.origin : '';
-    const joinUrl = `${origin}/?join=${chavura.inviteCode}`;
+    const joinUrl = buildChavuraJoinUrl(chavura.inviteCode);
     const msg = HE.chavura.whatsappInviteText(
       chavura.name,
       chavura.inviteCode,
@@ -411,8 +410,7 @@ export function ChavuraScreen({
   };
 
   const buildWhatsappWaveHref = (memberDisplayName: string): string => {
-    const origin =
-      typeof window !== 'undefined' ? window.location.origin : '';
+    const origin = getAppOrigin();
     const msg = HE.chavura.whatsappWaveText(memberDisplayName, origin);
     return `https://wa.me/?text=${encodeURIComponent(msg)}`;
   };

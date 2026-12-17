@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { HE, mapAuthErrorToHebrew } from '../i18n/he';
 import { supabase } from '../lib/supabase';
+import { getAppOrigin } from '../utils/appUrl';
 import { playClick, playLocked, playStamp } from '../utils/sound';
 import { BrandLogo } from './BrandLogo';
 
@@ -132,7 +133,7 @@ export function AuthScreen({
         const { error } = await supabase.auth.resetPasswordForEmail(
           trimmedEmail,
           {
-            redirectTo: window.location.origin,
+            redirectTo: getAppOrigin(),
           }
         );
         if (error) {
