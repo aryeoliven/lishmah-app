@@ -362,7 +362,6 @@ export const HE = {
       on: 'פעיל',
       off: 'כבוי',
     },
-    stampedBadge: 'תרגום ✓',
     lockedHint: 'פתח תרגום להשלמת החותמת',
     noOnkelos: 'תרגום אונקלוס אינו זמין לפסוק זה',
     noRashi: 'אין פירוש רש"י על פסוק זה',

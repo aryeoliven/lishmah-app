@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
-  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -78,10 +77,6 @@ export function StudyScreen({
   const [translatedIds, setTranslatedIds] = useState<Set<string>>(
     () => new Set()
   );
-  const [stampBurst, setStampBurst] = useState<{
-    verseId: string;
-    nonce: number;
-  } | null>(null);
   const [shakeKey, setShakeKey] = useState(0);
   const [highlightTranslateBtn, setHighlightTranslateBtn] = useState(false);
 
@@ -207,10 +202,6 @@ export function StudyScreen({
       const next = new Set(prev);
       next.add(currentVerse.id);
       playStamp();
-      setStampBurst((b) => ({
-        verseId: currentVerse.id,
-        nonce: (b?.nonce ?? 0) + 1,
-      }));
       return next;
     });
   }, [currentVerse]);
@@ -854,26 +845,11 @@ export function StudyScreen({
                   shakeKey > 0 && isAdvanceLocked ? 'animate-locked-shake' : ''
                 }`}
               >
-                {/* Card Header: Verse Reference Pill (Start) + Translation Check Badge (End) */}
-                <div className="flex items-center justify-between gap-2 px-5 pt-5 pb-1">
+                {/* Card Header: Verse Reference Pill */}
+                <div className="flex items-center gap-2 px-5 pt-5 pb-1">
                   <span className="bg-[#EFF0F8] rounded-full px-3.5 py-1.5 text-[14px] font-normal text-kviyus-muted leading-none">
                     {verseBadgeText}
                   </span>
-
-                  {isCurrentTranslated && (
-                    <div className="relative flex items-center justify-center">
-                      {stampBurst?.verseId === currentVerse.id && (
-                        <RadialLightBurst
-                          key={stampBurst.nonce}
-                          variant="gold"
-                        />
-                      )}
-                      <span className="relative z-10 bg-kviyus-sky/75 text-kviyus-fg rounded-full px-3.5 py-1.5 text-[14px] font-medium leading-none inline-flex items-center gap-1.5 animate-stamp-pop">
-                        <span>{HE.study.stampedBadge.replace(' ✓', '')}</span>
-                        <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
-                      </span>
-                    </div>
-                  )}
                 </div>
 
                 {/* Torah Verse Text in KeterYG (#17182B) with Generous Padding for Nikud & Ta'amim */}
