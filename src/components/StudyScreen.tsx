@@ -282,8 +282,9 @@ export function StudyScreen({
     }, 900);
   }, []);
 
+  // Direction rule (fixed): forward = card leaves to the right, back = card leaves to the left
   const handleAdvance = useCallback(
-    (preferredFlickDir: 'left' | 'right' = 'right') => {
+    () => {
       if (!currentVerse || exitDir !== null || showRoundBurst) return;
 
       if (round === 2 && !translatedIds.has(currentVerse.id)) {
@@ -294,7 +295,7 @@ export function StudyScreen({
 
       if (currentIndex < totalVerses - 1) {
         playPageTurn();
-        performAnimatedTransition(preferredFlickDir, () => {
+        performAnimatedTransition('right', () => {
           setEnterDir('next');
           setCurrentIndex((idx) => idx + 1);
           if (round === 1) {
@@ -308,12 +309,12 @@ export function StudyScreen({
 
       if (round === 1) {
         playPageTurn();
-        performAnimatedTransition(preferredFlickDir, () => {
+        performAnimatedTransition('right', () => {
           launchFastRound2Burst();
         });
       } else {
         playPageTurn();
-        performAnimatedTransition(preferredFlickDir, () => {
+        performAnimatedTransition('right', () => {
           onFinishRounds(verses);
         });
       }
@@ -359,7 +360,7 @@ export function StudyScreen({
       }
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        handleAdvance('right');
+        handleAdvance();
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         handlePrevious();
@@ -394,6 +395,9 @@ export function StudyScreen({
       setIsSnappingBack(false);
     }
 
+    // A second finger never hijacks a gesture already in progress
+    if (pointerStartRef.current.active) return;
+
     pointerStartRef.current = {
       x: e.clientX,
       y: e.clientY,
@@ -406,7 +410,8 @@ export function StudyScreen({
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const state = pointerStartRef.current;
-    if (!state.active || exitDir !== null || showRoundBurst) return;
+    if (!state.active || e.pointerId !== state.pointerId) return;
+    if (exitDir !== null || showRoundBurst) return;
 
     const dx = e.clientX - state.x;
     const dy = e.clientY - state.y;
@@ -443,9 +448,37 @@ export function StudyScreen({
     setDragX(clamped);
   };
 
+  const releaseCapture = (e: React.PointerEvent<HTMLDivElement>) => {
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore capture release errors
+    }
+  };
+
+  // The browser took over the touch (scroll, system gesture). Its coordinates can be
+  // 0,0 on some devices, which used to read as a long swipe the other way and flip
+  // the page in the wrong direction. A cancelled gesture never turns a page.
+  const handlePointerCancel = (e: React.PointerEvent<HTMLDivElement>) => {
+    const state = pointerStartRef.current;
+    if (!state.active || e.pointerId !== state.pointerId) return;
+    const wasHorizontal = state.axis === 'horizontal';
+    state.active = false;
+    state.axis = 'none';
+    releaseCapture(e);
+    if (wasHorizontal) {
+      triggerSnapBack();
+    } else {
+      setIsDragging(false);
+      setDragX(0);
+    }
+  };
+
   const handlePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
     const state = pointerStartRef.current;
-    if (!state.active) return;
+    if (!state.active || e.pointerId !== state.pointerId) return;
 
     const dx = e.clientX - state.x;
     const dy = e.clientY - state.y;
@@ -457,13 +490,7 @@ export function StudyScreen({
     state.axis = 'none';
 
     if (wasHorizontal) {
-      try {
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-          e.currentTarget.releasePointerCapture(e.pointerId);
-        }
-      } catch {
-        // Ignore capture release errors
-      }
+      releaseCapture(e);
 
       // Swipe Left-to-Right (dx > 0) -> Advance cleanly to NEXT card/verse (Hebrew book page turn)
       const commitForward = dx > 54 || (dx > 26 && velocity > 0.35);
@@ -471,7 +498,7 @@ export function StudyScreen({
       const commitBackward = dx < -54 || (dx < -26 && velocity < -0.35);
 
       if (commitForward) {
-        handleAdvance('right');
+        handleAdvance();
       } else if (commitBackward && currentIndex > 0) {
         handlePrevious();
       } else {
@@ -817,7 +844,7 @@ export function StudyScreen({
                 onPointerDown={handlePointerDown}
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerEnd}
-                onPointerCancel={handlePointerEnd}
+                onPointerCancel={handlePointerCancel}
                 style={{
                   transform: cardInlineTransform,
                   opacity: cardInlineOpacity,
@@ -949,7 +976,7 @@ export function StudyScreen({
 
             <button
               type="button"
-              onClick={() => handleAdvance('right')}
+              onClick={() => handleAdvance()}
               className="glow-button flex-1"
             >
               <span>{nextButtonLabel}</span>
