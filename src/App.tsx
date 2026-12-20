@@ -125,6 +125,8 @@ export function App() {
   const [adminBypassDayLock, setAdminBypassDayLock] = useState(false);
 
   const [activeTab, setActiveTab] = useState<NavTab>('path');
+  // Bumped on every screen change, so the top bar closes its open popover
+  const [navChangeNonce, setNavChangeNonce] = useState(0);
   const [mode, setMode] = useState<AppMode>('home');
 
   // Stage 3 Realtime Presence State (stays connected across Home + Study + Quiz)
@@ -561,6 +563,7 @@ export function App() {
   const handleChangeNavTab = useCallback(
     (nextTab: NavTab) => {
       if (nextTab === activeTab) return;
+      setNavChangeNonce((n) => n + 1);
 
       if (nextTab === 'group') {
         for (const id of cloudTimersRef.current) {
@@ -1083,6 +1086,7 @@ export function App() {
                   onSignOut={handleSignOut}
                   pearlCounterRef={homePearlCounterRef}
                   impactNonce={homePearlImpactNonce}
+                  closePopoversSignal={navChangeNonce}
                 />
 
                 {activeTab === 'path' ? (

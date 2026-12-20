@@ -51,6 +51,8 @@ interface TopStatsBarProps {
   variant?: 'default' | 'celebration' | 'celebration-light';
   pearlCounterRef?: RefObject<HTMLButtonElement>;
   impactNonce?: number;
+  /** Changes whenever the user moves to another screen: closes any open popover */
+  closePopoversSignal?: number;
 }
 
 type ActiveTopPopover = 'streak' | 'pearls' | 'audio' | 'account' | null;
@@ -130,6 +132,7 @@ export function TopStatsBar({
   variant = 'default',
   pearlCounterRef,
   impactNonce = 0,
+  closePopoversSignal = 0,
 }: TopStatsBarProps) {
   void _flamesBalance;
 
@@ -183,6 +186,12 @@ export function TopStatsBar({
   const resolvedName =
     displayName?.trim() || HE.account.defaultReaderName;
   const avatarInitial = getDisplayInitial(resolvedName);
+
+  // Moving to another screen closes whatever was open up here
+  useEffect(() => {
+    setOpenPopover(null);
+    setAvatarError(null);
+  }, [closePopoversSignal]);
 
   useEffect(() => {
     if (!openPopover) return;
