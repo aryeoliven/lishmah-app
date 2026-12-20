@@ -53,6 +53,8 @@ interface TopStatsBarProps {
   impactNonce?: number;
   /** Changes whenever the user moves to another screen: closes any open popover */
   closePopoversSignal?: number;
+  /** Tapping the logo takes the user home */
+  onBrandClick?: () => void;
 }
 
 type ActiveTopPopover = 'streak' | 'pearls' | 'audio' | 'account' | null;
@@ -133,6 +135,7 @@ export function TopStatsBar({
   pearlCounterRef,
   impactNonce = 0,
   closePopoversSignal = 0,
+  onBrandClick,
 }: TopStatsBarProps) {
   void _flamesBalance;
 
@@ -268,7 +271,18 @@ export function TopStatsBar({
       <header
         className={`sticky top-0 z-40 h-[64px] flex items-center justify-between px-5 pt-3 pb-2 transition-colors duration-200 ${headerBgClass}`}
       >
-        <BrandLogo lightText={isNightHeader} />
+        <BrandLogo
+          lightText={isNightHeader}
+          onClick={
+            onBrandClick
+              ? () => {
+                  playClick();
+                  setOpenPopover(null);
+                  onBrandClick();
+                }
+              : undefined
+          }
+        />
 
         <div className="relative flex items-center gap-2">
           {/* Tappable Streak Flame Counter */}

@@ -679,6 +679,16 @@ export function App() {
     setScrollToSummitSignal(0);
   }, []);
 
+  // The logo always leads home: the path tab, on this week's parasha
+  const handleGoHome = useCallback(() => {
+    setNavChangeNonce((n) => n + 1);
+    setArchiveOpen(false);
+    handleReturnToCurrentWeek();
+    if (activeTab !== 'path') {
+      handleChangeNavTab('path');
+    }
+  }, [activeTab, handleChangeNavTab, handleReturnToCurrentWeek]);
+
   const handleSelectStep = useCallback(
     (stepNumber: StepNumber) => {
       const targetParasha = activeParasha ?? FALLBACK_CALENDAR;
@@ -1087,6 +1097,7 @@ export function App() {
                   pearlCounterRef={homePearlCounterRef}
                   impactNonce={homePearlImpactNonce}
                   closePopoversSignal={navChangeNonce}
+                  onBrandClick={handleGoHome}
                 />
 
                 {activeTab === 'path' ? (

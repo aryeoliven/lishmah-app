@@ -9,6 +9,7 @@ export { toHebrewNumeral };
 
 export const HE = {
   brand: 'קביעו׳ס',
+  brandHomeAria: 'לדף הבית',
   tagline: 'שניים מקרא ואחד תרגום · מסע יומי',
 
   setupNotice: {
