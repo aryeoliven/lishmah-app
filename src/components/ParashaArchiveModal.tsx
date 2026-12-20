@@ -14,6 +14,7 @@ import type {
   UserProgress,
 } from '../types';
 import { playClick } from '../utils/sound';
+import { formatHebrewTorahRef } from '../utils/hebrewRef';
 
 interface ParashaArchiveModalProps {
   open: boolean;
@@ -180,7 +181,7 @@ export function ParashaArchiveModal({
           </div>
 
           <span className="text-xs font-normal text-kviyus-muted truncate">
-            {`\u2066${item.fullRef}\u2069`}
+            {formatHebrewTorahRef(item.fullRef)}
           </span>
         </div>
 
