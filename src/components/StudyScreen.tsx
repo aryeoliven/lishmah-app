@@ -93,6 +93,7 @@ export function StudyScreen({
   const [enterDir, setEnterDir] = useState<CardEnterDir>('initial');
 
   const exitTimerRef = useRef<number | null>(null);
+  const scrollAreaRef = useRef<HTMLElement | null>(null);
   const snapTimerRef = useRef<number | null>(null);
   const roundBurstTimerRef = useRef<number | null>(null);
 
@@ -166,6 +167,13 @@ export function StudyScreen({
 
   const currentVerse = verses[currentIndex];
   const totalVerses = verses.length;
+
+  // Every new card (and the start of round 2) begins at the top of the verse
+  useEffect(() => {
+    if (scrollAreaRef.current) {
+      scrollAreaRef.current.scrollTop = 0;
+    }
+  }, [currentIndex, round]);
 
   // Automatically expand Onkelos & mark translated during Round 2 (Targum step of SMVET)
   // so users never miss reading Onkelos, while still allowing manual toggle anytime.
@@ -793,10 +801,16 @@ export function StudyScreen({
         </main>
       ) : (
         <>
-          <main className="flex-1 min-h-0 flex flex-col justify-center px-5 py-3 overflow-y-auto torah-scroll">
+          {/* Scroll area between header and footer. The card is centred with my-auto
+              (not justify-center), so a tall card starts at its top and scrolls down
+              instead of being clipped above the header. */}
+          <main
+            ref={scrollAreaRef}
+            className="flex-1 min-h-0 flex flex-col px-5 py-3 overflow-y-auto overscroll-contain torah-scroll"
+          >
             <div
               key={`${currentVerse.id}-r${round}`}
-              className={entranceAnimClass}
+              className={`my-auto ${entranceAnimClass}`}
             >
               <div
                 key={`shake-${shakeKey}`}
@@ -854,7 +868,7 @@ export function StudyScreen({
                     }`}
                   >
                     <div className="overflow-hidden">
-                      <div className="kviyus-onkelos-box px-5 py-4 max-h-[216px] overflow-y-auto torah-scroll">
+                      <div className="kviyus-onkelos-box px-5 py-4">
                         <p className="text-[13px] font-normal text-kviyus-muted mb-1.5 text-start">
                           {HE.study.drawerHeadingByMode[translationMode]}
                         </p>
