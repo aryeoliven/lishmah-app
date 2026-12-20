@@ -85,6 +85,8 @@ export function SteppingPath({
           block: 'center',
         });
       } else {
+        // Scroll only as much as needed: the station's scroll margins keep it
+        // clear of the sticky header/banner above and the fixed bottom nav below
         focusNodeRef.current?.scrollIntoView({
           behavior: 'smooth',
           block: 'nearest',
@@ -255,6 +257,12 @@ export function SteppingPath({
           className="pointer-events-none select-none absolute top-[61%] -start-[14%] w-[42%] opacity-78 animate-cloud-drift-reverse z-10"
         />
 
+        {/* Blend the bottom edge of the illustration into the space below it */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 inset-x-0 h-[9%] z-[15] bg-gradient-to-b from-transparent to-[var(--color-bg-mountain-base)]"
+        />
+
         {/* Summit: Parasha Treasure Ark Nestled in Soft Glory Clouds */}
         <div
           ref={summitRef}
@@ -383,6 +391,9 @@ export function SteppingPath({
                 style={{
                   left: `${xPct}%`,
                   top: `${yPct}%`,
+                  scrollMarginTop: '9rem',
+                  scrollMarginBottom:
+                    'calc(7rem + env(safe-area-inset-bottom, 0px))',
                 }}
                 className={`absolute -translate-x-1/2 -translate-y-1/2 pointer-events-auto ${
                   isActiveTarget ? 'z-30' : 'z-20'
@@ -530,6 +541,13 @@ export function SteppingPath({
           })}
         </div>
       </div>
+
+      {/* Room for the fixed bottom nav: lets the lowest stations (Sunday) scroll above it */}
+      <div
+        aria-hidden="true"
+        className="w-full bg-[var(--color-bg-mountain-base)]"
+        style={{ height: 'calc(7.5rem + env(safe-area-inset-bottom, 0px))' }}
+      />
     </section>
   );
 }
