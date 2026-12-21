@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Kavius (קביעו׳ס): Hebrew RTL PWA for daily Shnayim Mikra v'Echad Targum.
+Lishmah (לשמה): Hebrew RTL PWA for daily Shnayim Mikra v'Echad Targum.
 React 18 + Vite + TypeScript + Tailwind 3, Supabase, texts from the Sefaria API.
 
 ## Structure
@@ -13,6 +13,8 @@ React 18 + Vite + TypeScript + Tailwind 3, Supabase, texts from the Sefaria API.
 - `src/utils/`: helpers (streak, Hebrew numerals and refs, quiz generation, sound, PWA install, silent auto-update in `appUpdate.ts`).
 - `src/data/fallbackParasha.ts`: offline fallback text. `src/types.ts`: shared types.
 - `public/`: `sw.js` (service worker), manifest, icons, `fonts/KeterYG-Medium.woff2`, `illustrations/`, `audio/`.
+- `src/design-reference/`: original `FlameProgress.tsx` and `glow-button.css` from the design handoff. Not imported; the app uses `src/components/FlameProgress.tsx` and `.glow-button` in `theme.css`.
+- `docs/`: `design.md` (design language), `design/` (images, `screens/` mockups), `fixes.md` (fix list and status).
 - `vite.config.ts` writes `version.json` with a build id on every build; `appUpdate.ts` compares against it to reload installed apps.
 
 ## Design tokens
@@ -20,7 +22,9 @@ React 18 + Vite + TypeScript + Tailwind 3, Supabase, texts from the Sefaria API.
 - Defined as CSS variables in `src/styles/theme.css` (`:root`, `--kviyus-*`, `--color-*`, `--shadow-*`, `--text-*`, `--font-*`).
 - Exposed to Tailwind in `tailwind.config.js` (`theme.extend`: colors, fontFamily `font-ui` / `font-torah`, boxShadow `shadow-tactile-*`, animations).
 - A new token needs both: a variable in `theme.css` and a mapping in `tailwind.config.js`.
-- Note: shadcn is not installed yet; components are hand-written Tailwind.
+- No shadcn. Components are hand-written Tailwind using existing tokens only. Do not install shadcn and do not add a token without Shira's approval.
+
+Design language: `docs/design.md` (screens and references in `docs/design/`). Every design change updates it in the same PR.
 
 ## Run and check
 
@@ -34,7 +38,16 @@ npm run preview        # serve the built app
 ```
 
 - No test suite or linter. Before a PR: `npm run typecheck` and `npm run build` must pass, then check the screen in `npm run dev`.
-- Netlify builds `main` with `npm run build`, publishes `dist`, see `netlify.toml` (SPA redirect, no-cache headers for `index.html`, `sw.js`, `version.json`). `vercel.json` is a leftover and unused.
+- Netlify builds `main` with `npm run build`, publishes `dist`, see `netlify.toml` (SPA redirect, no-cache headers for `index.html`, `sw.js`, `version.json`).
+
+## Rules
+
+- Fonts: Keter YG for biblical text only (verses, Onkelos), Heebo for everything else.
+- No green anywhere.
+- Copy lives only in `src/i18n/he.ts`. Tone: feels like learning, a quote from the sources with a wink. Do not change copy without approval.
+- Every change goes through a PR. Only Arye merges to `main`.
+- Supabase schema or RLS changes only with explicit approval, documented in the PR.
+- Fix list: `docs/fixes.md`. After each fix, update its status there in the same PR.
 
 ## Supabase
 
