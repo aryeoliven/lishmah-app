@@ -70,6 +70,7 @@ import {
   saveCachedAppSettings,
   saveUserProgress,
 } from './utils/storage';
+import { setAppBusyCheck } from './utils/appUpdate';
 
 type AppMode = 'home' | 'study' | 'quiz';
 
@@ -128,6 +129,13 @@ export function App() {
   // Bumped on every screen change, so the top bar closes its open popover
   const [navChangeNonce, setNavChangeNonce] = useState(0);
   const [mode, setMode] = useState<AppMode>('home');
+
+  // Silent auto-update must never reload in the middle of learning or a quiz
+  const modeRef = useRef<AppMode>('home');
+  modeRef.current = mode;
+  useEffect(() => {
+    setAppBusyCheck(() => modeRef.current !== 'home');
+  }, []);
 
   // Stage 3 Realtime Presence State (stays connected across Home + Study + Quiz)
   const [activeChavuraId, setActiveChavuraId] = useState<string | null>(null);

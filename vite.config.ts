@@ -1,8 +1,34 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
+// Node's process, typed locally (the project has no @types/node)
+declare const process: { env: Record<string, string | undefined> };
+
+// A new id for every build. Netlify sets COMMIT_REF; locally it is "local".
+// The time part makes two builds of the same commit still differ.
+const BUILD_ID = `${(process.env.COMMIT_REF ?? 'local').slice(0, 12)}-${Date.now().toString(36)}`;
+
+// Writes /version.json next to the app, so a running copy can ask
+// "is there a newer build than me?" without downloading the whole app.
+function versionFile(): Plugin {
+  return {
+    name: 'lishmah-version-file',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'version.json',
+        source: JSON.stringify({ buildId: BUILD_ID }),
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), versionFile()],
+  define: {
+    __APP_BUILD_ID__: JSON.stringify(BUILD_ID),
+  },
   build: {
     rollupOptions: {
       output: {

@@ -3,8 +3,10 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './styles/theme.css';
 import { initPwaInstallListener } from './utils/pwaInstall';
+import { initAutoUpdate } from './utils/appUpdate';
 
 initPwaInstallListener();
+initAutoUpdate();
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

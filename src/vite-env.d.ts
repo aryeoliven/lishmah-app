@@ -8,3 +8,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** Unique id of the running build, injected by vite.config.ts */
+declare const __APP_BUILD_ID__: string;
