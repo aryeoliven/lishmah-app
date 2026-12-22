@@ -101,7 +101,7 @@ export function AdminShopCard({
         rows={SHOP_PRIZES.map((prize) => ({
           label: HE.shop.prizes[prize.id].name,
           value: people(`prize:${prize.id}`),
-        }))}
+        })).sort((a, b) => b.value - a.value)}
       />
       <h4 className="text-xs font-bold text-ink-secondary">{T.filtersTitle}</h4>
       <BarList

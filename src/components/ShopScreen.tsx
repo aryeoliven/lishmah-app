@@ -10,6 +10,7 @@ import { logShopView } from '../services/shopService';
 import { playClick } from '../utils/sound';
 import { ShopNotify } from './ShopNotify';
 import { ShopPrice } from './ShopPrice';
+import { ShopPrizeImage } from './ShopPrizeImage';
 import { ShopPrizePage } from './ShopPrizePage';
 
 interface ShopScreenProps {
@@ -53,14 +54,7 @@ function PrizeCard({
           prize.tint ?? ''
         }`}
       >
-        <img
-          src={prize.image}
-          alt=""
-          decoding="async"
-          className={`w-full h-full ${
-            prize.tint ? 'object-contain p-3.5' : 'object-cover'
-          }`}
-        />
+        <ShopPrizeImage prize={prize} />
       </span>
       <span
         className={`w-full flex-1 flex px-3.5 pt-3 text-[1.0625rem] ${
@@ -148,31 +142,20 @@ export function ShopScreen({ pearls, onReturnToPath }: ShopScreenProps) {
         })}
       </div>
 
-      {shown.length > 0 ? (
-        <div className="mt-2 grid grid-cols-2 gap-3">
-          {shown.map((prize, idx) => (
-            <PrizeCard
-              key={prize.id}
-              prize={prize}
-              wide={idx === 0}
-              onOpen={() => {
-                playClick();
-                setOpenPrize(prize);
-                void logShopView(`prize:${prize.id}`);
-              }}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="mt-2 rounded-2xl kviyus-shop-card px-[22px] py-[26px] text-center text-kviyus-fg">
-          <h2 className="text-[1.25rem] font-medium leading-tight">
-            {HE.shop.emptyTitle}
-          </h2>
-          <p className="mt-2 text-[1rem] leading-normal text-balance">
-            {HE.shop.emptyBody}
-          </p>
-        </div>
-      )}
+      <div className="mt-2 grid grid-cols-2 gap-3">
+        {shown.map((prize, idx) => (
+          <PrizeCard
+            key={prize.id}
+            prize={prize}
+            wide={idx === 0}
+            onOpen={() => {
+              playClick();
+              setOpenPrize(prize);
+              void logShopView(`prize:${prize.id}`);
+            }}
+          />
+        ))}
+      </div>
 
       <section className="relative mt-3 h-[520px]">
         <div

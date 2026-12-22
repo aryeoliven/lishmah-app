@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { ArrowRight } from 'lucide-react';
 import type { ShopPrize } from '../data/shopPrizes';
 import { HE } from '../i18n/he';
+import { ShopPrizeImage } from './ShopPrizeImage';
 import { ShopPrice } from './ShopPrice';
 
 interface ShopPrizePageProps {
@@ -63,13 +64,7 @@ export function ShopPrizePage({
             prize.tint ?? ''
           }`}
         >
-          <img
-            src={prize.image}
-            alt=""
-            className={`w-full h-full ${
-              prize.tint ? 'object-contain p-6' : 'object-cover'
-            }`}
-          />
+          <ShopPrizeImage prize={prize} large />
         </div>
 
         <p className="mt-[18px] text-[0.875rem] leading-normal text-kviyus-muted">
@@ -82,10 +77,15 @@ export function ShopPrizePage({
           >
             {copy.name}
           </h2>
-          <span className="text-[1.25rem]">
+          <span className="shrink-0 text-[1.25rem]">
             <ShopPrice value={prize.price} />
           </span>
         </div>
+        {prize.image && (
+          <p className="mt-2 text-[1rem] font-medium leading-normal text-kviyus-fg text-pretty">
+            {copy.wink}
+          </p>
+        )}
         <p className="mt-2 text-[1rem] leading-normal text-kviyus-fg text-pretty">
           {copy.text}
         </p>
