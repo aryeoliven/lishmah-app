@@ -796,7 +796,7 @@ export function StudyScreen({
                   setSettingsOpen(false);
                   onOpenFeedback();
                 }}
-                className="mt-3.5 w-full py-2.5 px-3 rounded-2xl bg-kviyus-sky/45 hover:bg-kviyus-sky/75 text-xs font-medium text-kviyus-fg flex items-center justify-center gap-1.5 transition-colors"
+                className="mt-3.5 w-full py-2.5 rounded-2xl bg-kviyus-sky/45 hover:bg-kviyus-sky/75 text-xs font-medium text-kviyus-fg flex items-center justify-start gap-1.5 text-start transition-colors"
               >
                 <MessageCircle
                   aria-hidden="true"

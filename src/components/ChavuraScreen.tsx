@@ -1027,7 +1027,7 @@ export function ChavuraScreen({
               {HE.chavura.treasureParashaTitle(currentWeekParasha.hebrewName)}
             </h3>
 
-            <p className="mt-2.5 text-[1rem] font-normal leading-relaxed text-kviyus-fg/85">
+            <p className="mt-2.5 w-full text-start text-[1rem] font-normal leading-relaxed text-kviyus-fg/85">
               {HE.chavura.treasureExplainBody(targetAliyot, groupChestPearls)}
             </p>
 

@@ -242,7 +242,7 @@ export function AuthScreen({
             {HE.setupNotice.title}
           </h2>
 
-          <p className="mt-2 text-sm font-normal leading-relaxed text-kviyus-muted">
+          <p className="mt-2 w-full text-start text-sm font-normal leading-relaxed text-kviyus-muted">
             {HE.setupNotice.body}
           </p>
 

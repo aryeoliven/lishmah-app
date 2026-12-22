@@ -77,7 +77,7 @@ export function AboutModal({
         >
           {HE.about.title}
         </h2>
-        <p className="mt-1.5 text-[1rem] font-normal leading-relaxed text-kviyus-muted">
+        <p className="mt-2.5 w-full text-start text-[1rem] font-normal leading-relaxed text-kviyus-muted">
           {HE.about.body}
         </p>
 
