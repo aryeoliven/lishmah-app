@@ -203,10 +203,76 @@ export interface AdminShabbatNoteSummary {
   createdAt: string;
 }
 
+export type UsageFrequency = 'new' | 'daily' | 'weekly' | 'monthly' | 'dormant';
+export type UsageSource = 'invite' | 'link' | 'direct' | 'unknown';
+export type UsageDevice = 'ios' | 'android' | 'desktop';
+
+/** Built by the `user_context` database function. Dates are YYYY-MM-DD. */
+export interface UserContext {
+  joined: string;
+  daysSinceJoined: number;
+  lastActive: string | null;
+  activeDays30: number;
+  frequency: UsageFrequency;
+  visits30: number;
+  aliyot: number;
+  studyDays: number;
+  parashot: number;
+  streak: number;
+  longestStreak: number;
+  pearls: number;
+  chavura: string | null;
+  notes: number;
+  feedbackCount: number;
+  device: UsageDevice | null;
+  installed: boolean | null;
+  source: UsageSource;
+  inviter: string | null;
+  inviterInferred: boolean;
+  referrer: string | null;
+}
+
+export interface UsageTotals {
+  newUsers: number;
+  activeUsers: number;
+  studyingUsers: number;
+  aliyot: number;
+  visits: number;
+}
+
+export interface AdminUsageUser {
+  id: string;
+  name: string;
+  isAdmin: boolean;
+  context: UserContext;
+}
+
 export interface AdminFeedbackItem {
   id: string;
   screen: FeedbackScreen;
   message: string;
-  authorName: string;
   createdAt: string;
+  name: string;
+  /** The author as they were when writing */
+  context: UserContext;
+}
+
+/** Built by the `get_admin_usage` database function. */
+export interface AdminUsage {
+  from: string;
+  to: string;
+  step: 'day' | 'week' | 'month';
+  trackingSince: string | null;
+  totalUsers: number;
+  totals: UsageTotals;
+  before: UsageTotals | null;
+  series: { start: string; active: number; aliyot: number }[];
+  /** Completions of aliyah 1 to 7 */
+  aliyot: number[];
+  quizAverage: number | null;
+  inChavura: number;
+  notes: number;
+  encouragements: number;
+  users: AdminUsageUser[];
+  feedback: AdminFeedbackItem[];
 }

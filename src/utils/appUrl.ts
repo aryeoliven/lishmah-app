@@ -15,6 +15,11 @@ export function getAppOrigin(): string {
   return APP_FALLBACK_URL;
 }
 
-export function buildChavuraJoinUrl(inviteCode: string): string {
-  return `${getAppOrigin()}/?join=${encodeURIComponent(inviteCode)}`;
+/** `by` marks which member shared the link, so we know who invited whom. */
+export function buildChavuraJoinUrl(
+  inviteCode: string,
+  inviterUserId?: string | null
+): string {
+  const by = inviterUserId ? `&by=${inviterUserId.slice(0, 8)}` : '';
+  return `${getAppOrigin()}/?join=${encodeURIComponent(inviteCode)}${by}`;
 }

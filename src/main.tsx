@@ -4,7 +4,10 @@ import { App } from './App';
 import './styles/theme.css';
 import { initPwaInstallListener } from './utils/pwaInstall';
 import { initAutoUpdate } from './utils/appUpdate';
+import { captureVisitOrigin } from './utils/visitOrigin';
 
+// Before the app renders, because it removes ?join from the address
+captureVisitOrigin();
 initPwaInstallListener();
 initAutoUpdate();
 

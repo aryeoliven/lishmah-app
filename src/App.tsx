@@ -37,6 +37,7 @@ import {
   syncParashaChestClaimToCloud,
   uploadUserAvatarToCloud,
 } from './services/progressService';
+import { logVisit } from './services/usageService';
 import {
   fetchStepVerses,
   fetchWeeklyParasha,
@@ -368,6 +369,17 @@ export function App() {
       cancelled = true;
     };
   }, [session, activeParasha, activeParashaId, isPasswordRecovery]);
+
+  // Usage: log a visit when the app is opened or brought back to the front
+  useEffect(() => {
+    if (!activeUserId || isPasswordRecovery) return;
+    const log = () => {
+      if (document.visibilityState === 'visible') void logVisit(activeUserId);
+    };
+    log();
+    document.addEventListener('visibilitychange', log);
+    return () => document.removeEventListener('visibilitychange', log);
+  }, [activeUserId, isPasswordRecovery]);
 
   // Discover user's Chavura membership on login so Realtime Presence works from any screen
   useEffect(() => {

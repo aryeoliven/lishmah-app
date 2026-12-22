@@ -260,7 +260,7 @@ export function ChavuraScreen({
   };
 
   const buildWhatsappInviteHref = (chavura: ChavuraInfo): string => {
-    const joinUrl = buildChavuraJoinUrl(chavura.inviteCode);
+    const joinUrl = buildChavuraJoinUrl(chavura.inviteCode, userId);
     const msg = HE.chavura.whatsappInviteText(
       chavura.name,
       chavura.inviteCode,
