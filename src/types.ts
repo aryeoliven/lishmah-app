@@ -284,3 +284,10 @@ export interface AdminUsage {
   users: AdminUsageUser[];
   feedback: AdminFeedbackItem[];
 }
+
+/** Built by the `get_admin_shop` database function. */
+export interface AdminShopStats {
+  trackingSince: string | null;
+  /** By target: 'shop', 'prize:<id>' or 'filter:<id>'. Missing means never opened. */
+  targets: Record<string, { users: number; views: number } | undefined>;
+}

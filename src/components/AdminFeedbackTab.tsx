@@ -6,6 +6,7 @@ import type { AdminUsage, UsageFrequency } from '../types';
 import { addDays } from '../utils/dateKey';
 import { playClick } from '../utils/sound';
 import { getTodayIsraelDate } from '../utils/streak';
+import { AdminShopCard } from './AdminShopCard';
 import { AdminUsageView } from './AdminUsageView';
 import { AdminUserContext } from './AdminUserContext';
 
@@ -212,7 +213,12 @@ export function AdminFeedbackTab() {
           aria-busy={status === 'loading'}
           className={status === 'loading' ? 'opacity-50' : undefined}
         >
-          {view === 'usage' && <AdminUsageView usage={usage} />}
+          {view === 'usage' && (
+            <div className="flex flex-col gap-3">
+              <AdminUsageView usage={usage} />
+              <AdminShopCard usage={usage} includeAdmins={includeAdmins} />
+            </div>
+          )}
 
           {view === 'feedback' && (
             <ul className="flex flex-col gap-2.5">

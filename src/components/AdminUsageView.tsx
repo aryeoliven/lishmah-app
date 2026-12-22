@@ -16,7 +16,7 @@ const FREQUENCIES: UsageFrequency[] = [
 ];
 const SOURCES: UsageSource[] = ['invite', 'link', 'direct', 'unknown'];
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
+export function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="clean-chrome-card p-3.5 flex flex-col gap-3 text-start">
       <h3 className="text-xs font-bold text-ink-secondary">{title}</h3>
@@ -97,7 +97,7 @@ function ColumnChart({
   );
 }
 
-function BarList({
+export function BarList({
   rows,
 }: {
   rows: { id?: string; label: string; value: number }[];
