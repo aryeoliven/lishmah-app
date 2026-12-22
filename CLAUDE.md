@@ -69,8 +69,9 @@ Tables:
 - `user_visits`: one row per user per day the app was opened (`visits`, `device`, `installed`). `user_origins`: how each user first arrived (`source`, `inviter_id`; `inferred` marks a guess). Neither is readable by clients: written by `log_visit`, read through `get_admin_usage`.
 - `shop_views`: how often each user opened the shop, a prize or a filter, per day. Not readable by clients: written by `log_shop_view`, read through `get_admin_shop`.
 - `invite_shares`: one row per invite a user opened in WhatsApp or copied (`target` group/app); clients can only insert their own. `invite_rewards`: one row per friend who joined through a link (`inviter_id`, `pearls`, `claimed_at`), written by `log_visit`, not readable by clients. Both are shown through `get_admin_usage`.
+- `shop_notify`: users who asked for an email when the shop opens; each user can read, add and remove only their own row. Admins get the addresses through `get_shop_notify_emails`. The app sends no email itself.
 - `app_settings`: single row `id = 1`, global settings (pearl amounts) edited from `AdminPanel`.
 
-RPCs: `create_chavura`, `join_chavura_by_code`, `leave_chavura`, `claim_chavura_chest`, `get_chavura_weekly_dashboard`, `log_visit`, `claim_invite_rewards` (adds waiting invite pearls to the caller's balance), `get_admin_usage` (admins only), `log_shop_view`, `get_admin_shop` (admins only). Internal: `user_context`.
+RPCs: `create_chavura`, `join_chavura_by_code`, `leave_chavura`, `claim_chavura_chest`, `get_chavura_weekly_dashboard`, `log_visit`, `claim_invite_rewards` (adds waiting invite pearls to the caller's balance), `get_admin_usage` (admins only), `log_shop_view`, `get_admin_shop`, `get_shop_notify_emails` (admins only). Internal: `user_context`.
 Invite links carry `?join=<code>&by=<first 8 characters of the inviter's id>`, or `?by=` alone for an invite without a group; `src/utils/visitOrigin.ts` saves them before the app strips the address.
 Storage bucket: `avatars`.

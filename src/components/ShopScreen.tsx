@@ -8,6 +8,7 @@ import {
 import { HE } from '../i18n/he';
 import { logShopView } from '../services/shopService';
 import { playClick } from '../utils/sound';
+import { ShopNotify } from './ShopNotify';
 import { ShopPrice } from './ShopPrice';
 import { ShopPrizePage } from './ShopPrizePage';
 
@@ -173,7 +174,7 @@ export function ShopScreen({ pearls, onReturnToPath }: ShopScreenProps) {
         </div>
       )}
 
-      <section className="relative mt-3 h-[470px]">
+      <section className="relative mt-3 h-[520px]">
         <div
           aria-hidden="true"
           className="absolute inset-0 grid grid-cols-2 gap-3 content-start blur-[7px] pointer-events-none"
@@ -218,6 +219,7 @@ export function ShopScreen({ pearls, onReturnToPath }: ShopScreenProps) {
           >
             {HE.shop.collectBtn}
           </button>
+          <ShopNotify />
         </div>
       </section>
 

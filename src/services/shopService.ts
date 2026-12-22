@@ -35,3 +35,54 @@ export async function fetchAdminShopStats(input: {
     return null;
   }
 }
+
+export interface ShopNotifyStatus {
+  email: string;
+  signedUp: boolean;
+}
+
+/** Whether the user asked for an email when the shop opens. Null when unknown. */
+export async function fetchShopNotify(): Promise<ShopNotifyStatus | null> {
+  if (!supabase) return null;
+  try {
+    const { data: auth } = await supabase.auth.getSession();
+    const email = auth.session?.user.email;
+    if (!email) return null;
+    const { data, error } = await supabase
+      .from('shop_notify')
+      .select('user_id')
+      .limit(1);
+    return error ? null : { email, signedUp: data.length > 0 };
+  } catch {
+    return null;
+  }
+}
+
+/** Returns false when it was not saved. */
+export async function setShopNotify(signUp: boolean): Promise<boolean> {
+  if (!supabase) return false;
+  try {
+    const { data: auth } = await supabase.auth.getSession();
+    const userId = auth.session?.user.id;
+    if (!userId) return false;
+    const table = supabase.from('shop_notify');
+    const { error } = signUp
+      ? await table.insert({ user_id: userId })
+      : await table.delete().eq('user_id', userId);
+    // 23505: already signed up, from another device
+    return !error || (signUp && error.code === '23505');
+  } catch {
+    return false;
+  }
+}
+
+/** Addresses of everyone who asked for the email. Admins only. */
+export async function fetchShopNotifyEmails(): Promise<string[] | null> {
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase.rpc('get_shop_notify_emails');
+    return error ? null : (data as string[]);
+  } catch {
+    return null;
+  }
+}

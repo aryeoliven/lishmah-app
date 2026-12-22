@@ -3,6 +3,7 @@ import { SHOP_CATEGORIES, SHOP_PRIZES } from '../data/shopPrizes';
 import { HE } from '../i18n/he';
 import {
   fetchAdminShopStats,
+  fetchShopNotifyEmails,
   type ShopViewTarget,
 } from '../services/shopService';
 import type { AdminShopStats, AdminUsage } from '../types';
@@ -21,6 +22,13 @@ export function AdminShopCard({
 }) {
   // undefined while loading, null when it failed
   const [stats, setStats] = useState<AdminShopStats | null | undefined>();
+
+  const [emails, setEmails] = useState<string[] | null>(null);
+  const [copyNote, setCopyNote] = useState('');
+
+  useEffect(() => {
+    void fetchShopNotifyEmails().then(setEmails);
+  }, []);
 
   useEffect(() => {
     let outdated = false;
@@ -46,6 +54,15 @@ export function AdminShopCard({
     );
   }
 
+  const copyEmails = async (list: string[]) => {
+    try {
+      await navigator.clipboard.writeText(list.join(', '));
+      setCopyNote(T.emailsCopied);
+    } catch {
+      setCopyNote(T.copyFailed);
+    }
+  };
+
   const people = (target: ShopViewTarget) => stats.targets[target]?.users ?? 0;
 
   return (
@@ -60,7 +77,25 @@ export function AdminShopCard({
             <dd className="font-bold text-ink tabular-nums">{value}</dd>
           </div>
         ))}
+        {emails && (
+          <div className="flex justify-between gap-3">
+            <dt className="text-ink">{T.notifyCount}</dt>
+            <dd className="font-bold text-ink tabular-nums">{emails.length}</dd>
+          </div>
+        )}
       </dl>
+      {emails && emails.length > 0 && (
+        <button
+          type="button"
+          onClick={() => void copyEmails(emails)}
+          className="self-start min-h-[44px] px-4 rounded-2xl bg-kviyus-bg border border-kviyus-sky text-xs font-medium text-ink hover:bg-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-kviyus-fg"
+        >
+          {T.copyEmailsBtn}
+        </button>
+      )}
+      <p role="status" className="text-xs text-ink empty:hidden">
+        {copyNote}
+      </p>
       <h4 className="text-xs font-bold text-ink-secondary">{T.prizesTitle}</h4>
       <BarList
         rows={SHOP_PRIZES.map((prize) => ({
