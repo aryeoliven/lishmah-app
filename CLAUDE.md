@@ -48,6 +48,7 @@ npm run preview        # serve the built app
 - Copy lives only in `src/i18n/he.ts`. Tone: feels like learning, a quote from the sources with a wink. Do not change copy without approval.
 - Every change goes through a PR. Only Arye merges to `main`.
 - Supabase schema or RLS changes only with explicit approval, documented in the PR.
+- Every new feature worth tracking is also measured: record its data and show its statistics in the admin panel (`get_admin_usage` and the `AdminPanel` feedback tab), in the same PR.
 - Fix list: `docs/fixes.md`. After each fix, update its status there in the same PR.
 - If a change affects anything described in this file (structure, commands, tables), update CLAUDE.md in the same PR.
 - End every PR description with one line naming which docs were updated (CLAUDE.md / design.md / fixes.md), or "No docs update needed".
