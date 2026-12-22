@@ -147,7 +147,11 @@ export function ShopScreen({ pearls, onReturnToPath }: ShopScreenProps) {
           <PrizeCard
             key={prize.id}
             prize={prize}
-            wide={idx === 0}
+            // The last card is also wide when it would be left alone in its row.
+            wide={
+              idx === 0 ||
+              (idx === shown.length - 1 && shown.length % 2 === 0)
+            }
             onOpen={() => {
               playClick();
               setOpenPrize(prize);
