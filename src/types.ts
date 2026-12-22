@@ -202,3 +202,11 @@ export interface AdminShabbatNoteSummary {
   authorName: string;
   createdAt: string;
 }
+
+export interface AdminFeedbackItem {
+  id: string;
+  screen: FeedbackScreen;
+  message: string;
+  authorName: string;
+  createdAt: string;
+}

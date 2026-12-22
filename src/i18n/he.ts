@@ -1,5 +1,6 @@
 import type {
   CuratedQuestionType,
+  FeedbackScreen,
   StepNumber,
   TranslationMode,
 } from '../types';
@@ -442,6 +443,7 @@ export const HE = {
       questions: 'בנק שאלות',
       testing: 'כלי בדיקה',
       moderation: 'פיקוח חבורות',
+      feedback: 'פידבקים',
     },
     settingsTab: {
       basePearlsLabel: 'מרגליות בסיס לעלייה',
@@ -536,6 +538,19 @@ export const HE = {
       confirmDeleteNotePrompt: 'למחוק פתק זה לצמיתות?',
       noteDeletedToast: 'הפתק נמחק.',
       moderationErrorToast: 'הפעולה נכשלה.',
+    },
+    feedbackTab: {
+      heading: 'פידבקים, מהחדש לישן',
+      refreshBtn: 'רענון',
+      loading: 'טוען פידבקים...',
+      empty: 'עוד אין פידבקים',
+      loadError: 'טעינת הפידבקים נכשלה. אפשר לנסות לרענן.',
+      screens: {
+        path: 'מסלול',
+        group: 'חבורה',
+        shop: 'חנות',
+        study: 'לימוד',
+      } as Record<FeedbackScreen, string>,
     },
   },
 } as const;
