@@ -1,6 +1,6 @@
 /**
  * Remembers how this device first reached the app, until the user signs up:
- * an invite link (?join, ?by), a campaign link (?utm_source) or another site.
+ * an invite link (?join for a group, ?by for who invited), a campaign link (?utm_source) or another site.
  */
 const ORIGIN_KEY = 'lishmah:first-origin';
 
@@ -15,15 +15,16 @@ export function captureVisitOrigin(): void {
   try {
     const params = new URLSearchParams(window.location.search);
     const join = params.get('join') ?? undefined;
+    const by = params.get('by') ?? undefined;
     // An invite says more than an earlier plain visit, so it replaces it
-    if (localStorage.getItem(ORIGIN_KEY) !== null && !join) return;
+    if (localStorage.getItem(ORIGIN_KEY) !== null && !join && !by) return;
 
     const refHost = document.referrer
       ? new URL(document.referrer).hostname
       : '';
     const origin: VisitOrigin = {
       join,
-      by: params.get('by') ?? undefined,
+      by,
       ref:
         refHost && refHost !== window.location.hostname ? refHost : undefined,
       campaign: params.get('utm_source') ?? undefined,

@@ -181,6 +181,27 @@ export const HE = {
     shop: 'חנות',
   },
 
+  invite: {
+    openBtn: (pearls: number) => `הזמינו חברים והרוויחו ${pearls} מרגליות`,
+    title: 'והעמידו תלמידים הרבה',
+    body: 'איזה כיף שבא לכם להפיץ תורה. אנשי כנסת הגדולה כבר המליצו.',
+    reward: (pearls: number) =>
+      `${pearls} מרגליות על כל חבר שמצטרף`,
+    groupBtn: (groupName: string) => `הזמנה לחבורה ״${groupName}״`,
+    appBtn: 'הזמנה ללשמה, בלי חבורה',
+    appOnlyBtn: 'שליחת הזמנה בוואטסאפ',
+    whatsappNote: 'ההזמנה נפתחת בוואטסאפ, ושם בוחרים למי לשלוח.',
+    whatsappText: (url: string) =>
+      `בא לך ללמוד איתי שניים מקרא ואחד תרגום? בלשמה לומדים קצת בכל יום, ועד שבת מסיימים את הפרשה.\n${url}`,
+    closeBtn: 'סגירה',
+    joinedNotice: (names: string[]) =>
+      names.length === 1
+        ? `${names[0]} כבר בלשמה, בזכותך!`
+        : `${names.length} חברים כבר בלשמה, בזכותך!`,
+    joinedPearls: (pearls: number) => `\u2066+${pearls}\u2069 מרגליות`,
+    dismissAria: 'סגירת ההודעה',
+  },
+
   feedback: {
     openBtn: 'הערות, בקשות ותלונות',
     title: 'יש לך מה להגיד?',
@@ -530,6 +551,7 @@ export const HE = {
       chestBonusLabel: 'בונוס אוצר הפרשה',
       shabbatNotePearlsLabel: 'בונוס פתק לשבת',
       groupChestPearlsLabel: 'בונוס אוצר החבורה',
+      invitePearlsLabel: 'מרגליות על חבר שהצטרף',
       shabbatSafeLabel: 'רצף שומר שבת',
       activeState: 'פעיל',
       inactiveState: 'כבוי',
@@ -658,7 +680,7 @@ export const HE = {
         dormant: 'לא פעיל חודש',
       } as Record<UsageFrequency, string>,
       sources: {
-        invite: 'הזמנה לחבורה',
+        invite: 'הזמנה מחבר',
         link: 'קישור מאתר אחר',
         direct: 'כניסה ישירה',
         unknown: 'לא ידוע',
@@ -694,6 +716,8 @@ export const HE = {
         chavura: 'חבורה',
         notes: 'פתקי שבת',
         feedback: 'פידבקים קודמים',
+        invitesShared: 'הזמנות ששיתפו',
+        friendsJoined: 'חברים שהצטרפו דרכם',
         device: 'מכשיר',
         source: 'דרך הגעה',
       },
@@ -748,6 +772,14 @@ export const HE = {
         trackingNote: (date: string) => `החנות נספרת מ-${date}.`,
         trackingNotStarted: 'עוד לא נכנסו לחנות מאז שהתחילה הספירה.',
       },
+      invitesTitle: 'הזמנת חברים',
+      invitesShared: 'הזמנות ששותפו',
+      inviteSharers: 'משתמשים ששיתפו הזמנה',
+      friendsJoined: 'חברים שהצטרפו דרך הזמנה',
+      invitePearls: 'מרגליות שניתנו על הזמנות',
+      invitesNote:
+        'הזמנה נספרת כשנפתח וואטסאפ או כשמועתק קוד החבורה. אי אפשר לדעת אם ההודעה נשלחה.',
+      invitesByUserTitle: 'כמה הזמנות שיתף כל משתמש, מאז ההתחלה',
     },
   },
 } as const;

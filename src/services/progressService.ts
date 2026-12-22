@@ -38,6 +38,7 @@ interface AppSettingsRow {
   shabbat_safe_streak?: boolean | null;
   shabbat_note_pearls?: number | null;
   group_chest_pearls?: number | null;
+  invite_pearls?: number | null;
 }
 
 interface AliyahProgressRow {
@@ -97,7 +98,7 @@ export async function fetchAndReconcileCloudState(options: {
       supabase
         .from('app_settings')
         .select(
-          'base_aliyah_pearls, chest_bonus_pearls, shabbat_safe_streak, shabbat_note_pearls, group_chest_pearls'
+          'base_aliyah_pearls, chest_bonus_pearls, shabbat_safe_streak, shabbat_note_pearls, group_chest_pearls, invite_pearls'
         )
         .eq('id', 1)
         .maybeSingle(),
@@ -136,6 +137,10 @@ export async function fetchAndReconcileCloudState(options: {
         typeof settingsData?.group_chest_pearls === 'number'
           ? settingsData.group_chest_pearls
           : DEFAULT_APP_SETTINGS.groupChestPearls,
+      invitePearls:
+        typeof settingsData?.invite_pearls === 'number'
+          ? settingsData.invite_pearls
+          : DEFAULT_APP_SETTINGS.invitePearls,
     };
     saveCachedAppSettings(settings);
 
@@ -523,7 +528,7 @@ export async function removeUserAvatarInCloud(userId: string): Promise<boolean> 
 }
 
 /**
- * Admin Tab 1: Updates app_settings (id = 1) including shabbat_note_pearls & group_chest_pearls.
+ * Admin Tab 1: Updates app_settings (id = 1) including all pearl amounts.
  */
 export async function updateAppSettingsInCloud(
   nextSettings: AppSettingsConfig
@@ -541,6 +546,7 @@ export async function updateAppSettingsInCloud(
           shabbat_safe_streak: nextSettings.shabbatSafeStreak,
           shabbat_note_pearls: nextSettings.shabbatNotePearls,
           group_chest_pearls: nextSettings.groupChestPearls,
+          invite_pearls: nextSettings.invitePearls,
         },
         { onConflict: 'id' }
       );

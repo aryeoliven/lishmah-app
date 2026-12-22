@@ -101,6 +101,9 @@ export function AdminPanel({
   const [groupChestPearlsDraft, setGroupChestPearlsDraft] = useState<number>(
     appSettings.groupChestPearls
   );
+  const [invitePearlsDraft, setInvitePearlsDraft] = useState<number>(
+    appSettings.invitePearls
+  );
   const [shabbatSafeDraft, setShabbatSafeDraft] = useState<boolean>(
     appSettings.shabbatSafeStreak
   );
@@ -179,6 +182,7 @@ export function AdminPanel({
     setChestBonusDraft(appSettings.chestBonusPearls);
     setShabbatNotePearlsDraft(appSettings.shabbatNotePearls);
     setGroupChestPearlsDraft(appSettings.groupChestPearls);
+    setInvitePearlsDraft(appSettings.invitePearls);
     setShabbatSafeDraft(appSettings.shabbatSafeStreak);
     setSelectedParashaKey(activeParashaKey);
     setConfirmResetOpen(false);
@@ -301,6 +305,7 @@ export function AdminPanel({
       chestBonusPearls: Math.max(0, Math.round(chestBonusDraft)),
       shabbatNotePearls: Math.max(0, Math.round(shabbatNotePearlsDraft)),
       groupChestPearls: Math.max(0, Math.round(groupChestPearlsDraft)),
+      invitePearls: Math.max(0, Math.round(invitePearlsDraft)),
       shabbatSafeStreak: shabbatSafeDraft,
     };
 
@@ -737,6 +742,43 @@ export function AdminPanel({
                     onClick={() => {
                       playClick();
                       setGroupChestPearlsDraft((v) => Math.min(250, v + 1));
+                    }}
+                    className="w-9 h-9 tactile-btn-surface flex items-center justify-center"
+                  >
+                    <Plus className="w-4 h-4" strokeWidth={1.5} />
+                  </button>
+                </div>
+              </div>
+
+              <hr className="border-border-subtle" />
+
+              {/* Friend Invite Pearls Stepper */}
+              <div className="flex items-center justify-between gap-3 py-1">
+                <span className="text-sm font-bold text-ink text-start">
+                  {HE.admin.settingsTab.invitePearlsLabel}
+                </span>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      setInvitePearlsDraft((v) => Math.max(0, v - 1));
+                    }}
+                    className="w-9 h-9 tactile-btn-surface flex items-center justify-center"
+                  >
+                    <Minus className="w-4 h-4" strokeWidth={1.5} />
+                  </button>
+
+                  <span className="w-11 text-center text-base font-bold text-ink tabular-nums">
+                    {invitePearlsDraft}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      setInvitePearlsDraft((v) => Math.min(250, v + 1));
                     }}
                     className="w-9 h-9 tactile-btn-surface flex items-center justify-center"
                   >

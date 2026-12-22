@@ -59,6 +59,8 @@ export interface AppSettingsConfig {
   shabbatSafeStreak: boolean;
   shabbatNotePearls: number;
   groupChestPearls: number;
+  /** For the inviter, per friend who joins */
+  invitePearls: number;
 }
 
 export type CompletionOutcomeMode =
@@ -224,6 +226,9 @@ export interface UserContext {
   chavura: string | null;
   notes: number;
   feedbackCount: number;
+  /** Missing in feedback written before invites were counted */
+  invitesShared?: number;
+  friendsJoined?: number;
   device: UsageDevice | null;
   installed: boolean | null;
   source: UsageSource;
@@ -273,6 +278,7 @@ export interface AdminUsage {
   inChavura: number;
   notes: number;
   encouragements: number;
+  invites: { shared: number; sharers: number; joined: number; pearls: number };
   users: AdminUsageUser[];
   feedback: AdminFeedbackItem[];
 }
