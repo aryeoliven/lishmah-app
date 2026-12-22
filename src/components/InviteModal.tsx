@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MessageCircle, X } from 'lucide-react';
+import { Check, Copy, MessageCircle, X } from 'lucide-react';
 import { HE } from '../i18n/he';
 import { fetchMyChavuraMembership } from '../services/chavuraService';
 import {
@@ -8,6 +8,7 @@ import {
   logInviteShare,
 } from '../services/inviteService';
 import type { ChavuraInfo } from '../types';
+import { buildAppInviteUrl, buildChavuraJoinUrl } from '../utils/appUrl';
 import { playClick } from '../utils/sound';
 
 interface InviteModalProps {
@@ -20,6 +21,27 @@ interface InviteModalProps {
 export function InviteModal({ userId, pearls, onClose }: InviteModalProps) {
   // undefined while loading, null for a user without a group
   const [chavura, setChavura] = useState<ChavuraInfo | null | undefined>();
+
+  const [target, setTarget] = useState<'group' | 'app'>('group');
+  const [copied, setCopied] = useState(false);
+  // The link is shown for manual copying when the browser blocks the clipboard
+  const [copyBlocked, setCopyBlocked] = useState(false);
+
+  const toGroup = Boolean(chavura) && target === 'group';
+  const link =
+    chavura && toGroup
+      ? buildChavuraJoinUrl(chavura.inviteCode, userId)
+      : buildAppInviteUrl(userId);
+  const whatsappHref =
+    chavura && toGroup
+      ? buildGroupInviteHref(chavura, userId)
+      : buildAppInviteHref(userId);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
 
   useEffect(() => {
     let cancelled = false;
@@ -44,9 +66,20 @@ export function InviteModal({ userId, pearls, onClose }: InviteModalProps) {
     onClose();
   };
 
-  const handleShare = (target: 'group' | 'app') => {
+  const handleShare = () => {
     playClick();
-    void logInviteShare(userId, target);
+    void logInviteShare(userId, toGroup ? 'group' : 'app');
+  };
+
+  const handleCopy = async () => {
+    handleShare();
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopyBlocked(false);
+      setCopied(true);
+    } catch {
+      setCopyBlocked(true);
+    }
   };
 
   return (
@@ -85,11 +118,11 @@ export function InviteModal({ userId, pearls, onClose }: InviteModalProps) {
         >
           {HE.invite.title}
         </h2>
-        <p className="mt-2 text-[1rem] leading-normal text-kviyus-muted">
+        <p className="mt-1 text-[1rem] leading-normal text-kviyus-muted">
           {HE.invite.body}
         </p>
 
-        <p className="mt-4 w-full rounded-2xl bg-kviyus-bg px-3 py-3 flex items-center justify-center gap-2 text-[1rem] font-medium leading-snug text-kviyus-fg">
+        <p className="mt-4 flex items-center justify-center gap-1.5 text-[1.0625rem] font-medium leading-snug text-kviyus-fg">
           <img
             src="/illustrations/gem.png"
             alt=""
@@ -99,44 +132,79 @@ export function InviteModal({ userId, pearls, onClose }: InviteModalProps) {
           <span>{HE.invite.reward(pearls)}</span>
         </p>
 
-        {/* Keeps its height while the group is loading */}
-        <div className="mt-4 w-full min-h-[54px] flex flex-col gap-2.5">
+        {/* Invisible while the group is loading, so nothing jumps */}
+        <div
+          className={`mt-6 w-full flex flex-col ${
+            chavura === undefined ? 'invisible' : ''
+          }`}
+        >
           {chavura && (
-            <a
-              href={buildGroupInviteHref(chavura, userId)}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => handleShare('group')}
-              className="glow-button w-full !px-4"
+            <div
+              role="group"
+              aria-label={HE.invite.targetLabel}
+              className="mb-3 grid grid-cols-2 gap-1 rounded-2xl bg-kviyus-sky p-1"
             >
-              <MessageCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-              <span className="truncate">
-                {HE.invite.groupBtn(chavura.name)}
-              </span>
-            </a>
+              {(['group', 'app'] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={target === option}
+                  onClick={() => {
+                    playClick();
+                    setTarget(option);
+                    setCopied(false);
+                    setCopyBlocked(false);
+                  }}
+                  className={`min-h-[44px] rounded-xl text-[0.9375rem] text-kviyus-fg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-kviyus-fg/40 ${
+                    target === option
+                      ? 'bg-kviyus-surface font-medium shadow-sm'
+                      : 'font-normal'
+                  }`}
+                >
+                  {HE.invite.targets[option]}
+                </button>
+              ))}
+            </div>
           )}
-          {chavura !== undefined && (
-            <a
-              href={buildAppInviteHref(userId)}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => handleShare('app')}
-              className={
-                chavura
-                  ? 'w-full min-h-[48px] px-4 rounded-2xl bg-kviyus-bg border border-kviyus-sky flex items-center justify-center gap-2 text-[1rem] font-medium text-kviyus-fg hover:bg-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-kviyus-fg/40'
-                  : 'glow-button w-full'
-              }
+
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={handleShare}
+            className="glow-button w-full"
+          >
+            <MessageCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            <span>{HE.invite.whatsappBtn}</span>
+          </a>
+
+          <button
+            type="button"
+            onClick={() => void handleCopy()}
+            className="mt-1 -mb-2 self-center min-h-[44px] px-4 rounded-2xl flex items-center justify-center gap-2 text-[1rem] font-medium text-kviyus-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-kviyus-fg/40"
+          >
+            {copied ? (
+              <Check className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            ) : (
+              <Copy className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            )}
+            <span aria-live="polite">
+              {copied ? HE.invite.copiedBtn : HE.invite.copyLinkBtn}
+            </span>
+          </button>
+
+          {copyBlocked && (
+            <div
+              role="alert"
+              className="mt-3 text-[0.8125rem] leading-snug text-kviyus-fg"
             >
-              <MessageCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-              <span>
-                {chavura ? HE.invite.appBtn : HE.invite.appOnlyBtn}
-              </span>
-            </a>
+              <p>{HE.invite.copyFailed}</p>
+              <p dir="ltr" className="mt-1 select-all break-all">
+                {link}
+              </p>
+            </div>
           )}
         </div>
-        <p className="mt-3 text-[0.8125rem] leading-snug text-kviyus-muted">
-          {HE.invite.whatsappNote}
-        </p>
       </div>
     </div>
   );
