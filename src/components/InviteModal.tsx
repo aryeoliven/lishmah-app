@@ -85,9 +85,6 @@ export function InviteModal({ userId, pearls, onClose }: InviteModalProps) {
         >
           {HE.invite.title}
         </h2>
-        <p className="text-[0.8125rem] text-kviyus-muted">
-          {HE.invite.titleSource}
-        </p>
         <p className="mt-2 text-[1rem] leading-normal text-kviyus-muted">
           {HE.invite.body}
         </p>

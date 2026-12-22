@@ -183,7 +183,6 @@ export const HE = {
   invite: {
     openBtn: (pearls: number) => `הזמינו חברים והרוויחו ${pearls} מרגליות`,
     title: 'והעמידו תלמידים הרבה',
-    titleSource: 'אבות א, א',
     body: 'איזה כיף שבא לכם להפיץ תורה. אנשי כנסת הגדולה כבר המליצו.',
     reward: (pearls: number) =>
       `${pearls} מרגליות על כל חבר שמצטרף`,
