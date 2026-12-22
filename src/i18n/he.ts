@@ -236,7 +236,7 @@ export const HE = {
     backBtn: 'חזרה',
     contactTitle: 'יצירת קשר',
     /** Shown in every document. Empty: only the in-app form is offered. */
-    contactEmail: '',
+    contactEmail: 'lishmaapp@gmail.com',
     contactForm:
       'אפשר לכתוב לנו מתוך האפליקציה: תפריט הפרופיל, ״הערות, בקשות ותלונות״.',
     contactByEmail: 'אפשר גם במייל:',
