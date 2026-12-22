@@ -43,8 +43,9 @@ import type {
 import { playClick, playLocked, playStamp } from '../utils/sound';
 import { ALL_SEVEN_STEPS } from '../utils/storage';
 import { AdminFeedbackTab } from './AdminFeedbackTab';
+import { AdminTextsTab } from './AdminTextsTab';
 
-type AdminTab = 'settings' | 'questions' | 'testing' | 'moderation' | 'feedback';
+type AdminTab = keyof typeof HE.admin.tabs;
 
 const QUESTION_TYPES: readonly CuratedQuestionType[] = [
   'multiple_choice',
@@ -565,7 +566,7 @@ export function AdminPanel({
           </button>
         </header>
 
-        {/* 5 Crisp Admin Tabs */}
+        {/* Admin Tabs */}
         <div className="bg-surface px-3.5 pb-3 border-b border-border-subtle shrink-0">
           <div className="flex gap-0.5 overflow-x-auto bg-surface-subtle p-1 rounded-xl border border-border-subtle">
             {(
@@ -575,6 +576,7 @@ export function AdminPanel({
                 'testing',
                 'moderation',
                 'feedback',
+                'texts',
               ] as const
             ).map((tabKey) => {
               const isTabActive = activeTab === tabKey;
@@ -1601,6 +1603,9 @@ export function AdminPanel({
 
           {/* TAB 5: USER FEEDBACK */}
           {activeTab === 'feedback' && <AdminFeedbackTab />}
+
+          {/* TAB 6: APP TEXTS */}
+          {activeTab === 'texts' && <AdminTextsTab />}
         </main>
       </div>
     </div>

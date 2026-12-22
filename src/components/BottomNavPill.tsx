@@ -8,11 +8,7 @@ interface BottomNavPillProps {
   onChangeTab: (tab: NavTab) => void;
 }
 
-const NAV_ITEMS: { id: NavTab; label: string }[] = [
-  { id: 'path', label: HE.nav.path },
-  { id: 'group', label: HE.nav.group },
-  { id: 'shop', label: HE.nav.shop },
-];
+const NAV_TABS: NavTab[] = ['path', 'group', 'shop'];
 
 export function BottomNavPill({
   activeTab,
@@ -32,15 +28,15 @@ export function BottomNavPill({
           surfaceMode === 'group' ? 'kviyus-nav-glass-solid' : 'kviyus-nav-glass'
         }`}
       >
-        {NAV_ITEMS.map((item) => {
-          const isActive = activeTab === item.id;
+        {NAV_TABS.map((tab) => {
+          const isActive = activeTab === tab;
           return (
             <button
-              key={item.id}
+              key={tab}
               type="button"
               onClick={() => {
                 if (!isActive) playNavigate();
-                onChangeTab(item.id);
+                onChangeTab(tab);
               }}
               aria-current={isActive ? 'page' : undefined}
               className={`w-full py-2.5 px-3 rounded-full text-[1rem] leading-none transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-kviyus-fg/50 ${
@@ -51,7 +47,7 @@ export function BottomNavPill({
                   : 'text-kviyus-fg/80 hover:text-kviyus-fg font-normal'
               }`}
             >
-              {item.label}
+              {HE.nav[tab]}
             </button>
           );
         })}

@@ -10,6 +10,7 @@ React 18 + Vite + TypeScript + Tailwind 3, Supabase, texts from the Sefaria API.
 - `src/services/`: all Supabase and Sefaria calls (`progressService`, `chavuraService`, `questionService`, `feedbackService`, `inviteService`, `usageService`, `sefaria`). Components should not query Supabase directly.
 - `src/lib/supabase.ts`: Supabase client. It is `null` when env vars are missing, so guard with `isSupabaseConfigured`.
 - `src/i18n/he.ts`: all UI copy (`HE` object). Put text here, not inline in components.
+- `src/i18n/editableTexts.ts`: the texts admins can edit in the panel's texts tab, by screen. `textEdits.ts` puts their edits inside `HE` at runtime, so read `HE.x.y` while rendering, never copy a text into a module-level constant (an object such as `HE.shop.notify` is fine). `textService.ts` loads and saves the edits.
 - `src/utils/`: helpers (streak, Hebrew numerals and refs, quiz generation, sound, PWA install, silent auto-update in `appUpdate.ts`).
 - `src/data/fallbackParasha.ts`: offline fallback text. `src/data/shopPrizes.ts`: the prizes and prices of the temporary shop (display only, no purchases). `src/types.ts`: shared types.
 - `public/`: `sw.js` (service worker), manifest, icons, `fonts/KeterYG-Medium.woff2`, `illustrations/`, `audio/`.
@@ -45,13 +46,27 @@ npm run preview        # serve the built app
 
 - Fonts: Keter YG for biblical text only (verses, Onkelos), Heebo for everything else.
 - No green anywhere.
-- Copy lives only in `src/i18n/he.ts`. Tone: feels like learning, a quote from the sources with a wink. Do not change copy without approval.
+- Copy lives only in `src/i18n/he.ts`; follow "Tone" below. Do not change copy without approval. A new text that users see also gets a row in `editableTexts.ts`. The live wording may differ from the code: admins' edits are in the `app_texts` table.
 - Every change goes through a PR. Only Arye merges to `main`.
 - Supabase schema or RLS changes only with explicit approval, documented in the PR.
 - Every new feature worth tracking is also measured: record its data and show its statistics in the admin panel (`get_admin_usage` and the `AdminPanel` feedback tab), in the same PR.
 - Fix list: `docs/fixes.md`. After each fix, update its status there in the same PR.
 - If a change affects anything described in this file (structure, commands, tables), update CLAUDE.md in the same PR.
 - End every PR description with one line naming which docs were updated (CLAUDE.md / design.md / fixes.md), or "No docs update needed".
+
+## Tone
+
+Approved by Shira, 22.12.2026.
+
+**לשמה מדברת כמו חברותא טובה: אישית, חמה ופשוטה, לכל אחת ואחד. קודם ברור, ורק אחר כך קורץ.**
+
+- **פנייה:** ישירה ואישית, במילים שמתאימות לנשים ולגברים: ״יש לך״, ״בא לך״, ״סיימת״. בלי ציווי בזכר (״לחץ״, ״כתוב״) ובלי לוכסנים (״מאשר/ת״). מסמכים משפטיים הם יוצאי דופן.
+- **כפתורים:** אומרים בדיוק מה יקרה בלחיצה. בלי חוכמות.
+- **קריצה מהמקורות:** רק ברגעים של חוויה, כמו סיום, אוצר, חבורה או המתנה. אחת לכל היותר במסך, וכל ציטוט נבדק מול המקור.
+- **שגיאות, התחברות והגדרות:** מה קרה ומה עושים עכשיו, בלי להאשים ובלי בדיחות.
+- **בלי מילים של מחשבים:** לא ״מבצע פעולה״, ״ממשק״, ״מצב מקומי״ או ״נא להזין״.
+- **קצר:** משפטים קצרים, בלי קו מפריד ארוך.
+- **מילים קבועות:** חידון (לא בוחן), רעיון על הפרשה (לא פתק), מרגלית אחת (לא מרגליה), פרשות קודמות (לא ארכיון).
 
 ## Supabase
 
@@ -70,6 +85,7 @@ Tables:
 - `shop_views`: how often each user opened the shop, a prize or a filter, per day. Not readable by clients: written by `log_shop_view`, read through `get_admin_shop`.
 - `invite_shares`: one row per invite a user opened in WhatsApp or copied (`target` group/app); clients can only insert their own. `invite_rewards`: one row per friend who joined through a link (`inviter_id`, `pearls`, `claimed_at`), written by `log_visit`, not readable by clients. Both are shown through `get_admin_usage`.
 - `shop_notify`: users who asked for an email when the shop opens; each user can read, add and remove only their own row. Admins get the addresses through `get_shop_notify_emails`. The app sends no email itself.
+- `app_texts`: the admins' text edits (`key` is the path in `HE`, `value`). Everyone reads, also signed out; only admins write, in the `AdminPanel` texts tab. A text without a row uses the code.
 - `app_settings`: single row `id = 1`, global settings (pearl amounts) edited from `AdminPanel`.
 
 RPCs: `create_chavura`, `join_chavura_by_code`, `leave_chavura`, `claim_chavura_chest`, `get_chavura_weekly_dashboard`, `log_visit`, `claim_invite_rewards` (adds waiting invite pearls to the caller's balance), `get_admin_usage` (admins only), `log_shop_view`, `get_admin_shop`, `get_shop_notify_emails` (admins only). Internal: `user_context`.
