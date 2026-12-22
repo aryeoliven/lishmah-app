@@ -888,11 +888,55 @@
 
   .kviyus-shop-canvas {
     background: linear-gradient(
-      180deg,
-      var(--kviyus-sky) 0%,
-      #EEEAF4 36%,
-      var(--kviyus-background) 100%
+      #DCDFF2 0,
+      #E6E4F1 210px,
+      #F8EBE3 420px,
+      #F3EDF1 640px,
+      #EBEBF6 920px
     );
+  }
+
+  .kviyus-shop-hero {
+    -webkit-mask-image: linear-gradient(#000 95%, transparent);
+    mask-image: linear-gradient(#000 95%, transparent);
+  }
+
+  .kviyus-shop-card {
+    background-color: var(--kviyus-surface);
+    box-shadow: 0 10px 30px rgba(58, 60, 102, 0.1);
+  }
+
+  .kviyus-shop-chip {
+    box-shadow: 0 4px 14px rgba(58, 60, 102, 0.07);
+  }
+
+  .kviyus-shop-back {
+    background-color: rgba(255, 255, 255, 0.62);
+    box-shadow: 0 4px 14px rgba(58, 60, 102, 0.07);
+  }
+
+  .kviyus-shop-tint-sky {
+    background-color: #E3E4F5;
+  }
+
+  .kviyus-shop-tint-peach {
+    background-color: #F8E3D2;
+  }
+
+  .kviyus-shop-tint-honey {
+    background-color: #FBEBCB;
+  }
+
+  .kviyus-shop-soon-fade {
+    background: linear-gradient(
+      rgba(240, 236, 243, 0),
+      rgba(238, 236, 245, 0.3) 45%,
+      #EBEBF6 85%
+    );
+  }
+
+  .kviyus-shop-nav-fade {
+    background: linear-gradient(rgba(235, 235, 246, 0), #EBEBF6 78%);
   }
 
   /* --- Kviyus Bespoke Pass 2 Study, Quiz & Completion Surfaces --- */
