@@ -15,6 +15,11 @@ export function getAppOrigin(): string {
   return APP_FALLBACK_URL;
 }
 
+/** An invite to the app itself, without a group. */
+export function buildAppInviteUrl(inviterUserId: string): string {
+  return `${getAppOrigin()}/?by=${inviterUserId.slice(0, 8)}`;
+}
+
 /** `by` marks which member shared the link, so we know who invited whom. */
 export function buildChavuraJoinUrl(
   inviteCode: string,

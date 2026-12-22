@@ -27,7 +27,7 @@ export function sanitizeInviteCode(raw: string): string {
 /**
  * Checks window.location.search on boot for `?join=CODE`,
  * saves cleaned uppercase code to localStorage (`pending_join_code`),
- * and strips `?join` cleanly via window.history.replaceState.
+ * and strips `?join` and `?by` cleanly via window.history.replaceState.
  */
 export function capturePendingJoinCodeFromUrl(): string | null {
   if (typeof window === 'undefined') return null;
@@ -35,8 +35,8 @@ export function capturePendingJoinCodeFromUrl(): string | null {
   try {
     const url = new URL(window.location.href);
     const rawJoin = url.searchParams.get('join');
-    if (rawJoin) {
-      const cleaned = sanitizeInviteCode(rawJoin);
+    if (rawJoin || url.searchParams.has('by')) {
+      const cleaned = sanitizeInviteCode(rawJoin ?? '');
       url.searchParams.delete('join');
       url.searchParams.delete('by');
       const nextSearch = url.searchParams.toString();

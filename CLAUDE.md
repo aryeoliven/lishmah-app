@@ -7,7 +7,7 @@ React 18 + Vite + TypeScript + Tailwind 3, Supabase, texts from the Sefaria API.
 
 - `src/App.tsx`: app shell, screen routing and top-level state (no router library).
 - `src/components/`: one file per screen or visual piece (`StudyScreen`, `QuizScreen`, `ChavuraScreen`, `AdminPanel`, ...).
-- `src/services/`: all Supabase and Sefaria calls (`progressService`, `chavuraService`, `questionService`, `feedbackService`, `usageService`, `sefaria`). Components should not query Supabase directly.
+- `src/services/`: all Supabase and Sefaria calls (`progressService`, `chavuraService`, `questionService`, `feedbackService`, `inviteService`, `usageService`, `sefaria`). Components should not query Supabase directly.
 - `src/lib/supabase.ts`: Supabase client. It is `null` when env vars are missing, so guard with `isSupabaseConfigured`.
 - `src/i18n/he.ts`: all UI copy (`HE` object). Put text here, not inline in components.
 - `src/utils/`: helpers (streak, Hebrew numerals and refs, quiz generation, sound, PWA install, silent auto-update in `appUpdate.ts`).
@@ -67,8 +67,9 @@ Tables:
 - `shabbat_notes`, `shabbat_note_likes`, `shabbat_note_rewards`: Shabbat notes and their likes and rewards.
 - `feedback`: in-app feedback (`user_id`, `screen`, `message`, `created_at`, `context`). A trigger fills `context` with a snapshot of the author's usage. Users can only insert their own; only admins can read, in the `AdminPanel` feedback tab.
 - `user_visits`: one row per user per day the app was opened (`visits`, `device`, `installed`). `user_origins`: how each user first arrived (`source`, `inviter_id`; `inferred` marks a guess). Neither is readable by clients: written by `log_visit`, read through `get_admin_usage`.
+- `invite_shares`: one row per invite a user opened in WhatsApp or copied (`target` group/app); clients can only insert their own. `invite_rewards`: one row per friend who joined through a link (`inviter_id`, `pearls`, `claimed_at`), written by `log_visit`, not readable by clients. Both are shown through `get_admin_usage`.
 - `app_settings`: single row `id = 1`, global settings (pearl amounts) edited from `AdminPanel`.
 
-RPCs: `create_chavura`, `join_chavura_by_code`, `leave_chavura`, `claim_chavura_chest`, `get_chavura_weekly_dashboard`, `log_visit`, `get_admin_usage` (admins only). Internal: `user_context`.
-Invite links carry `?join=<code>&by=<first 8 characters of the inviter's id>`; `src/utils/visitOrigin.ts` saves them before the app strips the address.
+RPCs: `create_chavura`, `join_chavura_by_code`, `leave_chavura`, `claim_chavura_chest`, `get_chavura_weekly_dashboard`, `log_visit`, `claim_invite_rewards` (adds waiting invite pearls to the caller's balance), `get_admin_usage` (admins only). Internal: `user_context`.
+Invite links carry `?join=<code>&by=<first 8 characters of the inviter's id>`, or `?by=` alone for an invite without a group; `src/utils/visitOrigin.ts` saves them before the app strips the address.
 Storage bucket: `avatars`.
