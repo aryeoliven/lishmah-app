@@ -4,6 +4,7 @@ import {
   Camera,
   Download,
   LogOut,
+  MessageCircle,
   Music,
   Shield,
   Trash2,
@@ -45,6 +46,7 @@ interface TopStatsBarProps {
   isAdmin?: boolean;
   surfaceMode?: 'study' | 'group';
   onOpenAdmin?: () => void;
+  onOpenFeedback?: () => void;
   onUploadAvatar?: (file: File) => Promise<boolean>;
   onRemoveAvatar?: () => Promise<boolean>;
   onSignOut?: () => void;
@@ -128,6 +130,7 @@ export function TopStatsBar({
   isAdmin = false,
   surfaceMode = 'study',
   onOpenAdmin,
+  onOpenFeedback,
   onUploadAvatar,
   onRemoveAvatar,
   onSignOut,
@@ -693,6 +696,25 @@ export function TopStatsBar({
                     <p className="rounded-2xl bg-kviyus-sky/45 px-3 py-2 text-[11px] font-normal text-kviyus-muted text-start leading-snug">
                       {HE.account.installIosHint}
                     </p>
+                  )}
+
+                  {onOpenFeedback && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playClick();
+                        setOpenPopover(null);
+                        onOpenFeedback();
+                      }}
+                      className="w-full py-2.5 px-3 rounded-2xl bg-kviyus-sky/45 hover:bg-kviyus-sky/75 text-xs font-medium text-kviyus-fg flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <MessageCircle
+                        aria-hidden="true"
+                        className="w-3.5 h-3.5"
+                        strokeWidth={1.75}
+                      />
+                      <span>{HE.feedback.openBtn}</span>
+                    </button>
                   )}
 
                   {onSignOut && (

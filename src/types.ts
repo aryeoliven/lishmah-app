@@ -2,6 +2,9 @@ export type TranslationMode = 'onkelos' | 'rashi' | 'en';
 
 export type NavTab = 'path' | 'group' | 'shop';
 
+/** Where feedback was sent from. Keep in sync with the check on `feedback.screen`. */
+export type FeedbackScreen = NavTab | 'study';
+
 export type StepNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export type VerseFontSizeStep = 0 | 1 | 2 | 3;

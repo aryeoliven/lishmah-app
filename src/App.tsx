@@ -8,6 +8,7 @@ import {
   CloudTransition,
   type CloudTransitionPhase,
 } from './components/CloudTransition';
+import { FeedbackModal } from './components/FeedbackModal';
 import { FlyingPearls, type ViewportPoint } from './components/FlyingPearls';
 import { ParashaArchiveModal } from './components/ParashaArchiveModal';
 import { ParashaBanner } from './components/ParashaBanner';
@@ -44,6 +45,7 @@ import {
 import type {
   AppSettingsConfig,
   CompletionEvaluation,
+  FeedbackScreen,
   NavTab,
   ParashaCalendarData,
   StepNumber,
@@ -130,11 +132,18 @@ export function App() {
   const [navChangeNonce, setNavChangeNonce] = useState(0);
   const [mode, setMode] = useState<AppMode>('home');
 
-  // Silent auto-update must never reload in the middle of learning or a quiz
-  const modeRef = useRef<AppMode>('home');
-  modeRef.current = mode;
+  // The screen the feedback form was opened from; null while it is closed
+  const [feedbackScreen, setFeedbackScreen] = useState<FeedbackScreen | null>(
+    null
+  );
+  const handleCloseFeedback = useCallback(() => setFeedbackScreen(null), []);
+
+  // Silent auto-update must never reload in the middle of learning, a quiz
+  // or writing feedback
+  const appBusyRef = useRef(false);
+  appBusyRef.current = mode !== 'home' || feedbackScreen !== null;
   useEffect(() => {
-    setAppBusyCheck(() => modeRef.current !== 'home');
+    setAppBusyCheck(() => appBusyRef.current);
   }, []);
 
   // Stage 3 Realtime Presence State (stays connected across Home + Study + Quiz)
@@ -297,6 +306,7 @@ export function App() {
           setArchiveOpen(false);
           setAdminOpen(false);
           setAdminBypassDayLock(false);
+          setFeedbackScreen(null);
           setActiveChavuraId(null);
           setStudyingUserIds(new Set());
         }
@@ -1041,6 +1051,14 @@ export function App() {
         />
       )}
 
+      {feedbackScreen && activeUserId && !showAuthGate && (
+        <FeedbackModal
+          userId={activeUserId}
+          screen={feedbackScreen}
+          onClose={handleCloseFeedback}
+        />
+      )}
+
       {isAuthenticatedAdmin && adminOpen && !showAuthGate && (
         <AdminPanel
           open={adminOpen}
@@ -1099,6 +1117,9 @@ export function App() {
                   isAdmin={isAuthenticatedAdmin}
                   surfaceMode={isGroupSurface ? 'group' : 'study'}
                   onOpenAdmin={() => setAdminOpen(true)}
+                  onOpenFeedback={
+                    activeUserId ? () => setFeedbackScreen(activeTab) : undefined
+                  }
                   onUploadAvatar={handleUploadAvatar}
                   onRemoveAvatar={handleRemoveAvatar}
                   onSignOut={handleSignOut}
@@ -1175,6 +1196,9 @@ export function App() {
                 fontSizeStep={progress.fontSizeStep}
                 onToggleTaamim={handleToggleTaamim}
                 onChangeFontSize={handleChangeFontSize}
+                onOpenFeedback={
+                  activeUserId ? () => setFeedbackScreen('study') : undefined
+                }
                 onExit={handleReturnHome}
                 onFinishRounds={handleFinishRounds}
               />

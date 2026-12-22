@@ -7,13 +7,14 @@ React 18 + Vite + TypeScript + Tailwind 3, Supabase, texts from the Sefaria API.
 
 - `src/App.tsx`: app shell, screen routing and top-level state (no router library).
 - `src/components/`: one file per screen or visual piece (`StudyScreen`, `QuizScreen`, `ChavuraScreen`, `AdminPanel`, ...).
-- `src/services/`: all Supabase and Sefaria calls (`progressService`, `chavuraService`, `questionService`, `sefaria`). Components should not query Supabase directly.
+- `src/services/`: all Supabase and Sefaria calls (`progressService`, `chavuraService`, `questionService`, `feedbackService`, `sefaria`). Components should not query Supabase directly.
 - `src/lib/supabase.ts`: Supabase client. It is `null` when env vars are missing, so guard with `isSupabaseConfigured`.
 - `src/i18n/he.ts`: all UI copy (`HE` object). Put text here, not inline in components.
 - `src/utils/`: helpers (streak, Hebrew numerals and refs, quiz generation, sound, PWA install, silent auto-update in `appUpdate.ts`).
 - `src/data/fallbackParasha.ts`: offline fallback text. `src/types.ts`: shared types.
 - `public/`: `sw.js` (service worker), manifest, icons, `fonts/KeterYG-Medium.woff2`, `illustrations/`, `audio/`.
 - `src/design-reference/`: original `FlameProgress.tsx` and `glow-button.css` from the design handoff. Not imported; the app uses `src/components/FlameProgress.tsx` and `.glow-button` in `theme.css`.
+- `supabase/migrations/`: SQL for schema changes from fix 9 on. `supabase/functions/feedback-digest/`: edge function that sends the daily feedback email. Neither is deployed by Netlify; apply them to Supabase separately.
 - `docs/`: `design.md` (design language), `design/` (images, `screens/` mockups), `fixes.md` (fix list and status).
 - `vite.config.ts` writes `version.json` with a build id on every build; `appUpdate.ts` compares against it to reload installed apps.
 
@@ -53,7 +54,7 @@ npm run preview        # serve the built app
 
 ## Supabase
 
-No schema or migrations in the repo; the database is managed in the Supabase dashboard.
+The database is managed in the Supabase dashboard. Only changes from fix 9 on are recorded in `supabase/migrations/`; the earlier schema is not in the repo.
 
 Tables:
 - `profiles`: display name, `avatar_url`, `is_admin`, `pearls_balance`.
@@ -63,7 +64,9 @@ Tables:
 - `chavurot`, `chavura_members`: study groups and membership.
 - `chavura_interactions`: member-to-member nudges (`to_user_id`, `seen`). `chavura_chest_claims`: group chest.
 - `shabbat_notes`, `shabbat_note_likes`, `shabbat_note_rewards`: Shabbat notes and their likes and rewards.
+- `feedback`: in-app feedback (`user_id`, `screen`, `message`, `created_at`, `digested_at`). Users can only insert their own; only admins can read.
 - `app_settings`: single row `id = 1`, global settings (pearl amounts) edited from `AdminPanel`.
 
-RPCs: `create_chavura`, `join_chavura_by_code`, `leave_chavura`, `claim_chavura_chest`, `get_chavura_weekly_dashboard`.
+RPCs: `create_chavura`, `join_chavura_by_code`, `leave_chavura`, `claim_chavura_chest`, `get_chavura_weekly_dashboard`, `get_feedback_digest` (edge function only).
+Daily feedback email: cron job `feedback-digest` (Sunday to Friday, 05:00 UTC) calls the edge function, which sends through Brevo. Edge function secret `BREVO_API_KEY`; Vault secrets `feedback_digest_recipients`, `feedback_cron_token`. Never commit these values, the repo is public.
 Storage bucket: `avatars`.
