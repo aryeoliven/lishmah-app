@@ -183,17 +183,12 @@ export const HE = {
   invite: {
     openBtn: (pearls: number) => `הזמינו חברים והרוויחו ${pearls} מרגליות`,
     title: 'והעמידו תלמידים הרבה',
-    body: 'איזה כיף שבא לכם להפיץ תורה. אנשי כנסת הגדולה כבר המליצו.',
-    reward: (pearls: number) =>
-      `${pearls} מרגליות על כל חבר שמצטרף`,
-    groupBtn: (groupName: string) => `הזמנה לחבורה ״${groupName}״`,
-    appBtn: 'הזמנה ללשמה, בלי חבורה',
-    appOnlyBtn: 'שליחת הזמנה בוואטסאפ',
-    whatsappNote: 'ההזמנה נפתחת בוואטסאפ, ושם בוחרים למי לשלוח.',
-    copyTitle: 'אפשר גם להעתיק קישור ולשלוח בכל דרך',
-    copyLinkBtn: 'העתקת קישור הזמנה',
-    copyGroupLinkBtn: 'קישור לחבורה',
-    copyAppLinkBtn: 'קישור ללשמה',
+    body: 'איזה כיף שבא לכם להפיץ תורה!',
+    reward: (pearls: number) => `${pearls} מרגליות על כל חבר שמצטרף`,
+    targetLabel: 'לאן להזמין',
+    targets: { group: 'לחבורה שלי', app: 'רק ללשמה' },
+    whatsappBtn: 'הזמנה בוואטסאפ',
+    copyLinkBtn: 'העתקת קישור',
     copiedBtn: 'הקישור הועתק',
     copyFailed: 'ההעתקה לא הצליחה. אפשר לסמן את הקישור ולהעתיק:',
     whatsappText: (url: string) =>
