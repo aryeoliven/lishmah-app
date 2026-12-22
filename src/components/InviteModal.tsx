@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MessageCircle, X } from 'lucide-react';
+import { Check, Copy, MessageCircle, X } from 'lucide-react';
 import { HE } from '../i18n/he';
 import { fetchMyChavuraMembership } from '../services/chavuraService';
 import {
@@ -8,6 +8,7 @@ import {
   logInviteShare,
 } from '../services/inviteService';
 import type { ChavuraInfo } from '../types';
+import { buildAppInviteUrl, buildChavuraJoinUrl } from '../utils/appUrl';
 import { playClick } from '../utils/sound';
 
 interface InviteModalProps {
@@ -20,6 +21,16 @@ interface InviteModalProps {
 export function InviteModal({ userId, pearls, onClose }: InviteModalProps) {
   // undefined while loading, null for a user without a group
   const [chavura, setChavura] = useState<ChavuraInfo | null | undefined>();
+
+  const [copied, setCopied] = useState<'group' | 'app' | null>(null);
+  // Shown for manual copying when the browser blocks the clipboard
+  const [blockedLink, setBlockedLink] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
 
   useEffect(() => {
     let cancelled = false;
@@ -48,6 +59,39 @@ export function InviteModal({ userId, pearls, onClose }: InviteModalProps) {
     playClick();
     void logInviteShare(userId, target);
   };
+
+  const handleCopy = async (target: 'group' | 'app', link: string) => {
+    handleShare(target);
+    try {
+      await navigator.clipboard.writeText(link);
+      setBlockedLink(null);
+      setCopied(target);
+    } catch {
+      setBlockedLink(link);
+    }
+  };
+
+  const copyOptions: { target: 'group' | 'app'; label: string; link: string }[] =
+    chavura
+      ? [
+          {
+            target: 'group',
+            label: HE.invite.copyGroupLinkBtn,
+            link: buildChavuraJoinUrl(chavura.inviteCode, userId),
+          },
+          {
+            target: 'app',
+            label: HE.invite.copyAppLinkBtn,
+            link: buildAppInviteUrl(userId),
+          },
+        ]
+      : [
+          {
+            target: 'app',
+            label: HE.invite.copyLinkBtn,
+            link: buildAppInviteUrl(userId),
+          },
+        ];
 
   return (
     <div
@@ -137,6 +181,41 @@ export function InviteModal({ userId, pearls, onClose }: InviteModalProps) {
         <p className="mt-3 text-[0.8125rem] leading-snug text-kviyus-muted">
           {HE.invite.whatsappNote}
         </p>
+
+        {chavura !== undefined && (
+          <div className="mt-4 w-full pt-4 border-t border-kviyus-sky">
+            <p className="text-[0.8125rem] leading-snug text-kviyus-muted">
+              {HE.invite.copyTitle}
+            </p>
+            <div className="mt-2 flex gap-2">
+              {copyOptions.map(({ target, label, link }) => {
+                const isCopied = copied === target;
+                const Icon = isCopied ? Check : Copy;
+                return (
+                  <button
+                    key={target}
+                    type="button"
+                    onClick={() => void handleCopy(target, link)}
+                    className="flex-1 min-h-[44px] px-2 rounded-2xl bg-kviyus-bg border border-kviyus-sky flex items-center justify-center gap-1.5 text-sm font-medium text-kviyus-fg hover:bg-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-kviyus-fg/40"
+                  >
+                    <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                    <span aria-live="polite">
+                      {isCopied ? HE.invite.copiedBtn : label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {blockedLink && (
+              <div role="alert" className="mt-2 text-[0.8125rem] text-kviyus-fg">
+                <p>{HE.invite.copyFailed}</p>
+                <p dir="ltr" className="mt-1 select-all break-all">
+                  {blockedLink}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
