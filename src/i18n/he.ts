@@ -282,11 +282,10 @@ export const HE = {
     studyingCallTooltip: 'לומד עכשיו — מוזמן להתקשר לחברותא',
     studyingCallAria: (name: string) =>
       `${name} לומד עכשיו — מוזמן להתקשר לחברותא`,
-    waveInviteAria: (memberName: string) =>
-      `שלח הזמנה ללימוד משותף ל${memberName} בוואטסאפ`,
-    whatsappWaveText: (memberName: string, appOrigin: string) =>
-      `היי ${memberName}! אני עכשיו בלשמה בלימוד הפרשה, איזה כיף אם נלמד יחד — הנה הקישור: ${appOrigin}`,
     encourageBtn: 'שכוייח',
+    shkoyachPartyLine: 'אפילו משה רבנו קיבל רק אחד!',
+    shkoyachCount: (count: number) => `\u2066×${count}\u2069`,
+    sendShkoyachAria: (memberName: string) => `שליחת שכוייח ל${memberName}`,
     sentBtn: 'נשלח',
     sentActionToast: (friendName: string) => `שכוייח נשלח ל${friendName}`,
     sendAlsoWhatsappBtn: 'שלח בוואטסאפ',

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Check,
   Copy,
-  Hand,
   LogOut,
   MessageCircle,
   Pencil,
@@ -17,6 +16,7 @@ import {
   fetchChavuraWeeklyDashboard,
   leaveChavuraInCloud,
   publishShabbatNoteInCloud,
+  sendChavuraInteractionInCloud,
   toggleShabbatNoteLikeInCloud,
   updateChavuraDetailsInCloud,
 } from '../services/chavuraService';
@@ -24,18 +24,18 @@ import { normalizeParashaKey } from '../services/sefaria';
 import type {
   AppSettingsConfig,
   ChavuraInfo,
+  ChavuraMemberStanding,
   ChavuraWeeklyDashboard,
   ParashaCalendarData,
   ShabbatNoteItem,
 } from '../types';
-import { buildChavuraJoinUrl, getAppOrigin } from '../utils/appUrl';
+import { buildChavuraJoinUrl } from '../utils/appUrl';
 import {
   playChestPeek,
   playChestRattle,
   playClick,
   playLocked,
   playStamp,
-  playWave,
 } from '../utils/sound';
 import { ChavuraEmptyState } from './ChavuraEmptyState';
 import { SingleFlameProgress } from './FlameProgress';
@@ -43,6 +43,7 @@ import type { ViewportPoint } from './FlyingPearls';
 import { MemberAvatar } from './MemberAvatar';
 import { ParchmentScrollDedication } from './ParchmentScrollDedication';
 import { ShabbatNotesDeck } from './ShabbatNotesDeck';
+import { ShkoyachButton } from './ShkoyachButton';
 
 interface ChavuraScreenProps {
   userId: string | null;
@@ -119,13 +120,6 @@ export function ChavuraScreen({
   const [leavingGroup, setLeavingGroup] = useState(false);
   const [claimingChest, setClaimingChest] = useState(false);
 
-  // Playful wave-wiggle tap animation state on member waving hand button
-  const [wavingMember, setWavingMember] = useState<{
-    userId: string;
-    nonce: number;
-  } | null>(null);
-  const waveTimerRef = useRef<number | null>(null);
-
   // Floating toast state (supports optional WhatsApp 1-tap follow-up CTA for 6s)
   const [floatingToast, setFloatingToast] = useState<{
     text: string;
@@ -166,9 +160,6 @@ export function ChavuraScreen({
       }
       if (callTooltipTimerRef.current !== null) {
         window.clearTimeout(callTooltipTimerRef.current);
-      }
-      if (waveTimerRef.current !== null) {
-        window.clearTimeout(waveTimerRef.current);
       }
     };
   }, []);
@@ -409,26 +400,21 @@ export function ChavuraScreen({
     });
   };
 
-  const buildWhatsappWaveHref = (memberDisplayName: string): string => {
-    const origin = getAppOrigin();
-    const msg = HE.chavura.whatsappWaveText(memberDisplayName, origin);
-    return `https://wa.me/?text=${encodeURIComponent(msg)}`;
-  };
-
-  const handleTapWaveMember = (targetUserId: string) => {
-    playWave();
-    setWavingMember((prev) => ({
-      userId: targetUserId,
-      nonce: (prev?.nonce ?? 0) + 1,
-    }));
-    if (waveTimerRef.current !== null) {
-      window.clearTimeout(waveTimerRef.current);
-    }
-    waveTimerRef.current = window.setTimeout(() => {
-      setWavingMember((prev) =>
-        prev?.userId === targetUserId ? null : prev
-      );
-    }, 560);
+  const handleSendShkoyach = async (member: ChavuraMemberStanding) => {
+    if (!dashboard || !userId) return;
+    const ok = await sendChavuraInteractionInCloud({
+      chavuraId: dashboard.chavura.id,
+      fromUserId: userId,
+      toUserId: member.userId,
+      interactionType: 'encourage',
+      parashaKey: currentParashaKey,
+    });
+    if (!ok) playLocked();
+    showFloatingToast(
+      ok
+        ? HE.chavura.sentActionToast(member.displayName)
+        : HE.chavura.errors.generic
+    );
   };
 
   const handlePublishNote = async (
@@ -577,7 +563,7 @@ export function ChavuraScreen({
       {/* Sleek Floating Action Toast Above Bottom Nav (with optional 1-tap WhatsApp share) */}
       {floatingToast && (
         <div className="fixed bottom-[88px] inset-x-0 z-40 flex justify-center px-4 pointer-events-none">
-          <div className="pointer-events-auto w-full max-w-[392px] bg-kviyus-fg/95 backdrop-blur-md text-kviyus-surface px-4 py-2.5 rounded-2xl shadow-[0_14px_34px_rgba(58,60,102,0.28)] flex items-center justify-between gap-2.5 animate-stamp-pop">
+          <div className="pointer-events-auto w-full max-w-[392px] bg-kviyus-fg text-kviyus-surface px-4 py-2.5 rounded-2xl shadow-[0_14px_34px_rgba(58,60,102,0.28)] flex items-center justify-between gap-2.5 animate-stamp-pop">
             <span className="text-xs font-medium truncate">
               {floatingToast.text}
             </span>
@@ -875,14 +861,13 @@ export function ChavuraScreen({
         ) : null}
       </section>
 
-      {/* SECTION 3 — BREATHABLE MEMBER CARDS, EXTERNAL RANKING, LIVE GREEN + WIGGLING PHONE, ICON-ONLY WAVING HAND WHATSAPP */}
+      {/* SECTION 3 — BREATHABLE MEMBER CARDS, EXTERNAL RANKING, LIVE GREEN + WIGGLING PHONE, SHKOYACH BUTTON */}
       <section className="flex flex-col gap-3">
         {members.map((member, index) => {
           const rank = index + 1;
           const isMe = member.userId === userId;
           const isLiveStudying = studyingUserIds.has(member.userId);
           const isCallTooltipOpen = openCallTooltipUserId === member.userId;
-          const isWaving = wavingMember?.userId === member.userId;
 
           const cardTierClass =
             rank === 1
@@ -917,17 +902,20 @@ export function ChavuraScreen({
 
               {/* Breathable Cream Member Card */}
               <div
+                data-member-card
                 className={`relative flex-1 min-w-0 ${cardTierClass} px-4 py-3.5 flex items-center justify-between gap-3`}
               >
                 {/* Start Side: Avatar + Stacked Name/Live Studying + Weekly Pearls */}
                 <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <MemberAvatar
-                    userId={member.userId}
-                    displayName={member.displayName}
-                    avatarUrl={member.avatarUrl}
-                    size="md"
-                    isStudyingLive={false}
-                  />
+                  <span data-member-avatar className="shrink-0">
+                    <MemberAvatar
+                      userId={member.userId}
+                      displayName={member.displayName}
+                      avatarUrl={member.avatarUrl}
+                      size="md"
+                      isStudyingLive={false}
+                    />
+                  </span>
 
                   <div className="flex flex-col min-w-0 gap-0.5 text-start">
                     <div className="flex items-center gap-1.5 min-w-0">
@@ -991,24 +979,12 @@ export function ChavuraScreen({
                   </div>
                 </div>
 
-                {/* End Side: Clean Icon-Only Waving Hand WhatsApp Button (Friends Only) */}
+                {/* End Side: Shkoyach Button (Friends Only) */}
                 {!isMe && (
-                  <a
-                    href={buildWhatsappWaveHref(member.displayName)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => handleTapWaveMember(member.userId)}
-                    aria-label={HE.chavura.waveInviteAria(member.displayName)}
-                    className="kviyus-wave-btn w-11 h-11 flex items-center justify-center shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-kviyus-fg/50"
-                  >
-                    <Hand
-                      key={isWaving ? `wave-${wavingMember.nonce}` : 'wave-idle'}
-                      className={`w-5 h-5 wave-hand-icon ${
-                        isWaving ? 'animate-hand-wave-wiggle' : ''
-                      }`}
-                      strokeWidth={1.75}
-                    />
-                  </a>
+                  <ShkoyachButton
+                    memberName={member.displayName}
+                    onSend={() => void handleSendShkoyach(member)}
+                  />
                 )}
               </div>
             </div>

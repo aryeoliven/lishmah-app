@@ -63,7 +63,7 @@ Tables:
 - `parasha_questions`: curated quiz questions per parasha.
 - `parasha_chests`: Shabbat chest per user per `parasha_key`.
 - `chavurot`, `chavura_members`: study groups and membership.
-- `chavura_interactions`: member-to-member nudges (`to_user_id`, `seen`). `chavura_chest_claims`: group chest.
+- `chavura_interactions`: shkoyach sent between members, no limit (`to_user_id`, `seen`). `chavura_chest_claims`: group chest.
 - `shabbat_notes`, `shabbat_note_likes`, `shabbat_note_rewards`: Shabbat notes and their likes and rewards.
 - `feedback`: in-app feedback (`user_id`, `screen`, `message`, `created_at`, `context`). A trigger fills `context` with a snapshot of the author's usage. Users can only insert their own; only admins can read, in the `AdminPanel` feedback tab.
 - `user_visits`: one row per user per day the app was opened (`visits`, `device`, `installed`). `user_origins`: how each user first arrived (`source`, `inviter_id`; `inferred` marks a guess). Neither is readable by clients: written by `log_visit`, read through `get_admin_usage`.

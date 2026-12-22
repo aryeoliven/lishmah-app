@@ -1235,24 +1235,62 @@
 }
 
 /* Chavura Member Icon-Only Waving Hand Button */
-.kviyus-wave-btn {
-  background-color: #E7E9F8;
+.kviyus-shkoyach-btn {
+  background-color: #DFE0F6;
   color: var(--kviyus-foreground);
-  border: 1px solid rgba(255, 255, 255, 0.86);
-  border-radius: 1rem;
-  box-shadow: 0 4px 12px rgba(58, 60, 102, 0.07);
+  border-radius: 12px;
   transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 150ms ease,
-    box-shadow 150ms ease;
+    background-color 150ms ease;
 }
 
-.kviyus-wave-btn:hover {
-  background-color: #DCDFF4;
-  box-shadow: 0 6px 16px rgba(58, 60, 102, 0.12);
+.kviyus-shkoyach-btn:active {
+  transform: scale(0.98);
 }
 
-.kviyus-wave-btn:active {
-  transform: scale(0.93);
+/* Every fifth shkoyach in a row */
+@keyframes shkoyach-rain {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-30deg);
+  }
+  100% {
+    transform: translate3d(0, 115vh, 0) rotate(400deg);
+  }
+}
+
+@keyframes shkoyach-party {
+  0% {
+    opacity: 0;
+    transform: translateY(60px) scale(0.3) rotate(-14deg);
+  }
+  16% {
+    opacity: 1;
+    transform: translateY(-14px) scale(1.12) rotate(8deg);
+  }
+  30% {
+    transform: translateY(0) scale(1) rotate(-6deg);
+  }
+  46% {
+    transform: translateY(-10px) rotate(6deg);
+  }
+  62% {
+    transform: translateY(0) rotate(-5deg);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-4px) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(40px) scale(0.6) rotate(10deg);
+  }
+}
+
+.animate-shkoyach-rain {
+  animation: shkoyach-rain 1.7s cubic-bezier(0.4, 0, 0.8, 0.7) both;
+}
+
+.animate-shkoyach-party {
+  animation: shkoyach-party 2.6s ease-in-out both;
 }
 
 /* Summit radial golden aura */
@@ -1359,27 +1397,6 @@
   }
 }
 
-@keyframes hand-wave-wiggle {
-  0% {
-    transform: rotate(0deg) scale(1);
-  }
-  18% {
-    transform: rotate(18deg) scale(1.1);
-  }
-  38% {
-    transform: rotate(-14deg) scale(1.1);
-  }
-  58% {
-    transform: rotate(14deg) scale(1.06);
-  }
-  78% {
-    transform: rotate(-8deg) scale(1.02);
-  }
-  100% {
-    transform: rotate(0deg) scale(1);
-  }
-}
-
 /* Single-Card Spring Entrance Physics (GPU transform + opacity) */
 @keyframes card-spring-enter {
   0% {
@@ -1483,17 +1500,6 @@
 .animate-modal-scrim-in {
   animation: modal-scrim-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: opacity;
-}
-
-.animate-hand-wave-wiggle {
-  animation: hand-wave-wiggle 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  transform-origin: 70% 80%;
-  will-change: transform;
-}
-
-.kviyus-wave-btn:hover .wave-hand-icon {
-  animation: hand-wave-wiggle 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  transform-origin: 70% 80%;
 }
 
 .animate-card-spring-enter {

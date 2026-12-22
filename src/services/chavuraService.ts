@@ -634,7 +634,7 @@ export async function fetchUnreadIncomingInteractions(
       .eq('to_user_id', userId)
       .eq('seen', false)
       .order('created_at', { ascending: false })
-      .limit(10);
+      .limit(200);
 
     if (error) {
       console.error('fetchUnreadIncomingInteractions error:', error.message);
@@ -765,8 +765,7 @@ export async function sendChavuraInteractionInCloud(options: {
       seen: false,
     });
 
-    // Unique constraint 23505 means already sent today — treat cleanly
-    if (error && error.code !== '23505') {
+    if (error) {
       console.error('sendChavuraInteractionInCloud error:', error.message);
       return false;
     }
