@@ -57,7 +57,7 @@ export function LegalDocModal({ doc, onClose }: LegalDocModalProps) {
               {title}
             </h2>
             <p className="text-[0.8125rem] text-kviyus-muted">
-              {HE.legal.updated}
+              {HE.legal.updated(HE.legal.updatedDate)}
             </p>
           </div>
         </header>
