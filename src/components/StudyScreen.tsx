@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  MessageCircle,
   SlidersHorizontal,
   X,
 } from 'lucide-react';
@@ -33,6 +34,7 @@ interface StudyScreenProps {
   fontSizeStep: VerseFontSizeStep;
   onToggleTaamim: () => void;
   onChangeFontSize: (nextStep: VerseFontSizeStep) => void;
+  onOpenFeedback?: () => void;
   onExit: () => void;
   onFinishRounds: (studiedVerses: VerseData[]) => void;
 }
@@ -64,6 +66,7 @@ export function StudyScreen({
   fontSizeStep,
   onToggleTaamim,
   onChangeFontSize,
+  onOpenFeedback,
   onExit,
   onFinishRounds,
 }: StudyScreenProps) {
@@ -783,6 +786,26 @@ export function StudyScreen({
                 {showTaamim ? HE.study.settings.on : HE.study.settings.off}
               </button>
             </div>
+
+            {/* 4. Feedback */}
+            {onOpenFeedback && (
+              <button
+                type="button"
+                onClick={() => {
+                  playTap();
+                  setSettingsOpen(false);
+                  onOpenFeedback();
+                }}
+                className="mt-3.5 w-full py-2.5 px-3 rounded-2xl bg-kviyus-sky/45 hover:bg-kviyus-sky/75 text-xs font-medium text-kviyus-fg flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <MessageCircle
+                  aria-hidden="true"
+                  className="w-3.5 h-3.5"
+                  strokeWidth={1.75}
+                />
+                <span>{HE.feedback.openBtn}</span>
+              </button>
+            )}
           </div>
         )}
       </header>

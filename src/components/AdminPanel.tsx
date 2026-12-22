@@ -42,8 +42,9 @@ import type {
 } from '../types';
 import { playClick, playLocked, playStamp } from '../utils/sound';
 import { ALL_SEVEN_STEPS } from '../utils/storage';
+import { AdminFeedbackTab } from './AdminFeedbackTab';
 
-type AdminTab = 'settings' | 'questions' | 'testing' | 'moderation';
+type AdminTab = 'settings' | 'questions' | 'testing' | 'moderation' | 'feedback';
 
 const QUESTION_TYPES: readonly CuratedQuestionType[] = [
   'multiple_choice',
@@ -559,11 +560,17 @@ export function AdminPanel({
           </button>
         </header>
 
-        {/* 4 Crisp Admin Tabs */}
+        {/* 5 Crisp Admin Tabs */}
         <div className="bg-surface px-3.5 pb-3 border-b border-border-subtle shrink-0">
-          <div className="grid grid-cols-4 gap-1 bg-surface-subtle p-1 rounded-xl border border-border-subtle">
+          <div className="flex gap-0.5 overflow-x-auto bg-surface-subtle p-1 rounded-xl border border-border-subtle">
             {(
-              ['settings', 'questions', 'testing', 'moderation'] as const
+              [
+                'settings',
+                'questions',
+                'testing',
+                'moderation',
+                'feedback',
+              ] as const
             ).map((tabKey) => {
               const isTabActive = activeTab === tabKey;
               return (
@@ -574,7 +581,7 @@ export function AdminPanel({
                     playClick();
                     setActiveTab(tabKey);
                   }}
-                  className={`py-2 px-1 rounded-lg text-[11px] font-bold transition-colors truncate ${
+                  className={`flex-auto shrink-0 py-2 px-1.5 rounded-lg text-[11px] font-bold transition-colors whitespace-nowrap ${
                     isTabActive
                       ? 'bg-surface text-ink border border-border-subtle shadow-soft-card'
                       : 'text-ink-secondary hover:text-ink'
@@ -1549,6 +1556,9 @@ export function AdminPanel({
               )}
             </div>
           )}
+
+          {/* TAB 5: USER FEEDBACK */}
+          {activeTab === 'feedback' && <AdminFeedbackTab />}
         </main>
       </div>
     </div>

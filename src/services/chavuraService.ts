@@ -38,6 +38,7 @@ export function capturePendingJoinCodeFromUrl(): string | null {
     if (rawJoin) {
       const cleaned = sanitizeInviteCode(rawJoin);
       url.searchParams.delete('join');
+      url.searchParams.delete('by');
       const nextSearch = url.searchParams.toString();
       const cleanHref = `${url.pathname}${nextSearch ? `?${nextSearch}` : ''}${url.hash}`;
       window.history.replaceState({}, '', cleanHref);

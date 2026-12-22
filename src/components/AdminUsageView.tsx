@@ -1,0 +1,222 @@
+import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { HE } from '../i18n/he';
+import type { AdminUsage, UsageFrequency, UsageSource } from '../types';
+import { formatDateKey } from '../utils/dateKey';
+import { toHebrewNumeral } from '../utils/hebrewNum';
+
+const T = HE.admin.feedbackTab;
+
+const FREQUENCIES: UsageFrequency[] = [
+  'daily',
+  'weekly',
+  'monthly',
+  'new',
+  'dormant',
+];
+const SOURCES: UsageSource[] = ['invite', 'link', 'direct', 'unknown'];
+
+function Card({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="clean-chrome-card p-3.5 flex flex-col gap-3 text-start">
+      <h3 className="text-xs font-bold text-ink-secondary">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function StatTile({
+  label,
+  value,
+  notes,
+}: {
+  label: string;
+  value: number;
+  notes: string[];
+}) {
+  return (
+    <div className="clean-chrome-card p-3.5 text-start">
+      <p className="text-xs font-bold text-ink-secondary">{label}</p>
+      <p className="mt-1 text-2xl font-medium leading-tight text-ink">
+        {value}
+      </p>
+      {notes.map((note) => (
+        <p key={note} className="mt-0.5 text-[11px] text-ink-secondary">
+          {note}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/** One bar per period. Hover, tap or focus a bar to read its value. */
+function ColumnChart({
+  title,
+  points,
+}: {
+  title: string;
+  points: { label: string; value: number }[];
+}) {
+  const [picked, setPicked] = useState<number | null>(null);
+  const max = Math.max(1, ...points.map((p) => p.value));
+  const current = picked !== null ? points[picked] : undefined;
+  const last = points[points.length - 1];
+
+  return (
+    <Card title={title}>
+      <div onMouseLeave={() => setPicked(null)}>
+        <p className="h-5 text-xs font-bold text-ink" aria-live="polite">
+          {current && `${current.label}: ${current.value}`}
+        </p>
+        <div className="flex items-end gap-0.5 h-24 border-b border-border-subtle">
+          {points.map((point, idx) => (
+            <button
+              key={point.label}
+              type="button"
+              aria-label={`${point.label}: ${point.value}`}
+              onMouseEnter={() => setPicked(idx)}
+              onFocus={() => setPicked(idx)}
+              onClick={() => setPicked(idx)}
+              className="flex-1 min-w-0 h-full flex items-end justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+            >
+              <span
+                style={{ height: `${(point.value / max) * 100}%` }}
+                className={`block w-full max-w-[24px] rounded-t transition-colors ${
+                  picked === idx ? 'bg-ink' : 'bg-kviyus-success'
+                }`}
+              />
+            </button>
+          ))}
+        </div>
+        <div className="mt-1 flex justify-between text-[11px] text-ink-secondary">
+          <span>{points[0]?.label}</span>
+          {points.length > 1 && <span>{last.label}</span>}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function BarList({ rows }: { rows: { label: string; value: number }[] }) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  return (
+    <ul className="flex flex-col gap-2">
+      {rows.map((row) => (
+        <li key={row.label} className="flex items-center gap-2 text-xs">
+          <span className="w-[104px] shrink-0 text-ink">{row.label}</span>
+          <span className="flex-1 h-2.5" aria-hidden="true">
+            <span
+              style={{ width: `${(row.value / max) * 100}%` }}
+              className="block h-full rounded-e bg-kviyus-success"
+            />
+          </span>
+          <span className="w-7 shrink-0 text-end font-bold text-ink tabular-nums">
+            {row.value}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function AdminUsageView({ usage }: { usage: AdminUsage }) {
+  const { totals, before, series, step, users } = usage;
+  const change = (key: keyof typeof totals) =>
+    before ? [T.change(totals[key] - before[key])] : [];
+  const countUsers = (match: (user: (typeof users)[number]) => boolean) =>
+    users.filter(match).length;
+  // Visits were not counted before tracking began, so that comparison is unfair
+  const visitsComparable =
+    usage.trackingSince !== null && usage.trackingSince < usage.from;
+
+  const features: [string, string | number][] = [
+    [T.inChavura, usage.inChavura],
+    [T.quizAverage, usage.quizAverage ?? T.none],
+    [T.notesCount, usage.notes],
+    [T.encouragements, usage.encouragements],
+  ];
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-2 gap-3">
+        <StatTile
+          label={T.tiles.activeUsers}
+          value={totals.activeUsers}
+          notes={[T.ofUsers(usage.totalUsers), ...change('activeUsers')]}
+        />
+        <StatTile
+          label={T.tiles.newUsers}
+          value={totals.newUsers}
+          notes={change('newUsers')}
+        />
+        <StatTile
+          label={T.tiles.aliyot}
+          value={totals.aliyot}
+          notes={change('aliyot')}
+        />
+        <StatTile
+          label={T.tiles.visits}
+          value={totals.visits}
+          notes={visitsComparable ? change('visits') : []}
+        />
+      </div>
+      <p className="text-[11px] leading-relaxed text-ink-secondary text-start">
+        {usage.trackingSince
+          ? T.trackingNote(formatDateKey(usage.trackingSince))
+          : T.trackingNotStarted}
+      </p>
+
+      <ColumnChart
+        key={`active-${usage.from}-${usage.to}`}
+        title={T.activeChart[step]}
+        points={series.map((p) => ({
+          label: formatDateKey(p.start, false),
+          value: p.active,
+        }))}
+      />
+      <ColumnChart
+        key={`aliyot-${usage.from}-${usage.to}`}
+        title={T.aliyotChart[step]}
+        points={series.map((p) => ({
+          label: formatDateKey(p.start, false),
+          value: p.aliyot,
+        }))}
+      />
+
+      <Card title={T.byAliyahTitle}>
+        <BarList
+          rows={usage.aliyot.map((value, idx) => ({
+            label: `${T.aliyahWord} ${toHebrewNumeral(idx + 1)}`,
+            value,
+          }))}
+        />
+      </Card>
+      <Card title={T.frequencyTitle}>
+        <BarList
+          rows={FREQUENCIES.map((key) => ({
+            label: T.frequency[key],
+            value: countUsers((u) => u.context.frequency === key),
+          }))}
+        />
+      </Card>
+      <Card title={T.sourceTitle}>
+        <BarList
+          rows={SOURCES.map((key) => ({
+            label: T.sources[key],
+            value: countUsers((u) => u.context.source === key),
+          }))}
+        />
+      </Card>
+      <Card title={T.featuresTitle}>
+        <dl className="flex flex-col gap-2 text-xs">
+          {features.map(([label, value]) => (
+            <div key={label} className="flex justify-between gap-3">
+              <dt className="text-ink">{label}</dt>
+              <dd className="font-bold text-ink tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+    </div>
+  );
+}

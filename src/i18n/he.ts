@@ -1,5 +1,9 @@
 import type {
   CuratedQuestionType,
+  FeedbackScreen,
+  UsageDevice,
+  UsageFrequency,
+  UsageSource,
   StepNumber,
   TranslationMode,
 } from '../types';
@@ -174,6 +178,21 @@ export const HE = {
     path: 'מסלול',
     group: 'חבורה',
     shop: 'חנות',
+  },
+
+  feedback: {
+    openBtn: 'הערות, בקשות ותלונות',
+    title: 'יש לך מה להגיד?',
+    subtitle:
+      'מתי לאחרונה יצא לך לקיים ״הוכח תוכיח״? יאללה, בלי לרחם: מה מפריע לך באפליקציה, ומה דווקא אהבת? ככה עוזרים לנו להשתפר.',
+    messageLabel: 'הפידבק שלך',
+    placeholder: 'אפשר לכתוב כאן הכול',
+    sendBtn: 'שליחה',
+    sendingBtn: 'שולחים...',
+    sentTitle: 'תודה, קיבלנו!',
+    sentBody: '״מכל מלמדיי השכלתי״, וגם ממך.',
+    errorBody: 'השליחה לא הצליחה. הטקסט שמור כאן, אפשר לנסות שוב.',
+    closeBtn: 'סגירה',
   },
 
   shop: {
@@ -428,6 +447,7 @@ export const HE = {
       questions: 'בנק שאלות',
       testing: 'כלי בדיקה',
       moderation: 'פיקוח חבורות',
+      feedback: 'פידבקים',
     },
     settingsTab: {
       basePearlsLabel: 'מרגליות בסיס לעלייה',
@@ -522,6 +542,126 @@ export const HE = {
       confirmDeleteNotePrompt: 'למחוק פתק זה לצמיתות?',
       noteDeletedToast: 'הפתק נמחק.',
       moderationErrorToast: 'הפעולה נכשלה.',
+    },
+    feedbackTab: {
+      views: { feedback: 'פידבקים', usage: 'שימוש', users: 'משתמשים' },
+      ranges: {
+        week: '7 ימים',
+        month: '30 יום',
+        all: 'הכול',
+        custom: 'תאריכים',
+      },
+      fromLabel: 'מתאריך',
+      toLabel: 'עד תאריך',
+      includeAdmins: 'כולל מנהלים',
+      frequencyFilterLabel: 'סינון לפי תדירות',
+      allFrequencies: 'כל המשתמשים',
+      refreshAria: 'רענון',
+      loading: 'טוען נתונים...',
+      loadError: 'טעינת הנתונים נכשלה. אפשר לנסות לרענן.',
+      emptyFeedback: 'אין פידבקים בתאריכים ובסינון שנבחרו',
+      emptyUsers: 'אין משתמשים שמתאימים לסינון',
+      screens: {
+        path: 'מסלול',
+        group: 'חבורה',
+        shop: 'חנות',
+        study: 'לימוד',
+      } as Record<FeedbackScreen, string>,
+      frequency: {
+        new: 'רק הצטרפו',
+        daily: 'כמעט כל יום',
+        weekly: 'כל שבוע',
+        monthly: 'מדי פעם',
+        dormant: 'לא פעילים חודש',
+      } as Record<UsageFrequency, string>,
+      userFrequency: {
+        new: 'משתמש חדש',
+        daily: 'כמעט כל יום',
+        weekly: 'כל שבוע',
+        monthly: 'מדי פעם',
+        dormant: 'לא פעיל חודש',
+      } as Record<UsageFrequency, string>,
+      sources: {
+        invite: 'הזמנה לחבורה',
+        link: 'קישור מאתר אחר',
+        direct: 'כניסה ישירה',
+        unknown: 'לא ידוע',
+      } as Record<UsageSource, string>,
+      devices: {
+        ios: 'אייפון',
+        android: 'אנדרואיד',
+        desktop: 'מחשב',
+      } as Record<UsageDevice, string>,
+      adminTag: 'ניהול',
+      snapshotNote: 'הנתונים מרגע הכתיבה',
+      moreDetails: 'כל הפרטים',
+      summary: (days: number, aliyot: number, streak: number) =>
+        [
+          days === 0
+            ? 'הצטרפות היום'
+            : days === 1
+            ? 'יום אחד באפליקציה'
+            : `${days} ימים באפליקציה`,
+          aliyot === 1 ? 'עלייה אחת' : `${aliyot} עליות`,
+          ...(streak > 1 ? [`רצף של ${streak} ימים`] : []),
+        ].join(' · '),
+      details: {
+        joined: 'הצטרפות',
+        lastActive: 'פעילות אחרונה',
+        activeDays: 'ימים פעילים',
+        visits: 'כניסות ב-30 יום',
+        aliyot: 'עליות שהושלמו',
+        parashot: 'פרשות שלמות',
+        studyDays: 'ימי לימוד',
+        streak: 'רצף נוכחי / שיא',
+        pearls: 'מרגליות',
+        chavura: 'חבורה',
+        notes: 'פתקי שבת',
+        feedback: 'פידבקים קודמים',
+        device: 'מכשיר',
+        source: 'דרך הגעה',
+      },
+      none: 'אין',
+      never: 'עוד לא',
+      notRecorded: 'עוד לא נאסף',
+      ofDays: (count: number, total: number) => `${count} מתוך ${total}`,
+      installedDevice: (device: string) => `${device}, מותקנת`,
+      sourceInvite: (name: string, inferred: boolean) =>
+        inferred ? `כנראה הזמנה של ${name}` : `הזמנה של ${name}`,
+      sourceLink: (site: string) => `קישור: ${site}`,
+      tiles: {
+        activeUsers: 'משתמשים פעילים',
+        newUsers: 'הצטרפו',
+        aliyot: 'עליות שהושלמו',
+        visits: 'כניסות',
+      },
+      ofUsers: (total: number) => `מתוך ${total}`,
+      change: (diff: number) =>
+        diff === 0
+          ? 'כמו בתקופה הקודמת'
+          : `${Math.abs(diff)} ${diff > 0 ? 'יותר' : 'פחות'} מהתקופה הקודמת`,
+      trackingNote: (date: string) =>
+        `כניסות נספרות מ-${date}. לפני כן, ״פעיל״ הוא מי שהשלים עלייה.`,
+      trackingNotStarted: 'ספירת הכניסות עוד לא התחילה.',
+      activeChart: {
+        day: 'משתמשים פעילים בכל יום',
+        week: 'משתמשים פעילים בכל שבוע',
+        month: 'משתמשים פעילים בכל חודש',
+      },
+      aliyotChart: {
+        day: 'עליות שהושלמו בכל יום',
+        week: 'עליות שהושלמו בכל שבוע',
+        month: 'עליות שהושלמו בכל חודש',
+      },
+      aliyahWord: 'עלייה',
+      byAliyahTitle: 'כמה פעמים הושלמה כל עלייה',
+      frequencyTitle: 'באיזו תדירות משתמשים (30 הימים האחרונים)',
+      sourceTitle: 'איך הגיעו',
+      featuresTitle: 'שימוש בחלקים אחרים',
+      inChavura: 'משתמשים בחבורה, כרגע',
+      quizAverage: 'ממוצע מרגליות בחידון (מתוך 3)',
+      notesCount: 'פתקי שבת שנכתבו',
+      encouragements: 'עידודים שנשלחו',
     },
   },
 } as const;
