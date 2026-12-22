@@ -45,6 +45,8 @@ export function AdminUserContext({
     [T.details.chavura, c.chavura ?? T.none],
     [T.details.notes, c.notes],
     [T.details.feedback, c.feedbackCount],
+    [T.details.invitesShared, c.invitesShared ?? T.notRecorded],
+    [T.details.friendsJoined, c.friendsJoined ?? T.notRecorded],
     [T.details.device, describeDevice(c)],
     [T.details.source, describeSource(c)],
   ];

@@ -49,6 +49,9 @@ interface TopStatsBarProps {
   onOpenAdmin?: () => void;
   onOpenFeedback?: () => void;
   onOpenAbout?: () => void;
+  onOpenInvite?: () => void;
+  /** Pearls for each friend who joins */
+  invitePearls?: number;
   onUploadAvatar?: (file: File) => Promise<boolean>;
   onRemoveAvatar?: () => Promise<boolean>;
   onSignOut?: () => void;
@@ -134,6 +137,8 @@ export function TopStatsBar({
   onOpenAdmin,
   onOpenFeedback,
   onOpenAbout,
+  onOpenInvite,
+  invitePearls = 0,
   onUploadAvatar,
   onRemoveAvatar,
   onSignOut,
@@ -515,6 +520,19 @@ export function TopStatsBar({
                   <p className="text-xs font-normal leading-relaxed text-kviyus-muted">
                     {HE.stats.pearlsPopoverDesc}
                   </p>
+                  {onOpenInvite && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playClick();
+                        setOpenPopover(null);
+                        onOpenInvite();
+                      }}
+                      className="glow-button mt-1 w-full !h-[46px] !px-3 !text-sm !rounded-2xl"
+                    >
+                      {HE.invite.openBtn(invitePearls)}
+                    </button>
+                  )}
                 </div>
               )}
 

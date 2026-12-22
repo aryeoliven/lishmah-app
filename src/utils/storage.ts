@@ -23,6 +23,7 @@ export const DEFAULT_APP_SETTINGS: AppSettingsConfig = {
   shabbatSafeStreak: true,
   shabbatNotePearls: 3,
   groupChestPearls: 10,
+  invitePearls: 3,
 };
 
 export const ALIYAH_BASE_PEARLS = DEFAULT_APP_SETTINGS.baseAliyahPearls;
@@ -139,6 +140,10 @@ export function loadCachedAppSettings(): AppSettingsConfig {
         typeof parsed.groupChestPearls === 'number'
           ? parsed.groupChestPearls
           : DEFAULT_APP_SETTINGS.groupChestPearls,
+      invitePearls:
+        typeof parsed.invitePearls === 'number'
+          ? parsed.invitePearls
+          : DEFAULT_APP_SETTINGS.invitePearls,
     };
   } catch {
     return { ...DEFAULT_APP_SETTINGS };

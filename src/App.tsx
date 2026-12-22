@@ -10,6 +10,8 @@ import {
 } from './components/CloudTransition';
 import { AboutModal } from './components/AboutModal';
 import { FeedbackModal } from './components/FeedbackModal';
+import { InviteModal } from './components/InviteModal';
+import { InviteRewardNotice } from './components/InviteRewardNotice';
 import { FlyingPearls, type ViewportPoint } from './components/FlyingPearls';
 import { ParashaArchiveModal } from './components/ParashaArchiveModal';
 import { ParashaBanner } from './components/ParashaBanner';
@@ -141,6 +143,12 @@ export function App() {
   const handleCloseFeedback = useCallback(() => setFeedbackScreen(null), []);
   const [aboutOpen, setAboutOpen] = useState(false);
   const handleCloseAbout = useCallback(() => setAboutOpen(false), []);
+
+  // The invite screen opens from the pearls popover, and by itself once,
+  // after the first study ever
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const inviteAfterFirstStudyRef = useRef(false);
+  const handleCloseInvite = useCallback(() => setInviteOpen(false), []);
 
   // Silent auto-update must never reload in the middle of learning, a quiz
   // writing feedback or reading the About screen
@@ -313,6 +321,8 @@ export function App() {
           setAdminBypassDayLock(false);
           setFeedbackScreen(null);
           setAboutOpen(false);
+          setInviteOpen(false);
+          inviteAfterFirstStudyRef.current = false;
           setActiveChavuraId(null);
           setStudyingUserIds(new Set());
         }
@@ -364,8 +374,14 @@ export function App() {
       localSnapshot: progressRef.current,
     }).then(({ progress: reconciled, settings }) => {
       if (cancelled) return;
-      progressRef.current = reconciled;
-      setProgress(reconciled);
+      // Pearls that arrived while this was loading (an invite reward) stay
+      const merged: UserProgress = {
+        ...reconciled,
+        pearls: Math.max(reconciled.pearls, progressRef.current.pearls),
+      };
+      progressRef.current = merged;
+      setProgress(merged);
+      saveUserProgress(merged, userId);
       appSettingsRef.current = settings;
       setAppSettings(settings);
     });
@@ -385,6 +401,22 @@ export function App() {
     document.addEventListener('visibilitychange', log);
     return () => document.removeEventListener('visibilitychange', log);
   }, [activeUserId, isPasswordRecovery]);
+
+  // Pearls for friends who joined through this user's invite
+  const handleInviteRewards = useCallback(
+    (balance: number) => {
+      const updated: UserProgress = {
+        ...progressRef.current,
+        pearls: Math.max(progressRef.current.pearls, balance),
+      };
+      progressRef.current = updated;
+      setProgress(updated);
+      saveUserProgress(updated, activeUserId);
+      setHomePearlImpactNonce((n) => n + 1);
+    },
+    [activeUserId]
+  );
+  const getKnownPearls = useCallback(() => progressRef.current.pearls, []);
 
   // Discover user's Chavura membership on login so Realtime Presence works from any screen
   useEffect(() => {
@@ -784,6 +816,7 @@ export function App() {
       );
       const xpReward = stepDef?.xpReward ?? (selectedStep >= 6 ? 75 : 50);
 
+      const isFirstStudy = progressRef.current.lastStudyDate === null;
       const { nextProgress, evaluation } =
         recordAliyahCompletionWithEvaluation(
           progressRef.current,
@@ -797,6 +830,7 @@ export function App() {
 
       progressRef.current = nextProgress;
       setProgress(nextProgress);
+      if (isFirstStudy && activeUserId) inviteAfterFirstStudyRef.current = true;
 
       if (activeUserId) {
         void syncAliyahCompletionToCloud({
@@ -834,6 +868,13 @@ export function App() {
         }
         recentBounceTimerRef.current = window.setTimeout(() => {
           setRecentlyCompletedStep(null);
+          if (
+            inviteAfterFirstStudyRef.current &&
+            !isActivelyStudyingRef.current
+          ) {
+            inviteAfterFirstStudyRef.current = false;
+            setInviteOpen(true);
+          }
         }, 1800);
       });
     },
@@ -1087,6 +1128,22 @@ export function App() {
         />
       )}
 
+      {inviteOpen && activeUserId && !showAuthGate && (
+        <InviteModal
+          userId={activeUserId}
+          pearls={appSettings.invitePearls}
+          onClose={handleCloseInvite}
+        />
+      )}
+
+      {activeUserId && !showAuthGate && mode === 'home' && (
+        <InviteRewardNotice
+          key={activeUserId}
+          getKnownPearls={getKnownPearls}
+          onRewards={handleInviteRewards}
+        />
+      )}
+
       {isAuthenticatedAdmin && adminOpen && !showAuthGate && (
         <AdminPanel
           open={adminOpen}
@@ -1151,6 +1208,10 @@ export function App() {
                   onOpenAbout={
                     activeUserId ? () => setAboutOpen(true) : undefined
                   }
+                  onOpenInvite={
+                    activeUserId ? () => setInviteOpen(true) : undefined
+                  }
+                  invitePearls={appSettings.invitePearls}
                   onUploadAvatar={handleUploadAvatar}
                   onRemoveAvatar={handleRemoveAvatar}
                   onSignOut={handleSignOut}
