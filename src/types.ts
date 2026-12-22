@@ -3,7 +3,7 @@ export type TranslationMode = 'onkelos' | 'rashi' | 'en';
 export type NavTab = 'path' | 'group' | 'shop';
 
 /** Where feedback was sent from. Keep in sync with the check on `feedback.screen`. */
-export type FeedbackScreen = NavTab | 'study';
+export type FeedbackScreen = NavTab | 'study' | 'about';
 
 export type StepNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
@@ -273,6 +273,8 @@ export interface AdminUsage {
   inChavura: number;
   notes: number;
   encouragements: number;
+  /** From `get_admin_about_usage`; null when it could not be loaded */
+  about: { people: number; opens: number } | null;
   users: AdminUsageUser[];
   feedback: AdminFeedbackItem[];
 }

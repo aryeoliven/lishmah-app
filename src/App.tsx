@@ -8,6 +8,7 @@ import {
   CloudTransition,
   type CloudTransitionPhase,
 } from './components/CloudTransition';
+import { AboutModal } from './components/AboutModal';
 import { FeedbackModal } from './components/FeedbackModal';
 import { FlyingPearls, type ViewportPoint } from './components/FlyingPearls';
 import { ParashaArchiveModal } from './components/ParashaArchiveModal';
@@ -138,11 +139,14 @@ export function App() {
     null
   );
   const handleCloseFeedback = useCallback(() => setFeedbackScreen(null), []);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const handleCloseAbout = useCallback(() => setAboutOpen(false), []);
 
   // Silent auto-update must never reload in the middle of learning, a quiz
-  // or writing feedback
+  // writing feedback or reading the About screen
   const appBusyRef = useRef(false);
-  appBusyRef.current = mode !== 'home' || feedbackScreen !== null;
+  appBusyRef.current =
+    mode !== 'home' || feedbackScreen !== null || aboutOpen;
   useEffect(() => {
     setAppBusyCheck(() => appBusyRef.current);
   }, []);
@@ -308,6 +312,7 @@ export function App() {
           setAdminOpen(false);
           setAdminBypassDayLock(false);
           setFeedbackScreen(null);
+          setAboutOpen(false);
           setActiveChavuraId(null);
           setStudyingUserIds(new Set());
         }
@@ -1071,6 +1076,17 @@ export function App() {
         />
       )}
 
+      {aboutOpen && activeUserId && !showAuthGate && (
+        <AboutModal
+          userId={activeUserId}
+          onOpenFeedback={() => {
+            setAboutOpen(false);
+            setFeedbackScreen('about');
+          }}
+          onClose={handleCloseAbout}
+        />
+      )}
+
       {isAuthenticatedAdmin && adminOpen && !showAuthGate && (
         <AdminPanel
           open={adminOpen}
@@ -1131,6 +1147,9 @@ export function App() {
                   onOpenAdmin={() => setAdminOpen(true)}
                   onOpenFeedback={
                     activeUserId ? () => setFeedbackScreen(activeTab) : undefined
+                  }
+                  onOpenAbout={
+                    activeUserId ? () => setAboutOpen(true) : undefined
                   }
                   onUploadAvatar={handleUploadAvatar}
                   onRemoveAvatar={handleRemoveAvatar}

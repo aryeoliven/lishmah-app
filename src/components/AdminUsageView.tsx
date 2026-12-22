@@ -135,6 +135,14 @@ export function AdminUsageView({ usage }: { usage: AdminUsage }) {
     [T.notesCount, usage.notes],
     [T.encouragements, usage.encouragements],
   ];
+  const about: [string, string | number][] = [
+    [T.aboutPeople, usage.about?.people ?? T.notRecorded],
+    [T.aboutOpens, usage.about?.opens ?? T.notRecorded],
+    [
+      T.aboutFeedback,
+      usage.feedback.filter((item) => item.screen === 'about').length,
+    ],
+  ];
 
   return (
     <div className="flex flex-col gap-3">
@@ -206,6 +214,16 @@ export function AdminUsageView({ usage }: { usage: AdminUsage }) {
             value: countUsers((u) => u.context.source === key),
           }))}
         />
+      </Card>
+      <Card title={T.aboutTitle}>
+        <dl className="flex flex-col gap-2 text-xs">
+          {about.map(([label, value]) => (
+            <div key={label} className="flex justify-between gap-3">
+              <dt className="text-ink">{label}</dt>
+              <dd className="font-bold text-ink tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
       </Card>
       <Card title={T.featuresTitle}>
         <dl className="flex flex-col gap-2 text-xs">

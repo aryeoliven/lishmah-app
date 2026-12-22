@@ -3,6 +3,7 @@ import type { ReactNode, RefObject } from 'react';
 import {
   Camera,
   Download,
+  Info,
   LogOut,
   MessageCircle,
   Music,
@@ -47,6 +48,7 @@ interface TopStatsBarProps {
   surfaceMode?: 'study' | 'group';
   onOpenAdmin?: () => void;
   onOpenFeedback?: () => void;
+  onOpenAbout?: () => void;
   onUploadAvatar?: (file: File) => Promise<boolean>;
   onRemoveAvatar?: () => Promise<boolean>;
   onSignOut?: () => void;
@@ -131,6 +133,7 @@ export function TopStatsBar({
   surfaceMode = 'study',
   onOpenAdmin,
   onOpenFeedback,
+  onOpenAbout,
   onUploadAvatar,
   onRemoveAvatar,
   onSignOut,
@@ -714,6 +717,25 @@ export function TopStatsBar({
                         strokeWidth={1.75}
                       />
                       <span>{HE.feedback.openBtn}</span>
+                    </button>
+                  )}
+
+                  {onOpenAbout && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playClick();
+                        setOpenPopover(null);
+                        onOpenAbout();
+                      }}
+                      className="w-full py-2.5 px-3 rounded-2xl bg-kviyus-sky/45 hover:bg-kviyus-sky/75 text-xs font-medium text-kviyus-fg flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <Info
+                        aria-hidden="true"
+                        className="w-3.5 h-3.5"
+                        strokeWidth={1.75}
+                      />
+                      <span>{HE.about.openBtn}</span>
                     </button>
                   )}
 
