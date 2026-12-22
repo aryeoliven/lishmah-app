@@ -8,7 +8,7 @@ import { toHebrewNumeral } from '../utils/hebrewNum';
 export { toHebrewNumeral };
 
 export const HE = {
-  brand: 'קביעו׳ס',
+  brand: 'לשמה',
   brandHomeAria: 'לדף הבית',
   tagline: 'שניים מקרא ואחד תרגום · מסע יומי',
 
@@ -228,7 +228,7 @@ export const HE = {
     copiedCodeBtn: 'הקוד הועתק',
     whatsappInviteBtn: 'שלח הזמנה בוואטסאפ',
     whatsappInviteText: (groupName: string, code: string, joinUrl: string) =>
-      `מוזמן להצטרף לחבורת "${groupName}" בקביעו׳ס — לומדים יחד שניים מקרא ואחד תרגום במהלך השבוע.\nקוד חבורה: ${code}\nהצטרפות מהירה: ${joinUrl}`,
+      `מוזמן להצטרף לחבורת "${groupName}" בלשמה — לומדים יחד שניים מקרא ואחד תרגום במהלך השבוע.\nקוד חבורה: ${code}\nהצטרפות מהירה: ${joinUrl}`,
 
     editGroupAria: 'עריכת פרטי החבורה',
     editGroupTitle: 'עריכת פרטי החבורה',
@@ -266,7 +266,7 @@ export const HE = {
     waveInviteAria: (memberName: string) =>
       `שלח הזמנה ללימוד משותף ל${memberName} בוואטסאפ`,
     whatsappWaveText: (memberName: string, appOrigin: string) =>
-      `היי ${memberName}! אני עכשיו בקביעו׳ס בלימוד הפרשה, איזה כיף אם נלמד יחד — הנה הקישור: ${appOrigin}`,
+      `היי ${memberName}! אני עכשיו בלשמה בלימוד הפרשה, איזה כיף אם נלמד יחד — הנה הקישור: ${appOrigin}`,
     encourageBtn: 'שכוייח',
     sentBtn: 'נשלח',
     sentActionToast: (friendName: string) => `שכוייח נשלח ל${friendName}`,
@@ -276,7 +276,7 @@ export const HE = {
       parashaName: string,
       appUrl: string
     ) =>
-      `שכוייח ${friendName} על הלימוד היום בפרשת ${parashaName} בקביעו׳ס! ממשיכים לטפס יחד בחבורה: ${appUrl}`,
+      `שכוייח ${friendName} על הלימוד היום בפרשת ${parashaName} בלשמה! ממשיכים לטפס יחד בחבורה: ${appUrl}`,
 
     parashaIdeaHeading: 'רעיון על הפרשה',
     parashaIdeaSubtitle: 'מתאפס בכל שבוע לפרשה חדשה',

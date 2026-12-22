@@ -1,9 +1,9 @@
-const CACHE_NAME = 'kevius-shell-v1';
+const CACHE_NAME = 'lishmah-shell-v2';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/favicon.svg',
+  '/icons/favicon-32.png',
 ];
 
 self.addEventListener('install', (event) => {
