@@ -13,6 +13,7 @@ import {
 import { HE, mapAuthErrorToHebrew } from '../i18n/he';
 import { supabase } from '../lib/supabase';
 import { getAppOrigin } from '../utils/appUrl';
+import { getVisitOrigin } from '../utils/visitOrigin';
 import { playClick, playLocked, playStamp } from '../utils/sound';
 import { BrandLogo } from './BrandLogo';
 
@@ -117,6 +118,8 @@ export function AuthScreen({
           options: {
             data: {
               display_name: trimmedName,
+              // The confirmation email may open in another browser
+              origin: getVisitOrigin(),
             },
           },
         });

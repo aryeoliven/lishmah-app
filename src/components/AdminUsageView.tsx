@@ -97,12 +97,16 @@ function ColumnChart({
   );
 }
 
-function BarList({ rows }: { rows: { label: string; value: number }[] }) {
+function BarList({
+  rows,
+}: {
+  rows: { id?: string; label: string; value: number }[];
+}) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
     <ul className="flex flex-col gap-2">
       {rows.map((row) => (
-        <li key={row.label} className="flex items-center gap-2 text-xs">
+        <li key={row.id ?? row.label} className="flex items-center gap-2 text-xs">
           <span className="w-[104px] shrink-0 text-ink">{row.label}</span>
           <span className="flex-1 h-2.5" aria-hidden="true">
             <span
@@ -116,6 +120,19 @@ function BarList({ rows }: { rows: { label: string; value: number }[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+function NumberList({ rows }: { rows: [string, string | number][] }) {
+  return (
+    <dl className="flex flex-col gap-2 text-xs">
+      {rows.map(([label, value]) => (
+        <div key={label} className="flex justify-between gap-3">
+          <dt className="text-ink">{label}</dt>
+          <dd className="font-bold text-ink tabular-nums">{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -135,6 +152,20 @@ export function AdminUsageView({ usage }: { usage: AdminUsage }) {
     [T.notesCount, usage.notes],
     [T.encouragements, usage.encouragements],
   ];
+  const invites: [string, number][] = [
+    [T.invitesShared, usage.invites.shared],
+    [T.inviteSharers, usage.invites.sharers],
+    [T.friendsJoined, usage.invites.joined],
+    [T.invitePearls, usage.invites.pearls],
+  ];
+  const inviters = users
+    .map((u) => ({
+      id: u.id,
+      label: u.name,
+      value: u.context.invitesShared ?? 0,
+    }))
+    .filter((row) => row.value > 0)
+    .sort((a, b) => b.value - a.value);
 
   return (
     <div className="flex flex-col gap-3">
@@ -207,15 +238,22 @@ export function AdminUsageView({ usage }: { usage: AdminUsage }) {
           }))}
         />
       </Card>
+      <Card title={T.invitesTitle}>
+        <NumberList rows={invites} />
+        <p className="text-[11px] leading-relaxed text-ink-secondary">
+          {T.invitesNote}
+        </p>
+        {inviters.length > 0 && (
+          <>
+            <h4 className="text-xs font-bold text-ink-secondary">
+              {T.invitesByUserTitle}
+            </h4>
+            <BarList rows={inviters} />
+          </>
+        )}
+      </Card>
       <Card title={T.featuresTitle}>
-        <dl className="flex flex-col gap-2 text-xs">
-          {features.map(([label, value]) => (
-            <div key={label} className="flex justify-between gap-3">
-              <dt className="text-ink">{label}</dt>
-              <dd className="font-bold text-ink tabular-nums">{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <NumberList rows={features} />
       </Card>
     </div>
   );

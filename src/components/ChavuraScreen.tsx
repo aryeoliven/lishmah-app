@@ -23,13 +23,12 @@ import {
 import { normalizeParashaKey } from '../services/sefaria';
 import type {
   AppSettingsConfig,
-  ChavuraInfo,
   ChavuraMemberStanding,
   ChavuraWeeklyDashboard,
   ParashaCalendarData,
   ShabbatNoteItem,
 } from '../types';
-import { buildChavuraJoinUrl } from '../utils/appUrl';
+import { buildGroupInviteHref, logInviteShare } from '../services/inviteService';
 import {
   playChestPeek,
   playChestRattle,
@@ -244,20 +243,11 @@ export function ChavuraScreen({
     try {
       await navigator.clipboard.writeText(code);
       setCopiedCode(true);
+      if (userId) void logInviteShare(userId, 'group');
       window.setTimeout(() => setCopiedCode(false), 2000);
     } catch {
       // Fallback ignored if clipboard blocked
     }
-  };
-
-  const buildWhatsappInviteHref = (chavura: ChavuraInfo): string => {
-    const joinUrl = buildChavuraJoinUrl(chavura.inviteCode, userId);
-    const msg = HE.chavura.whatsappInviteText(
-      chavura.name,
-      chavura.inviteCode,
-      joinUrl
-    );
-    return `https://wa.me/?text=${encodeURIComponent(msg)}`;
   };
 
   const handleOpenEditGroup = () => {
@@ -706,10 +696,13 @@ export function ChavuraScreen({
             </div>
 
             <a
-              href={buildWhatsappInviteHref(chavura)}
+              href={buildGroupInviteHref(chavura, userId)}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => playClick()}
+              onClick={() => {
+                playClick();
+                if (userId) void logInviteShare(userId, 'group');
+              }}
               className="glow-button w-full !h-[46px] !text-sm !rounded-2xl"
             >
               <MessageCircle className="w-4 h-4" strokeWidth={1.75} />
