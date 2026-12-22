@@ -374,45 +374,6 @@ export function playNavigate(): void {
 }
 
 /**
- * Cheerful, playful waving-hand chime (3-note bouncy water-drop marimba motif)
- * for inviting a Chavura friend on WhatsApp.
- */
-export function playWave(): void {
-  const graph = getAudioGraph();
-  if (!graph) return;
-  const now = graph.ctx.currentTime;
-
-  const notes = [
-    { start: 523.25, end: 554.37, offset: 0.0, dur: 0.12, gain: 0.064 }, // C5 warm lift
-    { start: 659.25, end: 698.46, offset: 0.068, dur: 0.135, gain: 0.072 }, // E5 buoyant bounce
-    { start: 783.99, end: 880.0, offset: 0.138, dur: 0.24, gain: 0.076 }, // G5 -> A5 smiling tail
-  ];
-
-  for (const n of notes) {
-    const t = now + n.offset;
-    playPartial(graph, {
-      freqStart: n.start,
-      freqEnd: n.end,
-      startTime: t,
-      attack: 0.01,
-      duration: n.dur,
-      gainPeak: n.gain,
-      type: 'sine',
-      lowpassHz: 2200,
-    });
-    playPartial(graph, {
-      freqStart: n.start * 2,
-      startTime: t + 0.006,
-      attack: 0.01,
-      duration: n.dur * 0.55,
-      gainPeak: n.gain * 0.22,
-      type: 'sine',
-      lowpassHz: 2800,
-    });
-  }
-}
-
-/**
  * Ultra-soft, brief filtered paper-turn rustle (~60ms) when swiping verse cards.
  */
 export function playPageTurn(): void {

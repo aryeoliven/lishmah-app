@@ -18,6 +18,11 @@ interface ShkoyachPopupProps {
   enabled: boolean;
 }
 
+/** Everything one friend sent since the last visit, shown as one popup */
+interface ShkoyachGroup extends IncomingChavuraInteraction {
+  ids: string[];
+}
+
 interface SparkleSpec {
   id: number;
   startX: string;
@@ -60,8 +65,7 @@ export function ShkoyachPopup({
   enabled,
 }: ShkoyachPopupProps) {
   const [queue, setQueue] = useState<IncomingChavuraInteraction[]>([]);
-  const [activeItem, setActiveItem] =
-    useState<IncomingChavuraInteraction | null>(null);
+  const [activeItem, setActiveItem] = useState<ShkoyachGroup | null>(null);
   const [closing, setClosing] = useState(false);
 
   const seenIdsRef = useRef<Set<string>>(new Set());
@@ -174,8 +178,7 @@ export function ShkoyachPopup({
       autoTimerRef.current = null;
     }
 
-    const idToMark = activeItem.id;
-    void dismissIncomingInteractionsInCloud([idToMark]);
+    void dismissIncomingInteractionsInCloud(activeItem.ids);
 
     if (exitTimerRef.current !== null) {
       window.clearTimeout(exitTimerRef.current);
@@ -190,13 +193,15 @@ export function ShkoyachPopup({
   useEffect(() => {
     if (activeItem || queue.length === 0) return;
 
-    const [next, ...rest] = queue;
-    setQueue(rest);
-    setActiveItem(next);
+    const next = queue[0];
+    const fromSameFriend = queue.filter((q) => q.fromUserId === next.fromUserId);
+    const ids = fromSameFriend.map((q) => q.id);
+    setQueue(queue.filter((q) => q.fromUserId !== next.fromUserId));
+    setActiveItem({ ...next, ids });
     setClosing(false);
 
     // Mark seen right away so quick tab switches never re-fetch the same row
-    void dismissIncomingInteractionsInCloud([next.id]);
+    void dismissIncomingInteractionsInCloud(ids);
     playShkoyachPopupChime();
   }, [activeItem, queue]);
 
@@ -305,6 +310,11 @@ export function ShkoyachPopup({
           <div className="flex flex-col min-w-0">
             <span className="font-ui font-medium text-[1rem] leading-snug text-kviyus-fg">
               {HE.chavura.incomingShkoyachPopup(activeItem.senderName)}
+              {activeItem.ids.length > 1 && (
+                <span className="ms-1.5 inline-block rounded-full bg-kviyus-today px-2 text-sm tabular-nums">
+                  {HE.chavura.shkoyachCount(activeItem.ids.length)}
+                </span>
+              )}
             </span>
           </div>
 
