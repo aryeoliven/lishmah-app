@@ -1,3 +1,4 @@
+import type { ShopCategory, ShopPrizeId } from '../data/shopPrizes';
 import type {
   CuratedQuestionType,
   FeedbackScreen,
@@ -196,9 +197,85 @@ export const HE = {
   },
 
   shop: {
-    title: 'החנות נפתחת בקרוב',
-    subtitle: 'אספו מרגליות לאורך הדרך — בקרוב יחכו לכם כאן הפתעות חדשות.',
-    backToPathBtn: 'חזרה למסלול',
+    updatePill: 'נעדכן אותך כשהחנות תיפתח',
+    title: 'מתוך שלא לשמה, בא לשמה',
+    subtitle:
+      'אז למה לא להרוויח בדרך? לומדים, אוספים מרגליות וקונים בהן פרסים.',
+    filterAria: 'סוגי פרסים',
+    categories: {
+      all: 'הכול',
+      workshops: 'סדנאות',
+      deals: 'הנחות',
+      shabbat: 'לשולחן שבת',
+      learning: 'ללימוד',
+      home: 'לבית',
+      treats: 'פינוקים',
+    } as Record<ShopCategory | 'all', string>,
+    emptyTitle: 'על ההנחות אנחנו עוד עובדים',
+    emptyBody: 'חנויות ומקומות שאוהבים, במחיר טוב יותר למי שלומד.',
+    soonTitle: 'זו רק ההתחלה',
+    soonBody:
+      'החנות עוד לא פתוחה, ויש עוד הרבה פרסים בדרך. נעדכן אותך ברגע שהיא נפתחת.',
+    notOpenNote: 'החנות עוד לא פתוחה. נעדכן אותך כשאפשר לקנות.',
+    collectBtn: 'לאסוף מרגליות',
+    backAria: 'חזרה לחנות',
+    priceAria: (pearls: number) => `${pearls} מרגליות`,
+    balanceAria: (pearls: number) => `המרגליות שלי: ${pearls}`,
+    prizes: {
+      cards: {
+        name: 'שאלה של שבת',
+        brand: 'Yitale Deitel',
+        text: '24 קלפים שפותחים שיחה סביב השולחן, לילדים ולמבוגרים. על מה היית רוצה להגיד תודה השבוע?',
+        details: [
+          ['בפנים', '24 קלפי שאלות, ו-3 ריקים לשאלות שלכם'],
+          ['איך', 'קובץ להורדה ולהדפסה בבית'],
+        ],
+      },
+      chocolate: {
+        name: 'שוקולד הולי קקאו',
+        brand: 'Holy Cacao',
+        text: 'טבלה שלמה של שוקולד חלב, רק שלך. או לשולחן שבת, אם בא לך לחלוק.',
+        details: [
+          ['גודל', '100 גרם, חלבי'],
+          ['כשרות', 'בד״ץ העדה החרדית, לא לפסח'],
+        ],
+      },
+      workshop: {
+        name: 'כתיבה על קלף עם סופר סת״ם',
+        brand: 'אוצר הסת״ם, צפת',
+        text: 'פוגשים סופר סת״ם, מחזיקים נוצה וכותבים על קלף אמיתי.',
+        details: [
+          ['כולל', 'כניסה לשניים, 75 דקות'],
+          ['איפה', 'צפת, בתיאום מראש'],
+        ],
+      },
+      chumash: {
+        name: 'חומשי קורן לכיס',
+        brand: 'הוצאת קורן',
+        text: 'חמישה כרכים קלים, עם רש״י ואונקלוס. ככה אפשר ללמוד גם בלי טלפון.',
+        details: [
+          ['בפנים', 'חמישה כרכים'],
+          ['פירושים', 'רש״י ואונקלוס'],
+        ],
+      },
+      lamp: {
+        name: 'מנורת לילה ענן',
+        brand: 'Rex',
+        text: 'ענן קטן ומחייך, עם אור רך לחדר. מזכיר לך מישהו?',
+        details: [
+          ['גודל', '16 על 9.5 ס״מ'],
+          ['סוללות', 'כלולות'],
+        ],
+      },
+    } as Record<
+      ShopPrizeId,
+      {
+        name: string;
+        brand: string;
+        text: string;
+        details: [label: string, value: string][];
+      }
+    >,
   },
 
   group: {
@@ -661,6 +738,16 @@ export const HE = {
       quizAverage: 'ממוצע מרגליות בחידון (מתוך 3)',
       notesCount: 'פתקי שבת שנכתבו',
       encouragements: 'עידודים שנשלחו',
+      shop: {
+        title: 'החנות',
+        visitors: 'כמה אנשים נכנסו לחנות',
+        visits: 'כמה פעמים נכנסו בסך הכול',
+        prizesTitle: 'כמה אנשים פתחו כל פרס',
+        filtersTitle: 'כמה אנשים סיננו לפי כל סוג',
+        loadError: 'נתוני החנות לא נטענו.',
+        trackingNote: (date: string) => `החנות נספרת מ-${date}.`,
+        trackingNotStarted: 'עוד לא נכנסו לחנות מאז שהתחילה הספירה.',
+      },
     },
   },
 } as const;

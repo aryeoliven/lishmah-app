@@ -15,7 +15,7 @@ import { ParashaBanner } from './components/ParashaBanner';
 import { QuizScreen } from './components/QuizScreen';
 import { ShabbatChestModal } from './components/ShabbatChestModal';
 import { ShkoyachPopup } from './components/ShkoyachPopup';
-import { ShopComingSoonScreen } from './components/ShopComingSoonScreen';
+import { ShopScreen } from './components/ShopScreen';
 import { SteppingPath } from './components/SteppingPath';
 import { StudyScreen } from './components/StudyScreen';
 import { TopStatsBar } from './components/TopStatsBar';
@@ -980,6 +980,8 @@ export function App() {
 
   const isGroupSurface =
     !showAuthGate && mode === 'home' && activeTab === 'group';
+  // Content scrolls under the top bar and the nav, so both are less transparent
+  const isScrollingSurface = isGroupSurface || activeTab === 'shop';
 
   return (
     <div className="min-h-[100dvh] w-full max-w-full overflow-x-hidden bg-outer-bg flex justify-center">
@@ -1127,7 +1129,7 @@ export function App() {
                   userId={activeUserId}
                   isLocalMode={!isSupabaseConfigured}
                   isAdmin={isAuthenticatedAdmin}
-                  surfaceMode={isGroupSurface ? 'group' : 'study'}
+                  surfaceMode={isScrollingSurface ? 'group' : 'study'}
                   onOpenAdmin={() => setAdminOpen(true)}
                   onOpenFeedback={
                     activeUserId ? () => setFeedbackScreen(activeTab) : undefined
@@ -1168,7 +1170,8 @@ export function App() {
                     />
                   </main>
                 ) : activeTab === 'shop' ? (
-                  <ShopComingSoonScreen
+                  <ShopScreen
+                    pearls={progress.pearls}
                     onReturnToPath={() => handleChangeNavTab('path')}
                   />
                 ) : (
@@ -1193,7 +1196,7 @@ export function App() {
 
                 <BottomNavPill
                   activeTab={activeTab}
-                  surfaceMode={isGroupSurface ? 'group' : 'light'}
+                  surfaceMode={isScrollingSurface ? 'group' : 'light'}
                   onChangeTab={handleChangeNavTab}
                 />
               </>

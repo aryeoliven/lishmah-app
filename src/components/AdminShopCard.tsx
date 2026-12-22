@@ -1,0 +1,85 @@
+import { useEffect, useState } from 'react';
+import { SHOP_CATEGORIES, SHOP_PRIZES } from '../data/shopPrizes';
+import { HE } from '../i18n/he';
+import {
+  fetchAdminShopStats,
+  type ShopViewTarget,
+} from '../services/shopService';
+import type { AdminShopStats, AdminUsage } from '../types';
+import { formatDateKey } from '../utils/dateKey';
+import { BarList, Card } from './AdminUsageView';
+
+const T = HE.admin.feedbackTab.shop;
+
+/** Which prizes draw interest, for the dates of the usage view above it. */
+export function AdminShopCard({
+  usage,
+  includeAdmins,
+}: {
+  usage: AdminUsage;
+  includeAdmins: boolean;
+}) {
+  // undefined while loading, null when it failed
+  const [stats, setStats] = useState<AdminShopStats | null | undefined>();
+
+  useEffect(() => {
+    let outdated = false;
+    void fetchAdminShopStats({
+      from: usage.from,
+      to: usage.to,
+      includeAdmins,
+    }).then((data) => {
+      if (!outdated) setStats(data);
+    });
+    return () => {
+      outdated = true;
+    };
+  }, [usage, includeAdmins]);
+
+  if (!stats) {
+    return (
+      <Card title={T.title}>
+        <p role="status" className="text-xs text-ink-secondary">
+          {stats === null ? T.loadError : HE.admin.feedbackTab.loading}
+        </p>
+      </Card>
+    );
+  }
+
+  const people = (target: ShopViewTarget) => stats.targets[target]?.users ?? 0;
+
+  return (
+    <Card title={T.title}>
+      <dl className="flex flex-col gap-2 text-xs">
+        {[
+          [T.visitors, people('shop')] as const,
+          [T.visits, stats.targets.shop?.views ?? 0] as const,
+        ].map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-3">
+            <dt className="text-ink">{label}</dt>
+            <dd className="font-bold text-ink tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <h4 className="text-xs font-bold text-ink-secondary">{T.prizesTitle}</h4>
+      <BarList
+        rows={SHOP_PRIZES.map((prize) => ({
+          label: HE.shop.prizes[prize.id].name,
+          value: people(`prize:${prize.id}`),
+        }))}
+      />
+      <h4 className="text-xs font-bold text-ink-secondary">{T.filtersTitle}</h4>
+      <BarList
+        rows={SHOP_CATEGORIES.map((id) => ({
+          label: HE.shop.categories[id],
+          value: people(`filter:${id}`),
+        }))}
+      />
+      <p className="text-[11px] leading-relaxed text-ink-secondary">
+        {stats.trackingSince
+          ? T.trackingNote(formatDateKey(stats.trackingSince))
+          : T.trackingNotStarted}
+      </p>
+    </Card>
+  );
+}
