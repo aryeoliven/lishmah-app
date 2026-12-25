@@ -1,4 +1,5 @@
 import { useEffect, useRef, type CSSProperties } from "react";
+import { HE } from "../i18n/he";
 
 /**
  * מד התקדמות עם להבה חיה. שני סבבים, ומרגלית ביניהם.
@@ -239,11 +240,11 @@ export function FlameProgress({ round, value, total, gemSrc, className }: Props)
       ref={wrap}
       dir="rtl"
       role="progressbar"
-      aria-label="התקדמות בלימוד"
+      aria-label={HE.study.progressAria}
       aria-valuemin={0}
       aria-valuemax={200}
       aria-valuenow={Math.round(pct)}
-      aria-valuetext={`סבב ${round}, פסוק ${value} מתוך ${total}`}
+      aria-valuetext={HE.study.progressValue(round, value, total)}
       className={`flame-progress ${className ?? ""}`}
       style={{ position: "relative", display: "flex", alignItems: "center", height: 24 }}
     >
@@ -387,7 +388,7 @@ function singleHeadAt(value: number, total: number, width: number): number {
 export function SingleFlameProgress({
   value,
   total,
-  ariaLabel = "התקדמות",
+  ariaLabel = HE.study.progressAria,
   ariaValueText,
   className,
 }: SingleFlameProps) {
@@ -586,7 +587,7 @@ export function SingleFlameProgress({
       aria-valuemin={0}
       aria-valuemax={safeTotal}
       aria-valuenow={Math.min(value, safeTotal)}
-      aria-valuetext={ariaValueText ?? `${value} מתוך ${safeTotal}`}
+      aria-valuetext={ariaValueText}
       className={`flame-progress ${className ?? ""}`}
       style={{
         position: "relative",

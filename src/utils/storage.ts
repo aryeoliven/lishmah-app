@@ -173,7 +173,10 @@ export function loadUserProgress(userId?: string | null): UserProgress {
 
     return {
       displayName:
-        typeof parsed.displayName === 'string' && parsed.displayName.trim()
+        typeof parsed.displayName === 'string' &&
+        parsed.displayName.trim() &&
+        // The default name before fix 14, saved on devices from then
+        parsed.displayName.trim() !== 'לומד אורח'
           ? parsed.displayName.trim()
           : HE.account.defaultReaderName,
       avatarUrl:

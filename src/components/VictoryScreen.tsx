@@ -319,7 +319,7 @@ export function VictoryScreen({
               </p>
             ) : (
               <p className="text-[1.125rem] font-medium text-kviyus-fg tracking-tight">
-                {HE.victory.blessedReviewTitle}
+                {HE.victory.reviewTitle}
               </p>
             )}
 
@@ -327,7 +327,7 @@ export function VictoryScreen({
               <div className="flex flex-col items-center gap-2 animate-pearl-elastic-snap">
                 {!isReviewOnly && totalAwarded > 0 && (
                   <p className="text-[1rem] font-medium text-kviyus-fg tracking-tight">
-                    {HE.victory.blessedReviewTitle}
+                    {HE.victory.firstOfDayTitle}
                   </p>
                 )}
                 <div className="inline-flex items-center gap-2 rounded-[14px] bg-kviyus-today px-4 py-1.5 text-kviyus-fg">
