@@ -128,6 +128,9 @@ export function ChavuraEmptyState({
         <h2 className="font-ui font-medium text-[1.75rem] leading-tight text-kviyus-fg tracking-tight">
           {HE.chavura.emptyHeading}
         </h2>
+        <p className="mt-2 text-sm font-normal leading-relaxed text-kviyus-muted">
+          {HE.chavura.emptySubtitle}
+        </p>
       </div>
 
       <div className="kviyus-modal-card p-6 animate-card-spring-enter">

@@ -24,6 +24,7 @@ import { StudyScreen } from './components/StudyScreen';
 import { TopStatsBar } from './components/TopStatsBar';
 import { FALLBACK_CALENDAR } from './data/fallbackParasha';
 import { HE } from './i18n/he';
+import { useTextEdits } from './i18n/textEdits';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import {
   capturePendingJoinCodeFromUrl,
@@ -91,6 +92,8 @@ function getSessionDisplayName(session: Session | null): string {
 }
 
 export function App() {
+  // Redraws the app when an admin's text edits arrive
+  useTextEdits();
   const [session, setSession] = useState<Session | null>(null);
   const [authChecking, setAuthChecking] = useState<boolean>(
     isSupabaseConfigured
