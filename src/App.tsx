@@ -8,6 +8,7 @@ import {
   CloudTransition,
   type CloudTransitionPhase,
 } from './components/CloudTransition';
+import { AboutModal } from './components/AboutModal';
 import { FeedbackModal } from './components/FeedbackModal';
 import { InviteModal } from './components/InviteModal';
 import { InviteRewardNotice } from './components/InviteRewardNotice';
@@ -143,6 +144,8 @@ export function App() {
     null
   );
   const handleCloseFeedback = useCallback(() => setFeedbackScreen(null), []);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const handleCloseAbout = useCallback(() => setAboutOpen(false), []);
 
   // The invite screen opens from the pearls popover, and by itself once,
   // after the first study ever
@@ -151,9 +154,10 @@ export function App() {
   const handleCloseInvite = useCallback(() => setInviteOpen(false), []);
 
   // Silent auto-update must never reload in the middle of learning, a quiz
-  // or writing feedback
+  // writing feedback or reading the About screen
   const appBusyRef = useRef(false);
-  appBusyRef.current = mode !== 'home' || feedbackScreen !== null;
+  appBusyRef.current =
+    mode !== 'home' || feedbackScreen !== null || aboutOpen;
   useEffect(() => {
     setAppBusyCheck(() => appBusyRef.current);
   }, []);
@@ -319,6 +323,7 @@ export function App() {
           setAdminOpen(false);
           setAdminBypassDayLock(false);
           setFeedbackScreen(null);
+          setAboutOpen(false);
           setInviteOpen(false);
           inviteAfterFirstStudyRef.current = false;
           setActiveChavuraId(null);
@@ -1117,6 +1122,17 @@ export function App() {
         />
       )}
 
+      {aboutOpen && activeUserId && !showAuthGate && (
+        <AboutModal
+          userId={activeUserId}
+          onOpenFeedback={() => {
+            setAboutOpen(false);
+            setFeedbackScreen('about');
+          }}
+          onClose={handleCloseAbout}
+        />
+      )}
+
       {inviteOpen && activeUserId && !showAuthGate && (
         <InviteModal
           userId={activeUserId}
@@ -1193,6 +1209,9 @@ export function App() {
                   onOpenAdmin={() => setAdminOpen(true)}
                   onOpenFeedback={
                     activeUserId ? () => setFeedbackScreen(activeTab) : undefined
+                  }
+                  onOpenAbout={
+                    activeUserId ? () => setAboutOpen(true) : undefined
                   }
                   onOpenInvite={
                     activeUserId ? () => setInviteOpen(true) : undefined

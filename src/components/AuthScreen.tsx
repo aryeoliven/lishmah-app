@@ -16,6 +16,7 @@ import { getAppOrigin } from '../utils/appUrl';
 import { getVisitOrigin } from '../utils/visitOrigin';
 import { playClick, playLocked, playStamp } from '../utils/sound';
 import { BrandLogo } from './BrandLogo';
+import { LegalDocModal, type LegalDocKey } from './LegalDocModal';
 
 export type AuthCardMode = 'signin' | 'signup' | 'forgot' | 'recovery';
 
@@ -40,6 +41,8 @@ export function AuthScreen({
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [accepted, setAccepted] = useState(false);
+  const [doc, setDoc] = useState<LegalDocKey | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -84,6 +87,12 @@ export function AuthScreen({
       return;
     }
 
+    if (cardMode === 'signup' && !accepted) {
+      playLocked();
+      setErrorMsg(HE.auth.errors.missingConsent);
+      return;
+    }
+
     if (cardMode !== 'recovery' && !isValidEmail(trimmedEmail)) {
       playLocked();
       setErrorMsg(HE.auth.errors.invalidEmail);
@@ -120,6 +129,7 @@ export function AuthScreen({
               display_name: trimmedName,
               // The confirmation email may open in another browser
               origin: getVisitOrigin(),
+              accepted_terms: HE.legal.updatedDate,
             },
           },
         });
@@ -169,8 +179,21 @@ export function AuthScreen({
     }
   };
 
+  const docLink = (key: LegalDocKey) => (
+    <button
+      type="button"
+      onClick={() => {
+        playClick();
+        setDoc(key);
+      }}
+      className="font-medium underline underline-offset-4"
+    >
+      {HE.legal.docs[key].title}
+    </button>
+  );
+
   return (
-    <div className="relative flex-1 flex flex-col justify-center px-5 py-8 min-h-[100dvh] kviyus-victory-canvas overflow-hidden">
+    <div className="relative flex-1 flex flex-col justify-center px-5 py-8 min-h-[100dvh] kviyus-victory-canvas overflow-clip">
       {/* Soft Drifting Ambient Glory Clouds */}
       <img
         src="/illustrations/glory-cloud-1.png"
@@ -242,7 +265,7 @@ export function AuthScreen({
             {HE.setupNotice.title}
           </h2>
 
-          <p className="mt-2 text-sm font-normal leading-relaxed text-kviyus-muted">
+          <p className="mt-2 w-full text-start text-sm font-normal leading-relaxed text-kviyus-muted">
             {HE.setupNotice.body}
           </p>
 
@@ -424,6 +447,35 @@ export function AuthScreen({
               </div>
             )}
 
+            {/* Consent (Sign Up Only) */}
+            {cardMode === 'signup' && (
+              <div className="flex items-start gap-1 text-start">
+                <label className="-ms-3 -my-3 w-11 h-11 shrink-0 flex items-center justify-center cursor-pointer">
+                  <input
+                    id="auth-consent"
+                    type="checkbox"
+                    checked={accepted}
+                    onChange={(e) => {
+                      setAccepted(e.target.checked);
+                      setErrorMsg(null);
+                    }}
+                    aria-labelledby="auth-consent-text"
+                    className="w-[18px] h-[18px] accent-kviyus-fg"
+                  />
+                </label>
+                <p
+                  id="auth-consent-text"
+                  className="text-xs font-normal leading-normal text-kviyus-fg"
+                >
+                  <label htmlFor="auth-consent">
+                    {HE.legal.consentBefore}
+                  </label>{' '}
+                  {docLink('terms')} {HE.legal.consentAnd}{' '}
+                  {docLink('privacy')}
+                </p>
+              </div>
+            )}
+
             {/* Error Notice */}
             {errorMsg && (
               <div className="rounded-2xl bg-kviyus-coral/20 border border-kviyus-coral/50 px-3.5 py-2.5 flex items-start gap-2 text-start">
@@ -474,6 +526,8 @@ export function AuthScreen({
           </form>
         </div>
       )}
+
+      {doc && <LegalDocModal doc={doc} onClose={() => setDoc(null)} />}
     </div>
   );
 }

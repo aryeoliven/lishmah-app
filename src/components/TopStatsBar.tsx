@@ -3,6 +3,7 @@ import type { ReactNode, RefObject } from 'react';
 import {
   Camera,
   Download,
+  Info,
   LogOut,
   MessageCircle,
   Music,
@@ -47,6 +48,7 @@ interface TopStatsBarProps {
   surfaceMode?: 'study' | 'group';
   onOpenAdmin?: () => void;
   onOpenFeedback?: () => void;
+  onOpenAbout?: () => void;
   onOpenInvite?: () => void;
   /** Pearls for each friend who joins */
   invitePearls?: number;
@@ -121,6 +123,28 @@ function AudioToggleRow({
   );
 }
 
+interface MenuRowProps {
+  icon: ReactNode;
+  label: string;
+  onClick: () => void;
+}
+
+/** Its icon and text line up with those of AudioToggleRow. */
+function MenuRow({ icon, label, onClick }: MenuRowProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full min-h-[44px] flex items-center justify-start gap-2 rounded-2xl border border-transparent hover:bg-kviyus-bg px-3 text-start text-xs font-medium text-kviyus-fg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-kviyus-fg/40"
+    >
+      <span aria-hidden="true" className="shrink-0">
+        {icon}
+      </span>
+      <span>{label}</span>
+    </button>
+  );
+}
+
 export function TopStatsBar({
   streak,
   longestStreak,
@@ -134,6 +158,7 @@ export function TopStatsBar({
   surfaceMode = 'study',
   onOpenAdmin,
   onOpenFeedback,
+  onOpenAbout,
   onOpenInvite,
   invitePearls = 0,
   onUploadAvatar,
@@ -716,39 +741,41 @@ export function TopStatsBar({
                     </p>
                   )}
 
-                  {onOpenFeedback && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playClick();
-                        setOpenPopover(null);
-                        onOpenFeedback();
-                      }}
-                      className="w-full py-2.5 px-3 rounded-2xl bg-kviyus-sky/45 hover:bg-kviyus-sky/75 text-xs font-medium text-kviyus-fg flex items-center justify-center gap-1.5 transition-colors"
-                    >
-                      <MessageCircle
-                        aria-hidden="true"
-                        className="w-3.5 h-3.5"
-                        strokeWidth={1.75}
+                  <div className="flex flex-col empty:hidden">
+                    {onOpenFeedback && (
+                      <MenuRow
+                        icon={<MessageCircle className="w-4 h-4" strokeWidth={1.75} />}
+                        label={HE.feedback.openBtn}
+                        onClick={() => {
+                          playClick();
+                          setOpenPopover(null);
+                          onOpenFeedback();
+                        }}
                       />
-                      <span>{HE.feedback.openBtn}</span>
-                    </button>
-                  )}
-
-                  {onSignOut && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playClick();
-                        setOpenPopover(null);
-                        onSignOut();
-                      }}
-                      className="w-full py-2.5 px-3 rounded-2xl bg-kviyus-sky/45 hover:bg-kviyus-coral/25 text-xs font-medium text-kviyus-fg flex items-center justify-center gap-1.5 transition-colors"
-                    >
-                      <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
-                      <span>{HE.account.signOutBtn}</span>
-                    </button>
-                  )}
+                    )}
+                    {onOpenAbout && (
+                      <MenuRow
+                        icon={<Info className="w-4 h-4" strokeWidth={1.75} />}
+                        label={HE.about.openBtn}
+                        onClick={() => {
+                          playClick();
+                          setOpenPopover(null);
+                          onOpenAbout();
+                        }}
+                      />
+                    )}
+                    {onSignOut && (
+                      <MenuRow
+                        icon={<LogOut className="w-4 h-4" strokeWidth={1.75} />}
+                        label={HE.account.signOutBtn}
+                        onClick={() => {
+                          playClick();
+                          setOpenPopover(null);
+                          onSignOut();
+                        }}
+                      />
+                    )}
+                  </div>
                 </div>
               )}
             </div>

@@ -152,6 +152,14 @@ export function AdminUsageView({ usage }: { usage: AdminUsage }) {
     [T.notesCount, usage.notes],
     [T.encouragements, usage.encouragements],
   ];
+  const about: [string, string | number][] = [
+    [T.aboutPeople, usage.about?.people ?? T.notRecorded],
+    [T.aboutOpens, usage.about?.opens ?? T.notRecorded],
+    [
+      T.aboutFeedback,
+      usage.feedback.filter((item) => item.screen === 'about').length,
+    ],
+  ];
   const invites: [string, number][] = [
     [T.invitesShared, usage.invites.shared],
     [T.inviteSharers, usage.invites.sharers],
@@ -237,6 +245,9 @@ export function AdminUsageView({ usage }: { usage: AdminUsage }) {
             value: countUsers((u) => u.context.source === key),
           }))}
         />
+      </Card>
+      <Card title={T.aboutTitle}>
+        <NumberList rows={about} />
       </Card>
       <Card title={T.invitesTitle}>
         <NumberList rows={invites} />

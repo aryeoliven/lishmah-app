@@ -2,8 +2,8 @@ import { HE } from './he';
 
 /**
  * Every text the admins can edit in the admin panel, by screen. A new text
- * that users see gets a row here. Left out on purpose: legal documents (users
- * agreed to a version), the admin panel, screen reader texts and the app name.
+ * that users see gets a row here. Left out on purpose: the admin panel, screen
+ * reader texts, the sign-up consent sentence and the app name.
  */
 
 type TextPath<T, P extends string = ''> = {
@@ -58,6 +58,37 @@ const prizeTexts = Object.entries(HE.shop.prizes).flatMap(([id, prize]) => {
     ]),
   ];
 });
+
+/** Every title, heading and paragraph of the terms, privacy and accessibility */
+const legalSections = Object.entries(HE.legal.docs).map(
+  ([id, doc]): TextSection => ({
+    title: `מסמכים: ${doc.title}`,
+    texts: [
+      { path: `legal.docs.${id}.title`, where: 'שם המסמך', tokens: [] },
+      ...doc.sections.flatMap(({ heading, body }, s) => {
+        const path = `legal.docs.${id}.sections.${s}`;
+        return [
+          { path: `${path}.heading`, where: `פרק ${s + 1}: כותרת`, tokens: [] },
+          ...body.map((_, p) => ({
+            path: `${path}.body.${p}`,
+            where: `${heading}: פסקה ${p + 1}`,
+            tokens: [],
+          })),
+        ];
+      }),
+    ],
+  })
+);
+
+/**
+ * Not shown in the panel: `saveText` sets it whenever a legal text changes. It
+ * is also the version that each sign-up accepts.
+ */
+export const LEGAL_DATE_TEXT: EditableText = {
+  path: 'legal.updatedDate',
+  where: '',
+  tokens: [],
+};
 
 export const TEXT_SECTIONS: TextSection[] = [
   section('המסלול והאוצר', [
@@ -300,6 +331,11 @@ export const TEXT_SECTIONS: TextSection[] = [
     ['account.installIosHint', 'הוספה למסך הבית באייפון'],
     ['account.signOutBtn', 'יציאה מהחשבון'],
   ]),
+  section('אודות', [
+    ['about.openBtn', 'השורה שפותחת את החלון, בתפריט הפרופיל'],
+    ['about.title', 'כותרת'],
+    ['about.body', 'הטקסט'],
+  ]),
   section('הרשמה והתחברות', [
     ['tagline', 'מתחת ללוגו'],
     ['auth.invitedPill', 'מי שהגיע מהזמנה'],
@@ -325,6 +361,7 @@ export const TEXT_SECTIONS: TextSection[] = [
     ['auth.recoverySubtitle', 'סיסמה חדשה: הסבר'],
     ['auth.updatePasswordBtn', 'סיסמה חדשה: כפתור'],
     ['auth.passwordUpdated', 'סיסמה חדשה: אחרי שמירה'],
+    ['auth.errors.missingConsent', 'שגיאה: לא אושרו המסמכים'],
     ['auth.errors.missingDisplayName', 'שגיאה: חסר שם'],
     ['auth.errors.invalidEmail', 'שגיאה: מייל לא תקין'],
     ['auth.errors.weakPassword', 'שגיאה: סיסמה קצרה'],
@@ -334,5 +371,12 @@ export const TEXT_SECTIONS: TextSection[] = [
     ['auth.errors.rateLimit', 'שגיאה: יותר מדי ניסיונות'],
     ['auth.errors.samePassword', 'שגיאה: אותה סיסמה'],
     ['auth.errors.generic', 'שגיאה כללית'],
+  ]),
+  ...legalSections,
+  section('מסמכים: יצירת קשר', [
+    ['legal.contactTitle', 'בסוף כל מסמך: כותרת'],
+    ['legal.contactForm', 'בסוף כל מסמך: פנייה מהאפליקציה'],
+    ['legal.contactByEmail', 'בסוף כל מסמך: לפני כתובת המייל'],
+    ['legal.contactEmail', 'בסוף כל מסמך: כתובת המייל'],
   ]),
 ];

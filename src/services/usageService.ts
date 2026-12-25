@@ -35,6 +35,17 @@ export async function logVisit(userId: string): Promise<void> {
   }
 }
 
+/** Counts one opening of the About screen. Never throws. */
+export async function logAboutOpen(userId: string): Promise<void> {
+  if (!supabase) return;
+  try {
+    // No .select(): users may add a row but not read the table
+    await supabase.from('about_opens').insert({ user_id: userId });
+  } catch {
+    // Offline: this opening is not counted
+  }
+}
+
 /** Dates are YYYY-MM-DD, inclusive; null means no limit. Admins only. */
 export async function fetchAdminUsage(input: {
   from: string | null;
@@ -43,12 +54,20 @@ export async function fetchAdminUsage(input: {
 }): Promise<AdminUsage | null> {
   if (!supabase) return null;
   try {
-    const { data, error } = await supabase.rpc('get_admin_usage', {
+    const params = {
       p_from: input.from,
       p_to: input.to,
       p_include_admins: input.includeAdmins,
-    });
-    return error ? null : (data as AdminUsage | null);
+    };
+    const [usage, about] = await Promise.all([
+      supabase.rpc('get_admin_usage', params),
+      supabase.rpc('get_admin_about_usage', params),
+    ]);
+    if (usage.error || !usage.data) return null;
+    return {
+      ...(usage.data as Omit<AdminUsage, 'about'>),
+      about: about.error ? null : (about.data as AdminUsage['about']),
+    };
   } catch {
     return null;
   }

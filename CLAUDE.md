@@ -49,6 +49,8 @@ npm run preview        # serve the built app
 - Copy lives only in `src/i18n/he.ts`; follow "Tone" below. Do not change copy without approval. A new text that users see also gets a row in `editableTexts.ts`. The live wording may differ from the code: admins' edits are in the `app_texts` table.
 - Every change goes through a PR. Only Arye merges to `main`.
 - Supabase schema or RLS changes only with explicit approval, documented in the PR.
+- The privacy policy, terms and accessibility statement are `HE.legal` in `he.ts`. A change in what is stored about users, who sees it, or which outside services are used updates the privacy policy (and `HE.legal.updatedDate`) in the same PR. For every new feature, check all three documents: if it matters for any of them, add it there in the same PR and tell Shira what was added.
+- Admins also edit these documents in the texts tab, and each edit moves `legal.updatedDate`. The edits are stored by position (`legal.docs.terms.sections.0.body.1`), so before changing `HE.legal` in code, read the `legal.*` rows in `app_texts`, move their wording into `he.ts`, and with Shira's approval delete those rows once the PR is live.
 - Every new feature worth tracking is also measured: record its data and show its statistics in the admin panel (`get_admin_usage` and the `AdminPanel` feedback tab), in the same PR.
 - Fix list: `docs/fixes.md`. After each fix, update its status there in the same PR.
 - If a change affects anything described in this file (structure, commands, tables), update CLAUDE.md in the same PR.
@@ -82,12 +84,13 @@ Tables:
 - `shabbat_notes`, `shabbat_note_likes`, `shabbat_note_rewards`: Shabbat notes and their likes and rewards.
 - `feedback`: in-app feedback (`user_id`, `screen`, `message`, `created_at`, `context`). A trigger fills `context` with a snapshot of the author's usage. Users can only insert their own; only admins can read, in the `AdminPanel` feedback tab.
 - `user_visits`: one row per user per day the app was opened (`visits`, `device`, `installed`). `user_origins`: how each user first arrived (`source`, `inviter_id`; `inferred` marks a guess). Neither is readable by clients: written by `log_visit`, read through `get_admin_usage`.
+- `about_opens`: one row each time a user opens the About screen. Clients can only insert their own; read through `get_admin_about_usage`.
 - `shop_views`: how often each user opened the shop, a prize or a filter, per day. Not readable by clients: written by `log_shop_view`, read through `get_admin_shop`.
 - `invite_shares`: one row per invite a user opened in WhatsApp or copied (`target` group/app); clients can only insert their own. `invite_rewards`: one row per friend who joined through a link (`inviter_id`, `pearls`, `claimed_at`), written by `log_visit`, not readable by clients. Both are shown through `get_admin_usage`.
 - `shop_notify`: users who asked for an email when the shop opens; each user can read, add and remove only their own row. Admins get the addresses through `get_shop_notify_emails`. The app sends no email itself.
 - `app_texts`: the admins' text edits (`key` is the path in `HE`, `value`). Everyone reads, also signed out; only admins write, in the `AdminPanel` texts tab. A text without a row uses the code.
 - `app_settings`: single row `id = 1`, global settings (pearl amounts) edited from `AdminPanel`.
 
-RPCs: `create_chavura`, `join_chavura_by_code`, `leave_chavura`, `claim_chavura_chest`, `get_chavura_weekly_dashboard`, `log_visit`, `claim_invite_rewards` (adds waiting invite pearls to the caller's balance), `get_admin_usage` (admins only), `log_shop_view`, `get_admin_shop`, `get_shop_notify_emails` (admins only). Internal: `user_context`.
+RPCs: `create_chavura`, `join_chavura_by_code`, `leave_chavura`, `claim_chavura_chest`, `get_chavura_weekly_dashboard`, `log_visit`, `claim_invite_rewards` (adds waiting invite pearls to the caller's balance), `get_admin_usage` and `get_admin_about_usage` (admins only), `log_shop_view`, `get_admin_shop`, `get_shop_notify_emails` (admins only). Internal: `user_context`.
 Invite links carry `?join=<code>&by=<first 8 characters of the inviter's id>`, or `?by=` alone for an invite without a group; `src/utils/visitOrigin.ts` saves them before the app strips the address.
 Storage bucket: `avatars`.

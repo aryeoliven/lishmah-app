@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { TEXT_SECTIONS } from './editableTexts';
+import { LEGAL_DATE_TEXT, TEXT_SECTIONS } from './editableTexts';
 import { HE } from './he';
 
 /**
@@ -24,7 +24,10 @@ function locate(path: string): { parent: Record<string, unknown>; key: string } 
   return { parent: parent as Record<string, unknown>, key };
 }
 
-const texts = TEXT_SECTIONS.flatMap((s) => s.texts).map((text) => {
+const texts = [
+  ...TEXT_SECTIONS.flatMap((s) => s.texts),
+  LEGAL_DATE_TEXT,
+].map((text) => {
   const { parent, key } = locate(text.path);
   const original = parent[key] as string | ((...args: unknown[]) => string);
   return { ...text, parent, key, original };

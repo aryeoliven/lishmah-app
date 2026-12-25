@@ -111,7 +111,9 @@ export function FeedbackModal({ userId, screen, onClose }: FeedbackModalProps) {
 
         <p
           role={sent ? 'status' : undefined}
-          className="mt-1.5 text-[1rem] font-normal leading-normal text-kviyus-muted"
+          className={`mt-1.5 w-full text-[1rem] font-normal leading-normal text-kviyus-muted ${
+            sent ? '' : 'text-start'
+          }`}
         >
           {sent ? HE.feedback.sentBody : HE.feedback.subtitle}
         </p>

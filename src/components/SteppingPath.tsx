@@ -193,7 +193,7 @@ export function SteppingPath({
               {HE.steps.treasureTitle}
             </h3>
 
-            <p className="mt-2.5 text-[1rem] font-normal leading-relaxed text-kviyus-fg/85">
+            <p className="mt-2.5 w-full text-start text-[1rem] font-normal leading-relaxed text-kviyus-fg/85">
               {HE.steps.treasureLockedPopoverBody(chestBonusPearls)}
             </p>
 
