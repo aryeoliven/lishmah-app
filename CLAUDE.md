@@ -50,6 +50,7 @@ npm run preview        # serve the built app
 - Every change goes through a PR. Only Arye merges to `main`.
 - Supabase schema or RLS changes only with explicit approval, documented in the PR.
 - The privacy policy, terms and accessibility statement are `HE.legal` in `he.ts`. A change in what is stored about users, who sees it, or which outside services are used updates the privacy policy (and `HE.legal.updatedDate`) in the same PR. For every new feature, check all three documents: if it matters for any of them, add it there in the same PR and tell Shira what was added.
+- Admins also edit these documents in the texts tab, and each edit moves `legal.updatedDate`. The edits are stored by position (`legal.docs.terms.sections.0.body.1`), so before changing `HE.legal` in code, read the `legal.*` rows in `app_texts`, move their wording into `he.ts`, and with Shira's approval delete those rows once the PR is live.
 - Every new feature worth tracking is also measured: record its data and show its statistics in the admin panel (`get_admin_usage` and the `AdminPanel` feedback tab), in the same PR.
 - Fix list: `docs/fixes.md`. After each fix, update its status there in the same PR.
 - If a change affects anything described in this file (structure, commands, tables), update CLAUDE.md in the same PR.

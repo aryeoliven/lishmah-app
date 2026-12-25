@@ -68,15 +68,15 @@ export function LegalDocModal({ doc, onClose }: LegalDocModalProps) {
           aria-labelledby="legal-title"
           className="flex-1 overflow-y-auto overscroll-contain px-6 pt-4 pb-8 flex flex-col gap-5 focus:outline-none"
         >
-          {sections.map((section) => (
-            <section key={section.heading} className="flex flex-col gap-1.5">
+          {sections.map((section, s) => (
+            <section key={s} className="flex flex-col gap-1.5">
               <h3 className="font-ui font-medium text-[1rem] text-kviyus-fg">
                 {section.heading}
               </h3>
-              {section.body.map((paragraph) => (
+              {section.body.map((paragraph, p) => (
                 <p
-                  key={paragraph}
-                  className="text-[0.9375rem] font-normal leading-relaxed text-kviyus-muted"
+                  key={p}
+                  className="whitespace-pre-line text-[0.9375rem] font-normal leading-relaxed text-kviyus-muted"
                 >
                   {paragraph}
                 </p>
