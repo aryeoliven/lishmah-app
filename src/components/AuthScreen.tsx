@@ -234,7 +234,7 @@ export function AuthScreen({
           decoding="async"
           className="w-[144px] h-auto object-contain select-none pointer-events-none mb-1 animate-parasha-chest-float"
         />
-        <BrandLogo />
+        <BrandLogo large />
         <p className="mt-1.5 text-sm font-normal text-kviyus-muted">
           {HE.tagline}
         </p>
