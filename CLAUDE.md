@@ -15,6 +15,7 @@ React 18 + Vite + TypeScript + Tailwind 3, Supabase, texts from the Sefaria API.
 - `src/data/fallbackParasha.ts`: offline fallback text. `src/data/shopPrizes.ts`: the prizes and prices of the temporary shop (display only, no purchases). `src/types.ts`: shared types.
 - `public/`: `sw.js` (service worker), manifest, icons, `fonts/KeterYG-Medium.woff2`, `illustrations/`, `audio/`.
 - `src/design-reference/`: original `FlameProgress.tsx` and `glow-button.css` from the design handoff. Not imported; the app uses `src/components/FlameProgress.tsx` and `.glow-button` in `theme.css`.
+- `scripts/design-check.mjs` and `scripts/design-check/`: the design check (see "Design check"). `.github/workflows/design-check.yml` runs it on every PR.
 - `supabase/migrations/`: SQL for schema changes from fix 9 on. Netlify does not run it; apply it to Supabase separately.
 - `docs/`: `design.md` (design language), `design/` (images, `screens/` mockups), `fixes.md` (fix list and status).
 - `vite.config.ts` writes `version.json` with a build id on every build; `appUpdate.ts` compares against it to reload installed apps.
@@ -28,6 +29,15 @@ React 18 + Vite + TypeScript + Tailwind 3, Supabase, texts from the Sefaria API.
 
 Design language: `docs/design.md` (screens and references in `docs/design/`). Every design change updates it in the same PR.
 
+### Design check
+
+`npm run check:design` fails when a branch adds a color, font, text size, weight, line height, radius, spacing, shadow, border width, blur, icon stroke or motion time that `docs/design.md` does not allow. It runs on every PR.
+
+- The allowed values are read from the tables in `docs/design.md` that follow a `<!-- design-tokens: ... -->` line. To change the design, edit those tables and `theme.css`; never put values in the check itself.
+- Tokens are followed to their final value, so using an existing token whose value is not in the document also fails.
+- Violations that were there before the branch do not fail. Nothing is stored: the branch is compared with the commit it started from. `npm run check:design -- --all` lists everything left to fix.
+- Do not add a value to the tables, or a `design-exception: <reason>` comment, without Shira's approval. Do not weaken the check to make a PR pass.
+
 ## Run and check
 
 ```bash
@@ -35,11 +45,13 @@ npm ci
 cp .env.example .env   # fill VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
 npm run dev            # local dev server
 npm run typecheck      # tsc --noEmit
+npm run check:design   # only design values from docs/design.md (compares with origin/main)
+npm run test:design    # tests of the design check itself
 npm run build          # tsc -b + vite build -> dist/
 npm run preview        # serve the built app
 ```
 
-- No test suite or linter. Before a PR: `npm run typecheck` and `npm run build` must pass, then check the screen in `npm run dev`.
+- No test suite or linter for the app. Before a PR: `npm run typecheck`, `npm run check:design` and `npm run build` must pass, then check the screen in `npm run dev`.
 - Netlify builds `main` with `npm run build`, publishes `dist`, see `netlify.toml` (SPA redirect, no-cache headers for `index.html`, `sw.js`, `version.json`).
 
 ## Rules

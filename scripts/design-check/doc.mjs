@@ -1,0 +1,204 @@
+// Reads the allowed design values from docs/design.md.
+//
+// Every table that follows a `<!-- design-tokens: <category> -->` line is read by its
+// column names, so a redesign edits the tables and never this file.
+import { colorsIn, normalizeShadow } from './values.mjs';
+
+const CATEGORIES = [
+  'colors',
+  'typography',
+  'radius',
+  'spacing',
+  'shadow',
+  'border',
+  'blur',
+  'icon-stroke',
+  'motion',
+];
+const MARKER = /^<!--\s*design-tokens:\s*([\w-]+)\s*-->$/;
+const EASINGS = /cubic-bezier\([^)]*\)|\bease(?:-in-out|-in|-out)?\b|\blinear\b/g;
+
+const cells = (row) =>
+  row
+    .trim()
+    .replace(/^\||\|$/g, '')
+    .split('|')
+    .map((cell) => cell.trim());
+
+const inBackticks = (text) => [...text.matchAll(/`([^`]+)`/g)].map((m) => m[1].trim());
+
+export const fontKey = (name) => name.replace(/['"\s]/g, '').toLowerCase();
+
+function readTable(lines, start) {
+  const header = cells(lines[start] ?? '');
+  const rows = [];
+  for (let i = start + 2; lines[i]?.trim().startsWith('|'); i++) {
+    const row = cells(lines[i]);
+    rows.push(Object.fromEntries(header.map((name, col) => [name, row[col] ?? ''])));
+  }
+  return { rows, end: start + 2 + rows.length };
+}
+
+/** Numbers of one table: exact values, multiples (`4px*`) and minimums (`4000ms+`). */
+function numberRule() {
+  return { values: new Set(), steps: [], mins: [] };
+}
+
+function addNumber(rule, text) {
+  const match = text.match(/^(\d*\.?\d+)(?:px|ms)?([*+]?)$/);
+  if (!match) return false;
+  const value = Number(match[1]);
+  if (match[2] === '*') rule.steps.push(value);
+  else if (match[2] === '+') rule.mins.push(value);
+  else rule.values.add(value);
+  return true;
+}
+
+export function numberAllowed(rule, value) {
+  const near = (a, b) => Math.abs(a - b) < 0.01;
+  return (
+    near(value, 0) ||
+    [...rule.values].some((v) => near(v, value)) ||
+    rule.steps.some((step) => near(value / step, Math.round(value / step))) ||
+    rule.mins.some((min) => value >= min)
+  );
+}
+
+export function readDesignDoc(markdown) {
+  const errors = [];
+  const tokens = {
+    colors: new Map(), // '#RRGGBB' -> name
+    fonts: new Set(),
+    sizes: numberRule(),
+    weights: numberRule(),
+    lineHeights: numberRule(),
+    radius: numberRule(),
+    radiusFull: false,
+    spacing: numberRule(),
+    shadow: new Set(),
+    border: numberRule(),
+    blur: numberRule(),
+    iconStroke: numberRule(),
+    durations: numberRule(),
+    easings: new Set(),
+  };
+  const simple = {
+    radius: tokens.radius,
+    spacing: tokens.spacing,
+    border: tokens.border,
+    blur: tokens.blur,
+    'icon-stroke': tokens.iconStroke,
+  };
+
+  const lines = markdown.split('\n');
+  const seen = new Set();
+  const insideTables = new Set();
+
+  lines.forEach((line, index) => {
+    const category = line.trim().match(MARKER)?.[1];
+    if (!category) return;
+    const at = `docs/design.md:${index + 1}`;
+    if (!CATEGORIES.includes(category)) {
+      errors.push(`${at} סוג לא מוכר של טבלת ערכים: ${category}`);
+      return;
+    }
+    const { rows, end } = readTable(lines, index + 1);
+    for (let i = index; i < end; i++) insideTables.add(i);
+    if (rows.length === 0) {
+      errors.push(`${at} אין טבלה מתחת לסימון ${category}`);
+      return;
+    }
+    seen.add(category);
+
+    rows.forEach((row, rowIndex) => {
+      const where = `docs/design.md:${index + 4 + rowIndex}`;
+      const bad = (what) => errors.push(`${where} לא הצלחתי לקרוא ${what} בטבלת ${category}`);
+
+      if (category === 'typography') {
+        const font = (row['פונט ומשקל'] ?? '').match(/^(.*?)\s+(\d{3}|Medium|Regular|Bold)$/);
+        const size = (row['גודל / גובה שורה'] ?? '').match(/^(\d*\.?\d+)px\s*\/\s*(\d*\.?\d+)$/);
+        if (!font || !size) return bad('פונט, משקל, גודל וגובה שורה');
+        tokens.fonts.add(fontKey(font[1]));
+        const named = { Medium: 500, Regular: 400, Bold: 700 };
+        tokens.weights.values.add(named[font[2]] ?? Number(font[2]));
+        tokens.sizes.values.add(Number(size[1]));
+        tokens.lineHeights.values.add(Number(size[2]));
+        return;
+      }
+
+      if (category === 'motion') {
+        const durations = [...(row['משך'] ?? '').matchAll(/(\d*\.?\d+)ms\+?/g)].map((m) => m[0]);
+        if (durations.length === 0) return bad('משך');
+        durations.forEach((text) => addNumber(tokens.durations, text));
+        for (const easing of (row.easing ?? '').match(EASINGS) ?? []) {
+          tokens.easings.add(easing.replace(/\s/g, ''));
+        }
+        return;
+      }
+
+      const cell = row['ערך'] ?? '';
+      if (category === 'colors') {
+        const colors = colorsIn(cell);
+        if (colors.length === 0) return bad('צבע');
+        const name = inBackticks(row['תפקיד'] ?? '')[0] ?? row['איפה'] ?? '';
+        colors.forEach((color) => {
+          if (!tokens.colors.has(color.hex)) tokens.colors.set(color.hex, name.replace(/`/g, ''));
+        });
+        return;
+      }
+
+      const values = inBackticks(cell);
+      if (values.length === 0) return bad('ערך');
+      for (const value of values) {
+        if (category === 'shadow') tokens.shadow.add(normalizeShadow(value));
+        else if (category === 'radius' && value === 'full') tokens.radiusFull = true;
+        else if (!addNumber(simple[category], value)) bad(`את ${value}`);
+      }
+    });
+  });
+
+  for (const category of CATEGORIES) {
+    if (!seen.has(category)) {
+      errors.push(`docs/design.md: חסרה טבלה עם הסימון <!-- design-tokens: ${category} -->`);
+    }
+  }
+
+  // The prose and the tables may not disagree about colors.
+  lines.forEach((line, index) => {
+    if (insideTables.has(index)) return;
+    for (const color of colorsIn(line)) {
+      if (!tokens.colors.has(color.hex)) {
+        errors.push(
+          `docs/design.md:${index + 1} הצבע ${color.raw} מוזכר בטקסט ולא מופיע באף טבלה`,
+        );
+      }
+    }
+  });
+
+  return { tokens, errors };
+}
+
+/** Flat list of everything allowed, to show what a PR adds to or removes from the document. */
+export function listTokens(tokens) {
+  const numbers = (label, rule, unit = 'px') => [
+    ...[...rule.values].map((v) => `${label} ${v}${unit}`),
+    ...rule.steps.map((v) => `${label} בכפולות של ${v}${unit}`),
+    ...rule.mins.map((v) => `${label} מ-${v}${unit} ומעלה`),
+  ];
+  return [
+    ...[...tokens.colors.keys()].map((hex) => `צבע ${hex}`),
+    ...[...tokens.fonts].map((font) => `פונט ${font}`),
+    ...numbers('גודל טקסט', tokens.sizes),
+    ...numbers('משקל', tokens.weights, ''),
+    ...numbers('גובה שורה', tokens.lineHeights, ''),
+    ...numbers('פינה', tokens.radius),
+    ...(tokens.radiusFull ? ['פינה מלאה'] : []),
+    ...numbers('ריווח', tokens.spacing),
+    ...[...tokens.shadow].map((shadow) => `צל ${shadow}`),
+    ...numbers('עובי קו', tokens.border),
+    ...numbers('טשטוש', tokens.blur),
+    ...numbers('עובי אייקון', tokens.iconStroke),
+    ...numbers('משך תנועה', tokens.durations, 'ms'),
+    ...[...tokens.easings].map((easing) => `קצב תנועה ${easing}`),
+  ];
+}

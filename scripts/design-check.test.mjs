@@ -1,0 +1,136 @@
+// Tests of the design check itself, on a small made-up document and app.
+// They do not depend on the real design values, so a redesign does not touch them.
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { after, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { newViolations } from './design-check/compare.mjs';
+import { readDesignDoc } from './design-check/doc.mjs';
+import { scanApp } from './design-check/scan.mjs';
+
+const table = (category, header, ...rows) =>
+  [`<!-- design-tokens: ${category} -->`, header, '| --- | --- | --- |', ...rows, ''].join('\n');
+const DOC = [
+  table('colors', '| תפקיד | ערך | שימוש |', '| `brand` | #112233 | x |', '| `paper` | #FFFFFF | x |'),
+  table('typography', '| סגנון | פונט ומשקל | גודל / גובה שורה |', '| `body` | Heebo 400 | 16px / 1.5 |', '| `verse` | Keter YG Medium | 28px / 1.9 |'),
+  table('radius', '| ערך | איפה |', '| `16px` | x |', '| `full` | x |'),
+  table('spacing', '| ערך | איפה |', '| `4px*` | x |', '| `18px` | x |'),
+  table('shadow', '| ערך | איפה |', '| `0 10px 30px rgba(17, 34, 51, 0.10)` | x |'),
+  table('border', '| ערך | איפה |', '| `1px` | x |'),
+  table('blur', '| ערך | איפה |', '| `18px` | x |'),
+  table('icon-stroke', '| ערך | איפה |', '| `1.5px` | x |'),
+  table('motion', '| משך | easing |', '| 120ms | `ease-out` |', '| `4000ms+` | `ease-in-out` |'),
+].join('\n');
+
+const temp = join(dirname(fileURLToPath(import.meta.url)), '..', 'node_modules', '.tmp');
+mkdirSync(temp, { recursive: true });
+const made = [];
+after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
+
+async function scan(files, doc = DOC) {
+  const root = mkdtempSync(join(temp, 'design-test-'));
+  made.push(root);
+  const app = {
+    'package.json': '{"type":"module"}',
+    'tailwind.config.js':
+      "export default { theme: { extend: { colors: { brand: 'var(--brand)', bad: 'var(--bad)' } } } };",
+    'src/theme.css': ':root { --brand: #112233; }',
+    ...files,
+  };
+  for (const [name, text] of Object.entries(app)) {
+    mkdirSync(dirname(join(root, name)), { recursive: true });
+    writeFileSync(join(root, name), text);
+  }
+  const { tokens, errors } = readDesignDoc(doc);
+  assert.deepEqual(errors, []);
+  return scanApp(root, tokens);
+}
+const found = async (files, doc) =>
+  (await scan(files, doc)).violations.map((v) => `${v.kind} ${v.value}`).sort();
+const jsx = (code) => ({ 'src/A.tsx': code });
+
+test('accepts what the document allows', async () => {
+  const code = `
+    import { X } from 'lucide-react';
+    export const A = ({ on }: { on: boolean }) => (
+      <div className={\`bg-brand text-[1rem] font-normal leading-[1.5] rounded-2xl p-4 px-[18px] -mt-[91px] border shadow-[0_10px_30px_rgba(17,34,51,0.1)] \${on ? 'bg-white/60' : ''}\`}
+        style={{ color: '#112233', borderRadius: '50%', paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}>
+        <X strokeWidth={1.5} /><a href="#abc">לא צבע: #123</a><i fill="url(#fade)" />
+      </div>);`;
+  assert.deepEqual(await found(jsx(code)), []);
+});
+
+test('rejects every kind of value in classes', async () => {
+  const code = `export const A = () => <p className="bg-green-500 hover:text-[#ABCDEF] text-xs font-bold leading-[3] rounded-lg p-[7px] border-2 shadow-sm blur-[3px] duration-300 font-mono italic tracking-tight" />;`;
+  assert.deepEqual(
+    await found(jsx(code)),
+    [
+      'גובה שורה 3', 'גודל טקסט 12px', 'טשטוש 3px', 'משך תנועה 300ms', 'משקל 700',
+      'סגנון טקסט italic', 'עובי קו 2px', 'פונט ui-monospace', 'פינה 8px', 'צבע #22C55E',
+      'צבע #ABCDEF', 'צל 0 1px 2px 0 rgb(0 0 0 / 0.05)', 'ריווח 7px', 'ריווח אותיות -0.025em',
+    ].sort(),
+  );
+});
+
+test('rejects inline styles, SVG colors, strings and default icon strokes', async () => {
+  const code = `
+    import { X } from 'lucide-react';
+    const COLORS = ['#ABC'];
+    export const A = ({ on }: { on: boolean }) => (
+      <div style={{ fontSize: 13, padding: on ? 7 : 8, background: 'linear-gradient(red, #112233)' }}>
+        <X /><path fill="green" />
+      </div>);`;
+  assert.deepEqual(await found(jsx(code)), [
+    'גודל טקסט 13px', 'עובי אייקון 2px', 'צבע #008000', 'צבע #AABBCC', 'צבע #FF0000', 'ריווח 7px',
+  ]);
+});
+
+test('follows a token to its value, so fixing the token fixes its users', async () => {
+  const code = jsx('export const A = () => <p className="text-bad" />;');
+  const css = (value) => ({ 'src/theme.css': `:root { --bad: ${value}; }` });
+  assert.deepEqual(await found({ ...code, ...css('#00FF00') }), ['צבע #00FF00', 'צבע #00FF00']);
+  assert.deepEqual(await found({ ...code, ...css('#112233') }), []);
+});
+
+test('a new value in the document is enough, the check does not change', async () => {
+  const code = jsx('export const A = () => <p className="bg-[#445566]" />;');
+  assert.deepEqual(await found(code), ['צבע #445566']);
+  assert.deepEqual(await found(code, DOC.replace('#112233', '#112233 #445566')), []);
+});
+
+test('checks css files, the page and its fonts', async () => {
+  const files = {
+    'src/b.css': '.a { font: 700 15px/2 Rubik; transition: color .12s ease-out 1s; animation: x 5s linear infinite; }',
+    'index.html': '<meta content="#010203" /><link href="https://x/css2?family=Heebo:wght@400;700&family=Rubik" />',
+  };
+  assert.deepEqual(
+    await found(files),
+    ['גובה שורה 2', 'גודל טקסט 15px', 'משקל 700', 'משקל 700', 'פונט Rubik', 'פונט Rubik', 'צבע #010203', 'קצב תנועה linear'].sort(),
+  );
+});
+
+test('an exception needs a reason and is listed', async () => {
+  const line = (note) => jsx(`export const A = () => <p className="p-[7px]" />; // design-exception:${note}`);
+  const approved = await scan(line(' שירה אישרה'));
+  assert.equal(approved.violations.length, 0);
+  assert.equal(approved.exceptions[0].reason, 'שירה אישרה');
+  assert.equal((await scan(line(''))).violations.length, 1);
+});
+
+test('only additions are new: old, edited and moved lines are not', () => {
+  const v = (file, line, text, value = '#F00') => ({ kind: 'צבע', value, file, line, text });
+  const before = [v('a', 1, 'one'), v('a', 2, 'two')];
+  assert.deepEqual(newViolations(before, [v('a', 5, 'one'), v('a', 9, 'two edited')]), []);
+  assert.deepEqual(newViolations(before, [v('a', 1, 'one'), v('b', 1, 'two')]), []);
+  assert.deepEqual(newViolations(before, [...before, v('a', 3, 'three')]), [v('a', 3, 'three')]);
+  // Removing one in a file does not make room for another elsewhere.
+  assert.deepEqual(newViolations(before, [v('a', 1, 'one'), v('b', 1, 'new')]), [v('b', 1, 'new')]);
+  assert.deepEqual(newViolations(before, [v('a', 1, 'one', '#0F0')]), [v('a', 1, 'one', '#0F0')]);
+});
+
+test('a broken document fails loudly', () => {
+  assert.match(readDesignDoc(DOC.replace('design-tokens: radius', 'x')).errors[0], /radius/);
+  assert.match(readDesignDoc(`${DOC}\nרקע #ABCDEF`).errors[0], /#ABCDEF/);
+  assert.match(readDesignDoc(DOC.replace('Heebo 400', 'Heebo')).errors[0], /typography/);
+});
