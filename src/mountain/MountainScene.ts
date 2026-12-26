@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { carvedWord } from './carvedLetters';
 import {
   cameraDistance,
   FRAME,
@@ -28,6 +29,8 @@ const MAX_ZOOM = 4;
 const REST_AFTER = 5;
 /** Frames per second while nothing but the clouds moves. */
 const IDLE_FPS = 30;
+/** Height of the carved letters on the 512 by 160 label. */
+const LETTER_HEIGHT = 74;
 
 interface MeshInfo {
   vertices: number;
@@ -314,20 +317,33 @@ export class MountainScene {
     const pen = image.getContext('2d');
     if (!pen) return;
     pen.clearRect(0, 0, image.width, image.height);
+    const x = image.width / 2;
+    const middle = image.height / 2;
+    const word = carvedWord(text, x, middle, LETTER_HEIGHT);
+    // A name with letters that were never carved is written in the app's font
     pen.textAlign = 'center';
     pen.direction = 'rtl';
     pen.font = '500 92px Heebo, sans-serif';
-    const x = image.width / 2;
-    const y = image.height / 2 + pen.measureText('ח').actualBoundingBoxAscent / 2;
+    const base = middle + pen.measureText('ח').actualBoundingBoxAscent / 2;
+    const write = (drop: number) => {
+      if (!word) {
+        pen.fillText(text, x, base + drop);
+        return;
+      }
+      pen.save();
+      pen.translate(0, drop);
+      pen.fill(word);
+      pen.restore();
+    };
     if (!done) {
       // A lit lower edge makes the name look carved
       pen.globalAlpha = 0.55;
       pen.fillStyle = token('--kviyus-surface');
-      pen.fillText(text, x, y + 3);
+      write(3);
       pen.globalAlpha = 1;
     }
     pen.fillStyle = token(done ? '--kviyus-surface' : '--kviyus-reading');
-    pen.fillText(text, x, y);
+    write(0);
     stone.label.needsUpdate = true;
   }
 
