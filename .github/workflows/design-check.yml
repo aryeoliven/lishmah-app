@@ -1,0 +1,32 @@
+name: Design check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: design-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  design:
+    name: שפת העיצוב
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The PR merged into main; its first parent is main itself.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Test the check itself
+        run: npm run test:design
+      - name: Check the design values
+        run: npm run check:design -- --base HEAD^1

@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check:design": "node scripts/design-check.mjs",
+    "test:design": "node --test scripts/design-check.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
