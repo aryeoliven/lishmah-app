@@ -44,7 +44,6 @@
   --color-bg-study: #FBF4E3;
   --color-bg-sky-mid: #DADCEF;
   --color-bg-sky-summit: #DADCEF;
-  --color-bg-mountain-base: #8B90BB;
   --color-bg-group: #0A0F24;
   --color-bg-group-top: #0A0F24;
   --color-bg-group-bottom: #1C2959;
@@ -854,35 +853,12 @@
     );
   }
 
-  .kviyus-orb-done-shadow {
-    filter: drop-shadow(0 6px 14px rgba(132, 137, 226, 0.34));
-  }
-
-  .kviyus-orb-soft-shadow {
-    filter: drop-shadow(0 6px 12px rgba(58, 60, 102, 0.14));
-  }
-
-  .kviyus-orb-missed-ring {
-    box-shadow: 0 0 0 2px rgba(255, 250, 239, 0.72),
-      0 8px 18px rgba(58, 60, 102, 0.16);
-  }
-
   .kviyus-ark-halo {
     background: radial-gradient(
       circle,
       rgba(248, 217, 168, 0.82) 0%,
       rgba(248, 217, 168, 0.34) 46%,
       rgba(248, 217, 168, 0) 74%
-    );
-  }
-
-  .kviyus-mountain-shell {
-    background: linear-gradient(
-      180deg,
-      var(--kviyus-sky) 0%,
-      #E4E3F0 32%,
-      #B5B4D4 68%,
-      var(--color-bg-mountain-base) 100%
     );
   }
 
@@ -1664,24 +1640,6 @@
   }
 }
 
-@keyframes tile-triumph-bounce {
-  0% {
-    transform: scale(0.88) translateY(8px);
-  }
-  40% {
-    transform: scale(1.12) translateY(-10px);
-  }
-  68% {
-    transform: scale(0.97) translateY(2px);
-  }
-  85% {
-    transform: scale(1.03) translateY(-3px);
-  }
-  100% {
-    transform: scale(1) translateY(0);
-  }
-}
-
 @keyframes chest-buildup-wobble {
   0% {
     transform: scale(1) rotate(0deg);
@@ -1790,10 +1748,6 @@
 
 .animate-counter-bump {
   animation: counter-impact-bump 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.animate-tile-triumph {
-  animation: tile-triumph-bounce 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-chest-wobble {
@@ -2100,52 +2054,6 @@
 }
 
 /* Stepping Path 3D Floating Circle Keyframes */
-@keyframes circle-idle-float {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    transform: translate3d(0, -5px, 0);
-  }
-}
-
-@keyframes circle-active-float {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(0, -6px, 0) scale(1.022);
-  }
-}
-
-@keyframes circle-ring-pulse {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 0.56;
-  }
-  50% {
-    transform: scale(1.07);
-    opacity: 0.92;
-  }
-}
-
-.animate-circle-idle-float {
-  animation: circle-idle-float 3.6s ease-in-out infinite;
-  will-change: transform;
-}
-
-.animate-circle-active-float {
-  animation: circle-active-float 2.9s cubic-bezier(0.37, 0, 0.63, 1) infinite;
-  will-change: transform;
-}
-
-.animate-circle-ring-pulse {
-  animation: circle-ring-pulse 3.1s ease-in-out infinite;
-  will-change: transform, opacity;
-}
 
 /* Silky Hebrew Book Page-Turn Directional Entrances (GPU translate3d) */
 @keyframes card-enter-rtl-next {

@@ -1,14 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Lock, X } from 'lucide-react';
 import { HE } from '../i18n/he';
+import {
+  pearlAnchor,
+  projectAtRest,
+  stoneCenter,
+  SUMMIT,
+} from '../mountain/framing';
+import { loadMountain } from '../mountain/loadMountain';
+import type { Anchor, MountainScene, Week } from '../mountain/MountainScene';
 import type { StepCompletionRecord, StepNumber } from '../types';
 import { playChestRattle, playClick, playLocked, playNavigate } from '../utils/sound';
 import {
+  ALL_SEVEN_STEPS,
   areAllSevenAliyotCompleted,
   getBestQuizPearls,
   getLockedAliyahToast,
 } from '../utils/storage';
-import { RadialLightBurst } from './RadialLightBurst';
 
 interface SteppingPathProps {
   stepRecords: Record<number, StepCompletionRecord>;
@@ -24,28 +32,34 @@ interface SteppingPathProps {
   onOpenParashaChest: () => void;
 }
 
-interface MountainStationCoord {
-  stepNumber: StepNumber;
-  /** Physical X percentage along the 1170x2532 illustrated mountain canvas */
-  xPct: number;
-  /** Physical Y percentage along the 1170x2532 illustrated mountain canvas */
-  yPct: number;
+/** `loading` and `still` show the picture of the mountain; `live` shows the 3D scene. */
+type StageMode = 'loading' | 'live' | 'still';
+
+/** The clouds of the screen change part first, and only then the stone sinks. */
+const PRESS_DELAY_MS = 500;
+
+/** Where something sits on the still picture: the picture always fills the stage's width. */
+function restingPlace(point: [number, number, number]) {
+  const { x, y } = projectAtRest(point);
+  return {
+    left: `${50 + x * 100}%`,
+    top: '50%',
+    marginTop: `${y < 0 ? 'max' : 'min'}(${y * 100}vw, ${y * 430}px)`,
+    transform: 'translate(-50%, -50%)',
+  };
+}
+
+function follow(element: HTMLElement | null, anchor: Anchor) {
+  if (!element) return;
+  element.style.transform = `translate(${anchor.x}px, ${anchor.y}px) translate(-50%, -50%)`;
+  element.style.setProperty('--zoom', String(anchor.scale));
+  element.style.visibility = anchor.visible ? 'visible' : 'hidden';
 }
 
 /**
- * 7 Aliyah stations mapped smoothly along the winding cream road of
- * `/illustrations/mountain-path.webp` (from summit step 7 down to base step 1).
+ * The path screen: Mount Sinai in 3D. Seven stones climb to the tablets, one for each aliyah,
+ * and a completed one sinks into the mountain. The 3D scene lives in `src/mountain/`.
  */
-const MOUNTAIN_STATIONS_TOP_TO_BOTTOM: MountainStationCoord[] = [
-  { stepNumber: 7, xPct: 62.5, yPct: 40.5 },
-  { stepNumber: 6, xPct: 46.5, yPct: 47.0 },
-  { stepNumber: 5, xPct: 30.5, yPct: 53.8 },
-  { stepNumber: 4, xPct: 51.5, yPct: 60.8 },
-  { stepNumber: 3, xPct: 68.5, yPct: 69.2 },
-  { stepNumber: 2, xPct: 48.0, yPct: 75.5 },
-  { stepNumber: 1, xPct: 29.0, yPct: 82.6 },
-];
-
 export function SteppingPath({
   stepRecords,
   maxUnlockedStep,
@@ -59,42 +73,20 @@ export function SteppingPath({
   onSelectStep,
   onOpenParashaChest,
 }: SteppingPathProps) {
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const sceneRef = useRef<MountainScene | null>(null);
+  const markRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const summitRef = useRef<HTMLDivElement | null>(null);
-  const focusNodeRef = useRef<HTMLDivElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
-  const [shakeStep, setShakeStep] = useState<{
-    step: number;
-    nonce: number;
-  } | null>(null);
+  const [mode, setMode] = useState<StageMode>('loading');
   const [toastText, setToastText] = useState<string | null>(null);
   const [lockedChestPopoverOpen, setLockedChestPopoverOpen] = useState(false);
 
   const allSevenCompleted = areAllSevenAliyotCompleted(stepRecords);
   const isChestReadyToClaim = allSevenCompleted && !isChestClaimed;
-
-  const scrollFocusStep = recentlyCompletedStep ?? primaryActiveStep;
-
-  // Smoothly auto-scroll to summit when Parasha Treasure unlocks,
-  // or keep the active / recently completed station comfortably visible on smaller viewports
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      if (scrollToSummitSignal > 0 || isChestReadyToClaim) {
-        summitRef.current?.scrollIntoView({
-          behavior: 'smooth',
-          block: 'center',
-        });
-      } else {
-        // Scroll only as much as needed: the station's scroll margins keep it
-        // clear of the sticky header/banner above and the fixed bottom nav below
-        focusNodeRef.current?.scrollIntoView({
-          behavior: 'smooth',
-          block: 'nearest',
-        });
-      }
-    }, 95);
-    return () => window.clearTimeout(timer);
-  }, [scrollFocusStep, scrollToSummitSignal, isChestReadyToClaim]);
+  const isTodayOpen = !stepRecords[primaryActiveStep]?.completed;
 
   useEffect(() => {
     if (!lockedChestPopoverOpen) return;
@@ -125,27 +117,106 @@ export function SteppingPath({
     }, 2200);
   };
 
-  const handleTileTap = (stepNumber: StepNumber, isLocked: boolean) => {
-    if (isLocked) {
+  const isStepLocked = (stepNumber: StepNumber) =>
+    stepNumber > maxUnlockedStep &&
+    !stepRecords[stepNumber]?.completed &&
+    !unlockAllSteps;
+
+  const handleStoneTap = (stepNumber: StepNumber) => {
+    if (isStepLocked(stepNumber)) {
       playLocked();
-      setShakeStep((prev) => ({
-        step: stepNumber,
-        nonce: (prev?.nonce ?? 0) + 1,
-      }));
+      sceneRef.current?.nudge(stepNumber - 1);
       showLockedToast(getLockedAliyahToast(stepNumber));
       return;
     }
-
     playNavigate();
     onSelectStep(stepNumber);
   };
 
+  const handleSummitTap = () => {
+    if (isChestReadyToClaim) {
+      playClick();
+      onOpenParashaChest();
+    } else if (isChestClaimed) {
+      playClick();
+      showLockedToast(HE.steps.treasureUnlockedStatus);
+    } else {
+      playChestRattle();
+      setLockedChestPopoverOpen(true);
+    }
+  };
+
+  // The scene is attached once and always calls the latest handlers
+  const tapRef = useRef({ stone: handleStoneTap, summit: handleSummitTap });
+  tapRef.current = { stone: handleStoneTap, summit: handleSummitTap };
+
+  const handleFrame = useCallback((stones: Anchor[], summit: Anchor) => {
+    stones.forEach((anchor, i) => {
+      follow(markRefs.current[i], anchor);
+      follow(buttonRefs.current[i], { ...anchor, visible: true });
+    });
+    follow(summitRef.current, summit);
+  }, []);
+
+  useEffect(() => {
+    let left = false;
+    void loadMountain()
+      .then((scene) => {
+        if (left || !stageRef.current) return;
+        sceneRef.current = scene;
+        scene.attach(stageRef.current, {
+          onTapStone: (i) => tapRef.current.stone(ALL_SEVEN_STEPS[i]),
+          onTapSummit: () => tapRef.current.summit(),
+          onFrame: handleFrame,
+        });
+        setMode('live');
+      })
+      .catch(() => {
+        // No WebGL or no network: the picture and plain buttons do the same job
+        if (!left) setMode('still');
+      });
+    return () => {
+      left = true;
+      sceneRef.current?.detach();
+      sceneRef.current = null;
+    };
+  }, [handleFrame]);
+
+  const labelsKey = ALL_SEVEN_STEPS.map((s) => HE.steps.aliyot[s].label).join('|');
+  const completedKey = ALL_SEVEN_STEPS.map((s) =>
+    stepRecords[s]?.completed ? '1' : '0'
+  ).join('');
+  const week = useMemo<Week>(
+    () => ({
+      completed: [...completedKey].map((c) => c === '1'),
+      todayIndex: isTodayOpen ? primaryActiveStep - 1 : null,
+      labels: labelsKey.split('|'),
+    }),
+    [completedKey, isTodayOpen, primaryActiveStep, labelsKey]
+  );
+
+  useEffect(() => {
+    if (mode !== 'live') return;
+    sceneRef.current?.setWeek(
+      week,
+      recentlyCompletedStep === null ? null : recentlyCompletedStep - 1,
+      PRESS_DELAY_MS
+    );
+  }, [mode, week, recentlyCompletedStep]);
+
+  // The treasure is ready: back to the front, where the summit is in view
+  useEffect(() => {
+    if (scrollToSummitSignal > 0) sceneRef.current?.resetView();
+  }, [scrollToSummitSignal]);
+
+  const isLive = mode === 'live';
+
   return (
-    <section className="relative flex-1 w-full overflow-hidden">
+    <section className="relative flex-1 w-full overflow-hidden bg-kviyus-surface">
       {/* Subtle Airy Toast for Locked Stations or Claimed Status */}
       {toastText && (
         <div className="fixed top-[122px] inset-x-0 z-40 flex justify-center pointer-events-none px-4">
-          <div className="bg-kviyus-fg/95 text-kviyus-surface backdrop-blur-md px-4 py-2 rounded-full text-xs font-medium shadow-soft-card flex items-center gap-2 animate-stamp-pop">
+          <div className="bg-kviyus-fg text-kviyus-surface px-4 py-2 rounded-full text-[0.875rem] font-medium shadow-soft-card flex items-center gap-2 animate-stamp-pop">
             <Lock className="w-3.5 h-3.5 text-kviyus-today" strokeWidth={1.75} />
             <span>{toastText}</span>
           </div>
@@ -211,343 +282,141 @@ export function SteppingPath({
         </div>
       )}
 
-      {/* Full-Bleed Illustrated Mountain Path Stage (fixed 1170:2532 coordinate lock) */}
-      <div className="relative w-full aspect-[1170/2532] select-none overflow-hidden">
-        {/* Bespoke Mountain Path Backdrop */}
+      <div
+        ref={stageRef}
+        dir="ltr"
+        className="relative w-full h-[100dvh] min-h-[560px] select-none overflow-hidden"
+      >
+        {/* The same mountain as a picture: while the 3D loads, or instead of it */}
         <img
-          src="/illustrations/mountain-path.webp"
+          src="/illustrations/mountain/poster.webp"
           alt=""
           aria-hidden="true"
           loading="eager"
           decoding="async"
-          className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
+          className={`pointer-events-none absolute top-1/2 left-0 w-full h-auto -translate-y-1/2 ${
+            isLive ? 'invisible' : ''
+          }`}
         />
 
-        {/* Soft Drifting Glory Clouds Framing Sky & Mountain Flanks */}
-        <img
-          src="/illustrations/glory-cloud-1.png"
-          alt=""
-          aria-hidden="true"
-          loading="eager"
-          decoding="async"
-          className="pointer-events-none select-none absolute top-[23.5%] -start-[10%] w-[42%] opacity-85 animate-cloud-drift z-10"
-        />
-        <img
-          src="/illustrations/glory-cloud-2.png"
-          alt=""
-          aria-hidden="true"
-          loading="eager"
-          decoding="async"
-          className="pointer-events-none select-none absolute top-[21.5%] -end-[10%] w-[44%] opacity-90 animate-cloud-drift-reverse z-10"
-        />
-        <img
-          src="/illustrations/glory-cloud-1.png"
-          alt=""
-          aria-hidden="true"
-          loading="eager"
-          decoding="async"
-          className="pointer-events-none select-none absolute top-[57%] -end-[14%] w-[40%] opacity-80 animate-cloud-drift z-10"
-        />
-        <img
-          src="/illustrations/glory-cloud-2.png"
-          alt=""
-          aria-hidden="true"
-          loading="eager"
-          decoding="async"
-          className="pointer-events-none select-none absolute top-[61%] -start-[14%] w-[42%] opacity-78 animate-cloud-drift-reverse z-10"
-        />
+        {ALL_SEVEN_STEPS.map((stepNumber, i) => {
+          const { label } = HE.steps.aliyot[stepNumber];
+          const isCompleted = Boolean(stepRecords[stepNumber]?.completed);
+          const isLocked = isStepLocked(stepNumber);
+          const isToday = isTodayOpen && stepNumber === primaryActiveStep;
+          const pearlsEarned = getBestQuizPearls(stepRecords[stepNumber]);
+          return (
+            <div key={stepNumber}>
+              {/* On the 3D scene the stones themselves take the taps, and this serves keyboards and screen readers */}
+              <button
+                ref={(element) => {
+                  buttonRefs.current[i] = element;
+                }}
+                type="button"
+                dir="rtl"
+                aria-label={label}
+                aria-disabled={isLocked}
+                aria-current={isToday ? 'date' : undefined}
+                onFocus={() => sceneRef.current?.resetView()}
+                onClick={() => handleStoneTap(stepNumber)}
+                style={isLive ? undefined : restingPlace(stoneCenter(i, 0))}
+                className={`absolute z-10 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-kviyus-fg ${
+                  isLive
+                    ? 'top-0 left-0 w-16 h-8 pointer-events-none'
+                    : mode === 'still'
+                    ? 'inline-flex items-center gap-1 px-3 py-1 kviyus-parasha-pill font-ui text-[0.875rem] text-kviyus-fg'
+                    : 'invisible'
+                }`}
+              >
+                {mode === 'still' && (
+                  <>
+                    {isCompleted && <Check className="w-4 h-4" strokeWidth={1.5} />}
+                    {isLocked && <Lock className="w-4 h-4" strokeWidth={1.5} />}
+                    <span>{label}</span>
+                  </>
+                )}
+              </button>
 
-        {/* Blend the bottom edge of the illustration into the space below it */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 inset-x-0 h-[9%] z-[15] bg-gradient-to-b from-transparent to-[var(--color-bg-mountain-base)]"
-        />
+              <div
+                ref={(element) => {
+                  markRefs.current[i] = element;
+                }}
+                style={isLive ? undefined : restingPlace(pearlAnchor(i, 0))}
+                className={`pointer-events-none absolute z-20 ${
+                  isLive ? 'top-0 left-0' : 'invisible'
+                }`}
+              >
+                {isCompleted && (
+                  <div aria-hidden="true" className="flex items-center">
+                    {[0, 1, 2].map((slot) => {
+                      const isEarned = slot < pearlsEarned;
+                      return (
+                        <img
+                          key={slot}
+                          src="/illustrations/gem.png"
+                          alt=""
+                          decoding="async"
+                          className={`w-4 h-4 object-contain ${
+                            isEarned ? '' : 'grayscale opacity-45 brightness-110'
+                          } ${
+                            isEarned && recentlyCompletedStep === stepNumber
+                              ? 'animate-pearl-elastic-snap'
+                              : ''
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+                {isToday && !isPastParasha && (
+                  // Beside the stone, so it hides no name; it moves away as the stone grows
+                  <span
+                    dir="rtl"
+                    style={{
+                      transform:
+                        'translate(calc(-50% - 36px * var(--zoom, 1)), calc(-10px * var(--zoom, 1)))',
+                    }}
+                    className="block bg-kviyus-surface rounded-full px-2 font-ui text-[0.875rem] text-kviyus-fg whitespace-nowrap"
+                  >
+                    {HE.steps.todayPointer}
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        })}
 
-        {/* Summit: Parasha Treasure Ark Nestled in Soft Glory Clouds */}
+        {/* The tablets hold the parasha treasure */}
         <div
           ref={summitRef}
-          className="absolute top-[19.5%] inset-x-0 z-20 flex flex-col items-center pointer-events-none"
+          style={isLive ? undefined : restingPlace(SUMMIT)}
+          className={`absolute z-20 ${isLive ? 'top-0 left-0 pointer-events-none' : ''} ${
+            mode === 'loading' ? 'invisible' : ''
+          }`}
         >
-          {/* Warm Radiant Halo Behind Ark */}
-          <div
-            aria-hidden="true"
-            className={`pointer-events-none absolute top-0 rounded-full kviyus-ark-halo ${
-              isChestReadyToClaim
-                ? 'w-56 h-56 animate-chest-beacon'
-                : 'w-44 h-44 animate-aura-pulse'
-            }`}
-          />
-
           <button
             type="button"
+            dir="rtl"
             aria-label={HE.steps.treasureTitle}
-            onClick={() => {
-              if (isChestReadyToClaim) {
-                playClick();
-                onOpenParashaChest();
-              } else if (isChestClaimed) {
-                playClick();
-                showLockedToast(HE.steps.treasureUnlockedStatus);
-              } else {
-                playChestRattle();
-                setLockedChestPopoverOpen(true);
-              }
-            }}
-            className="pointer-events-auto relative flex flex-col items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-kviyus-fg/50 rounded-3xl group transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
+            onFocus={() => sceneRef.current?.resetView()}
+            onClick={handleSummitTap}
+            className={`min-w-16 min-h-8 flex items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-kviyus-fg ${
+              isChestReadyToClaim ? 'pointer-events-auto' : ''
+            }`}
           >
-            <div
-              className={
-                isChestReadyToClaim
-                  ? 'animate-chest-invite-bounce'
-                  : 'animate-parasha-chest-float'
-              }
-            >
-              <img
-                src="/illustrations/ark.png"
-                alt={HE.steps.treasureTitle}
-                loading="eager"
-                decoding="async"
-                className="relative z-10 w-[148px] sm:w-[162px] h-auto object-contain select-none drop-shadow-[0_10px_22px_rgba(248,217,168,0.45)]"
-              />
-            </div>
-
-            {/* Soft Glory Cloud Cradle Overlapping the Base of the Ark */}
-            <img
-              src="/illustrations/glory-cloud-3.png"
-              alt=""
-              aria-hidden="true"
-              loading="eager"
-              decoding="async"
-              className="pointer-events-none select-none relative z-20 -mt-10 w-[224px] sm:w-[244px] h-auto object-contain opacity-95"
-            />
-
             {isChestReadyToClaim && (
-              <span className="glow-button relative z-30 -mt-3 !h-[38px] !px-4 !rounded-full !text-xs whitespace-nowrap">
+              <span className="glow-button !h-[38px] !px-4 !rounded-full !text-[0.875rem] whitespace-nowrap">
                 {HE.steps.treasureTapCallout}
               </span>
             )}
-
             {isChestClaimed && !isChestReadyToClaim && (
-              <span className="relative z-30 -mt-3 px-3.5 py-1 rounded-full bg-kviyus-surface/90 border border-kviyus-success/45 text-kviyus-fg text-xs font-medium shadow-sm whitespace-nowrap">
+              <span className="kviyus-parasha-pill rounded-full px-3 py-1 font-ui text-[0.875rem] text-kviyus-fg whitespace-nowrap">
                 {HE.steps.treasureUnlockedStatus}
               </span>
             )}
           </button>
         </div>
-
-        {/* 7 Aliyah Orb Stations Positioned Along the Winding Mountain Road */}
-        <div
-          dir="ltr"
-          className="absolute inset-0 z-20 pointer-events-none"
-        >
-          {MOUNTAIN_STATIONS_TOP_TO_BOTTOM.map((station) => {
-            const { stepNumber, xPct, yPct } = station;
-            const meta = HE.steps.aliyot[stepNumber];
-            const record = stepRecords[stepNumber];
-            const isCompleted = Boolean(record?.completed);
-            const pearlsEarned = getBestQuizPearls(record);
-
-            const isPrimaryToday = stepNumber === primaryActiveStep;
-            const isLocked =
-              stepNumber > maxUnlockedStep && !isCompleted && !unlockAllSteps;
-            const isActiveTarget = isPrimaryToday && !isCompleted;
-            const isMissedPast = !isCompleted && !isLocked && !isActiveTarget;
-
-            const isShaking = shakeStep?.step === stepNumber;
-            const isJustCompleted = recentlyCompletedStep === stepNumber;
-
-            const orbAsset = isActiveTarget
-              ? '/illustrations/orb-today.png'
-              : isCompleted
-              ? '/illustrations/orb-done.png'
-              : '/illustrations/orb-locked.png';
-
-            const orbSizeClass = isActiveTarget
-              ? 'w-[98px] h-[98px] sm:w-[106px] sm:h-[106px]'
-              : isCompleted
-              ? 'w-[70px] h-[70px] sm:w-[76px] sm:h-[76px]'
-              : isMissedPast
-              ? 'w-[68px] h-[68px] sm:w-[74px] sm:h-[74px]'
-              : 'w-[64px] h-[64px] sm:w-[70px] sm:h-[70px]';
-
-            const floatClass =
-              isShaking || isJustCompleted
-                ? ''
-                : isActiveTarget
-                ? 'animate-circle-active-float'
-                : isCompleted
-                ? 'animate-circle-idle-float'
-                : '';
-
-            const floatStyle =
-              isCompleted && !isShaking && !isJustCompleted
-                ? { animationDelay: `${(stepNumber - 1) * 320}ms` }
-                : undefined;
-
-            return (
-              <div
-                key={stepNumber}
-                ref={stepNumber === scrollFocusStep ? focusNodeRef : undefined}
-                style={{
-                  left: `${xPct}%`,
-                  top: `${yPct}%`,
-                  scrollMarginTop: '9rem',
-                  scrollMarginBottom:
-                    'calc(7rem + env(safe-area-inset-bottom, 0px))',
-                }}
-                className={`absolute -translate-x-1/2 -translate-y-1/2 pointer-events-auto ${
-                  isActiveTarget ? 'z-30' : 'z-20'
-                }`}
-              >
-                <div
-                  key={
-                    isShaking
-                      ? `shake-${shakeStep.nonce}`
-                      : isJustCompleted
-                      ? `triumph-${stepNumber}`
-                      : `idle-${stepNumber}`
-                  }
-                  dir="rtl"
-                  className={`relative flex flex-col items-center ${
-                    isShaking
-                      ? 'animate-locked-shake'
-                      : isJustCompleted
-                      ? 'animate-tile-triumph'
-                      : ''
-                  }`}
-                >
-                  <div
-                    style={floatStyle}
-                    className={`relative flex items-center justify-center ${floatClass}`}
-                  >
-                    {/* Triumph Burst When Returning After Completing This Aliyah */}
-                    {isJustCompleted && (
-                      <>
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute -inset-3 rounded-full border-2 border-kviyus-today animate-shockwave-ring"
-                        />
-                        <RadialLightBurst variant="gold" />
-                      </>
-                    )}
-
-                    {/* Warm #F8D9A8 Breathing Halo Behind Today's Active Orb */}
-                    {isActiveTarget && (
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute -inset-6 rounded-full kviyus-orb-today-halo animate-circle-ring-pulse"
-                      />
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => handleTileTap(stepNumber, isLocked)}
-                      aria-label={meta.label}
-                      className={`relative z-10 rounded-full ${orbSizeClass} flex flex-col items-center justify-center transition-transform duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-kviyus-fg/60 ${
-                        isLocked
-                          ? 'cursor-default'
-                          : 'cursor-pointer hover:scale-[1.05] active:scale-[0.95]'
-                      } ${isCompleted ? 'ring-1 ring-kviyus-success/45' : ''} ${
-                        isMissedPast ? 'kviyus-orb-missed-ring' : ''
-                      }`}
-                    >
-                      <img
-                        src={orbAsset}
-                        alt=""
-                        aria-hidden="true"
-                        loading="eager"
-                        decoding="async"
-                        className={`pointer-events-none select-none absolute inset-0 w-full h-full object-contain ${
-                          isActiveTarget
-                            ? 'drop-shadow-[0_8px_20px_rgba(248,217,168,0.6)]'
-                            : isCompleted
-                            ? 'kviyus-orb-done-shadow'
-                            : 'kviyus-orb-soft-shadow'
-                        }`}
-                      />
-
-                      {isCompleted && (
-                        <Check
-                          className="relative z-10 w-3.5 h-3.5 text-kviyus-fg mb-0.5 shrink-0"
-                          strokeWidth={2.2}
-                        />
-                      )}
-
-                      {isLocked && (
-                        <Lock
-                          className="relative z-10 w-3.5 h-3.5 text-kviyus-fg/75 mb-0.5 shrink-0"
-                          strokeWidth={1.75}
-                        />
-                      )}
-
-                      <span
-                        className={`relative z-10 font-ui font-medium tracking-tight select-none whitespace-nowrap leading-tight ${
-                          isActiveTarget
-                            ? 'text-[1.125rem] text-kviyus-fg'
-                            : isLocked
-                            ? 'text-[0.875rem] text-kviyus-fg/90'
-                            : isMissedPast
-                            ? 'text-[0.95rem] text-kviyus-fg'
-                            : 'text-[0.9rem] text-kviyus-fg'
-                        }`}
-                      >
-                        {meta.label}
-                      </span>
-
-                      {isActiveTarget && !isPastParasha && (
-                        <span className="relative z-10 mt-0.5 text-[11px] font-normal leading-tight text-kviyus-muted whitespace-nowrap">
-                          {HE.steps.todayPointer}
-                        </span>
-                      )}
-                    </button>
-
-                    {/* Curved 3-Gem Quiz Performance Arc Along Bottom Edge of Completed Orbs */}
-                    {isCompleted && (
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute -bottom-[9px] inset-x-0 z-20 flex items-end justify-center gap-0.5"
-                      >
-                        {[0, 1, 2].map((slotIdx) => {
-                          const isEarned = slotIdx < pearlsEarned;
-                          const arcOffsetClass =
-                            slotIdx === 1
-                              ? 'translate-y-[4px]'
-                              : '-translate-y-[3px]';
-                          return (
-                            <img
-                              key={slotIdx}
-                              src="/illustrations/gem.png"
-                              alt=""
-                              loading="eager"
-                              decoding="async"
-                              className={`w-[22px] h-[22px] object-contain ${arcOffsetClass} ${
-                                isEarned
-                                  ? 'drop-shadow-[0_3px_6px_rgba(239,164,140,0.58)]'
-                                  : 'grayscale opacity-45 brightness-110'
-                              } ${
-                                isEarned && isJustCompleted
-                                  ? 'animate-pearl-elastic-snap'
-                                  : ''
-                              }`}
-                            />
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
       </div>
-
-      {/* Room for the fixed bottom nav: lets the lowest stations (Sunday) scroll above it */}
-      <div
-        aria-hidden="true"
-        className="w-full bg-[var(--color-bg-mountain-base)]"
-        style={{ height: 'calc(7.5rem + env(safe-area-inset-bottom, 0px))' }}
-      />
     </section>
   );
 }
