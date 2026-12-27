@@ -131,7 +131,7 @@ async function main() {
   const locked = (v) => breaksLock(v.kind, v.value, tokens.locks);
   const result =
     added.length > 0
-      ? `נוספו ${plural(added.length)} משפת העיצוב.`
+      ? `${added.length === 1 ? 'נוספה' : 'נוספו'} ${plural(added.length)} משפת העיצוב.`
       : docErrors.length > 0
         ? 'צריך לתקן את מסמך העיצוב.'
         : 'אין חריגות חדשות משפת העיצוב.';
