@@ -9,9 +9,11 @@ import { pathToFileURL } from 'node:url';
 import postcss from 'postcss';
 import tailwindcss from 'tailwindcss';
 import ts from 'typescript';
-import { fontKey, numberAllowed } from './doc.mjs';
+import { numberAllowed } from './doc.mjs';
+import { breaksLock } from './locks.mjs';
 import {
   colorsIn,
+  fontKey,
   lengthsIn,
   normalizeShadow,
   resolveVars,
@@ -164,8 +166,13 @@ async function tailwindClasses(root, sources) {
 
   const classes = new Map();
   css.root.walkRules((rule) => {
-    const names = [...rule.selector.matchAll(/\.((?:\\.|[\w-]|[^\x00-\x7F])+)/g)]
-      .map((m) => m[1].replace(/\\(.)/g, '$1'))
+    // Tailwind writes a comma in a class name as the CSS escape `\2c `.
+    const names = [...rule.selector.matchAll(/\.((?:\\[0-9a-f]{1,6}\s?|\\.|[\w-]|[^\x00-\x7F])+)/gi)]
+      .map((m) =>
+        m[1].replace(/\\(?:([0-9a-f]{1,6})\s?|(.))/gi, (_, code, char) =>
+          code ? String.fromCodePoint(parseInt(code, 16)) : char,
+        ),
+      )
       .filter((name) => !/^(group|peer)(\/|$)/.test(name));
     for (const name of new Set(names)) {
       if (!classes.has(name)) classes.set(name, []);
@@ -370,7 +377,9 @@ export async function scanApp(root, tokens) {
   const report = (found) => {
     const all = lines.get(found.file);
     const text = (all[found.line - 1] ?? '').trim();
-    const reason = [text, all[found.line - 2] ?? '']
+    // An exception cannot break a locked principle.
+    const locked = breaksLock(found.kind, found.value, tokens.locks);
+    const reason = !locked && [text, all[found.line - 2] ?? '']
       .map((l) => l.match(/design-exception:\s*(.*?)\s*(?:\*\/\}?|-->|$)/)?.[1])
       .find(Boolean);
     (reason ? exceptions : violations).push({ ...found, text, ...(reason && { reason }) });

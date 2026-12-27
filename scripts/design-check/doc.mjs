@@ -2,7 +2,8 @@
 //
 // Every table that follows a `<!-- design-tokens: <category> -->` line is read by its
 // column names, so a redesign edits the tables and never this file.
-import { colorsIn, normalizeShadow } from './values.mjs';
+import { addLockRule, breaksLock } from './locks.mjs';
+import { colorsIn, fontKey, normalizeShadow } from './values.mjs';
 
 const CATEGORIES = [
   'colors',
@@ -14,6 +15,8 @@ const CATEGORIES = [
   'blur',
   'icon-stroke',
   'motion',
+  'locked',
+  'added',
 ];
 const MARKER = /^<!--\s*design-tokens:\s*([\w-]+)\s*-->$/;
 const EASINGS = /cubic-bezier\([^)]*\)|\bease(?:-in-out|-in|-out)?\b|\blinear\b/g;
@@ -26,8 +29,6 @@ const cells = (row) =>
     .map((cell) => cell.trim());
 
 const inBackticks = (text) => [...text.matchAll(/`([^`]+)`/g)].map((m) => m[1].trim());
-
-export const fontKey = (name) => name.replace(/['"\s]/g, '').toLowerCase();
 
 function readTable(lines, start) {
   const header = cells(lines[start] ?? '');
@@ -81,6 +82,19 @@ export function readDesignDoc(markdown) {
     iconStroke: numberRule(),
     durations: numberRule(),
     easings: new Set(),
+    locks: new Map(), // rule name -> its value
+    added: new Set(), // what the "added" table allows, as `kind value`
+  };
+  // The kinds of the "added" table, in the words of the check's own messages
+  const kinds = {
+    'גודל טקסט': tokens.sizes,
+    'גובה שורה': tokens.lineHeights,
+    'פינה': tokens.radius,
+    'ריווח': tokens.spacing,
+    'עובי קו': tokens.border,
+    'טשטוש': tokens.blur,
+    'עובי אייקון': tokens.iconStroke,
+    'משך תנועה': tokens.durations,
   };
   const simple = {
     radius: tokens.radius,
@@ -104,7 +118,7 @@ export function readDesignDoc(markdown) {
     }
     const { rows, end } = readTable(lines, index + 1);
     for (let i = index; i < end; i++) insideTables.add(i);
-    if (rows.length === 0) {
+    if (rows.length === 0 && category !== 'added') {
       errors.push(`${at} אין טבלה מתחת לסימון ${category}`);
       return;
     }
@@ -113,6 +127,45 @@ export function readDesignDoc(markdown) {
     rows.forEach((row, rowIndex) => {
       const where = `docs/design.md:${index + 4 + rowIndex}`;
       const bad = (what) => errors.push(`${where} לא הצלחתי לקרוא ${what} בטבלת ${category}`);
+
+      if (category === 'locked') {
+        for (const rule of inBackticks(row['ערך'] ?? '')) {
+          if (!addLockRule(tokens.locks, rule)) bad(`את הכלל ${rule}`);
+        }
+        return;
+      }
+
+      if (category === 'added') {
+        const missing = ['סוג', 'ערך', 'שם ואיפה', 'למה ערך קיים לא הספיק', 'תאריך'].filter(
+          (column) => !row[column],
+        );
+        if (missing.length > 0) return bad(`את העמודות ${missing.join(', ')}`);
+        const kind = row['סוג'];
+        const text = row['ערך'].replace(/`/g, '').trim();
+        let shown = text;
+        if (kind === 'צבע') {
+          const color = colorsIn(text)[0];
+          if (!color || !/^#[0-9A-F]{6}$/.test(color.hex)) return bad('צבע');
+          tokens.colors.set(color.hex, row['שם ואיפה'].replace(/`/g, ''));
+          shown = color.hex;
+        } else if (kind === 'צל') {
+          if (colorsIn(text).length === 0) return bad('צל');
+          shown = normalizeShadow(text);
+          tokens.shadow.add(shown);
+        } else if (kind === 'קצב תנועה') {
+          shown = text.match(EASINGS)?.[0].replace(/\s/g, '');
+          if (!shown) return bad('קצב תנועה');
+          tokens.easings.add(shown);
+        } else if (!kinds[kind] || !/^\d*\.?\d+(px|ms)?$/.test(text)) {
+          return bad(`${kind} ${text}`);
+        } else {
+          addNumber(kinds[kind], text);
+          const unit = kind === 'גובה שורה' ? '' : kind === 'משך תנועה' ? 'ms' : 'px';
+          shown = `${parseFloat(text)}${unit}`;
+        }
+        tokens.added.add(`${kind} ${shown}`);
+        return;
+      }
 
       if (category === 'typography') {
         const font = (row['פונט ומשקל'] ?? '').match(/^(.*?)\s+(\d{3}|Medium|Regular|Bold)$/);
@@ -163,6 +216,12 @@ export function readDesignDoc(markdown) {
     }
   }
 
+  // No table may allow what the locked principles rule out.
+  for (const { kind, value, label } of allowedValues(tokens)) {
+    const rule = breaksLock(kind, value, tokens.locks);
+    if (rule) errors.push(`docs/design.md: ${label} סותר עיקרון נעול (${rule})`);
+  }
+
   // The prose and the tables may not disagree about colors.
   lines.forEach((line, index) => {
     if (insideTables.has(index)) return;
@@ -178,27 +237,28 @@ export function readDesignDoc(markdown) {
   return { tokens, errors };
 }
 
-/** Flat list of everything allowed, to show what a PR adds to or removes from the document. */
-export function listTokens(tokens) {
+/** Everything allowed, one item per value. `label` is also how the "added" table names it. */
+export function allowedValues(tokens) {
+  const item = (kind, value, label = `${kind} ${value}`) => ({ kind, value, label });
   const numbers = (label, rule, unit = 'px') => [
-    ...[...rule.values].map((v) => `${label} ${v}${unit}`),
-    ...rule.steps.map((v) => `${label} בכפולות של ${v}${unit}`),
-    ...rule.mins.map((v) => `${label} מ-${v}${unit} ומעלה`),
+    ...[...rule.values].map((v) => item(label, `${v}${unit}`)),
+    ...rule.steps.map((v) => item(label, `${v}${unit}`, `${label} בכפולות של ${v}${unit}`)),
+    ...rule.mins.map((v) => item(label, `${v}${unit}`, `${label} מ-${v}${unit} ומעלה`)),
   ];
   return [
-    ...[...tokens.colors.keys()].map((hex) => `צבע ${hex}`),
-    ...[...tokens.fonts].map((font) => `פונט ${font}`),
+    ...[...tokens.colors.keys()].map((hex) => item('צבע', hex)),
+    ...[...tokens.fonts].map((font) => item('פונט', font)),
     ...numbers('גודל טקסט', tokens.sizes),
     ...numbers('משקל', tokens.weights, ''),
     ...numbers('גובה שורה', tokens.lineHeights, ''),
     ...numbers('פינה', tokens.radius),
-    ...(tokens.radiusFull ? ['פינה מלאה'] : []),
+    ...(tokens.radiusFull ? [item('פינה', 'full')] : []),
     ...numbers('ריווח', tokens.spacing),
-    ...[...tokens.shadow].map((shadow) => `צל ${shadow}`),
+    ...[...tokens.shadow].map((shadow) => item('צל', shadow)),
     ...numbers('עובי קו', tokens.border),
     ...numbers('טשטוש', tokens.blur),
     ...numbers('עובי אייקון', tokens.iconStroke),
     ...numbers('משך תנועה', tokens.durations, 'ms'),
-    ...[...tokens.easings].map((easing) => `קצב תנועה ${easing}`),
+    ...[...tokens.easings].map((easing) => item('קצב תנועה', easing)),
   ];
 }

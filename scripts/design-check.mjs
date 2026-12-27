@@ -9,7 +9,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { newViolations } from './design-check/compare.mjs';
-import { listTokens, readDesignDoc } from './design-check/doc.mjs';
+import { allowedValues, readDesignDoc } from './design-check/doc.mjs';
+import { breaksLock } from './design-check/locks.mjs';
 import { scanApp } from './design-check/scan.mjs';
 import { closest } from './design-check/suggest.mjs';
 
@@ -100,34 +101,52 @@ async function main() {
   }
   const added = newViolations(before.violations, now.violations);
 
-  // What this change allows from now on. Not a failure, but nobody should miss it.
+  // What this change allows from now on. New values belong in the one list Shira reviews.
   let docChanges = [];
+  const docErrors = [];
   try {
     const oldDoc = readDesignDoc(git('show', `${commit}:${DOC}`).toString());
     if (oldDoc.errors.length === 0) {
-      const then = new Set(listTokens(oldDoc.tokens));
-      const today = new Set(listTokens(tokens));
+      const then = new Set(allowedValues(oldDoc.tokens).map((v) => v.label));
+      const today = new Set(allowedValues(tokens).map((v) => v.label));
+      const fresh = [...today].filter((label) => !then.has(label));
+      const locks = (t) => JSON.stringify([...t.locks].sort());
+      const locksChanged = locks(oldDoc.tokens) !== locks(tokens);
       docChanges = [
-        ...[...today].filter((t) => !then.has(t)).map((t) => `נוסף: ${t}`),
-        ...[...then].filter((t) => !today.has(t)).map((t) => `ירד: ${t}`),
+        ...fresh.map((label) => `נוסף: ${label}`),
+        ...[...then].filter((label) => !today.has(label)).map((label) => `ירד: ${label}`),
+        ...(locksChanged ? ['העקרונות הנעולים השתנו'] : []),
       ];
+      if (!process.env.DESIGN_OWNER) {
+        for (const label of fresh.filter((name) => !tokens.added.has(name))) {
+          docErrors.push(`${label}: ערך חדש נרשם רק בטבלה ״ערכים שנוספו״`);
+        }
+        if (locksChanged) docErrors.push('רק PR של שירה יכול לשנות את העקרונות הנעולים');
+      }
     }
   } catch {
     // The document did not exist yet.
   }
 
+  const locked = (v) => breaksLock(v.kind, v.value, tokens.locks);
   const result =
-    added.length === 0
-      ? 'אין חריגות חדשות משפת העיצוב.'
-      : `נוספו ${plural(added.length)} משפת העיצוב.`;
+    added.length > 0
+      ? `נוספו ${plural(added.length)} משפת העיצוב.`
+      : docErrors.length > 0
+        ? 'צריך לתקן את מסמך העיצוב.'
+        : 'אין חריגות חדשות משפת העיצוב.';
   const debt = `חריגות ישנות שנשארו באפליקציה: ${now.violations.length - added.length} (לפני השינוי: ${before.violations.length}).`;
-  const help = `משתמשים בערך שמופיע ב-${DOC}. אם צריך ערך חדש, מוסיפים אותו שם באישור של שירה.`;
+  const help = `משתמשים בערך שמופיע ב-${DOC}. אם אף ערך קיים לא מתאים, מוסיפים אחד לטבלה ״ערכים שנוספו״ לפי הפרק ״כשחסר ערך״. לא צריך אישור.`;
 
   for (const v of added) {
     const near = closest(v, tokens);
-    const message = `${v.kind} ${v.value} לא מופיע במסמך העיצוב (${v.source}).${near ? ` הכי קרוב: ${near}.` : ''}`;
+    const message = `${v.kind} ${v.value} לא מופיע במסמך העיצוב (${v.source}).${locked(v) ? ` הוא גם סותר עיקרון נעול (${locked(v)}), ואי אפשר להוסיף אותו.` : ''}${near ? ` הכי קרוב: ${near}.` : ''}`;
     console.log(`${v.file}:${v.line}  ${message}`);
     annotate('error', v.file, v.line, message);
+  }
+  for (const error of docErrors) {
+    console.log(`${DOC}  ${error}`);
+    annotate('error', DOC, 1, error);
   }
   console.log(`\n${result}\n${debt}`);
   if (added.length > 0) console.log(help);
@@ -144,6 +163,7 @@ async function main() {
     [
       `<div dir="rtl">\n\n## ${result}\n`,
       added.length > 0 ? `${table(added, tokens)}\n\n${help}\n` : '',
+      docErrors.length > 0 ? `${docErrors.map((e) => `- ${e}`).join('\n')}\n` : '',
       debt,
       now.exceptions.length > 0
         ? `\n**חריגות שסומנו בכוונה**\n\n${now.exceptions.map((v) => `- \`${v.file}:${v.line}\` ${v.kind} ${v.value}: ${v.reason}`).join('\n')}`
@@ -154,7 +174,7 @@ async function main() {
       '\n</div>',
     ].join('\n'),
   );
-  return added.length > 0 ? 1 : 0;
+  return added.length > 0 || docErrors.length > 0 ? 1 : 0;
 }
 
 process.exitCode = await main();
