@@ -44,6 +44,7 @@ export function AuthScreen({
   const [accepted, setAccepted] = useState(false);
   const [doc, setDoc] = useState<LegalDocKey | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -66,9 +67,41 @@ export function AuthScreen({
   const isValidEmail = (val: string): boolean =>
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim());
 
+  const handleGoogleSignIn = async () => {
+    if (submitting || googleSubmitting) return;
+    if (!supabase) {
+      playLocked();
+      setErrorMsg(HE.setupNotice.title);
+      return;
+    }
+
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    playClick();
+    setGoogleSubmitting(true);
+
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin,
+        },
+      });
+      if (error) {
+        playLocked();
+        setErrorMsg(mapAuthErrorToHebrew(error.message));
+        setGoogleSubmitting(false);
+      }
+    } catch {
+      playLocked();
+      setErrorMsg(HE.auth.errors.generic);
+      setGoogleSubmitting(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (submitting) return;
+    if (submitting || googleSubmitting) return;
     if (!supabase) {
       playLocked();
       setErrorMsg(HE.setupNotice.title);
@@ -288,30 +321,63 @@ export function AuthScreen({
         <div className="relative z-10 kviyus-modal-card p-6 animate-card-spring-enter">
           {/* Segmented Sign In / Sign Up Switcher */}
           {(cardMode === 'signin' || cardMode === 'signup') && (
-            <div className="grid grid-cols-2 gap-1.5 bg-[#EBEDF8] p-1.5 rounded-2xl mb-5">
+            <>
+              <div className="grid grid-cols-2 gap-1.5 bg-[#EBEDF8] p-1.5 rounded-2xl mb-5">
+                <button
+                  type="button"
+                  onClick={() => switchMode('signin')}
+                  className={`py-2.5 rounded-xl text-xs font-medium transition-all ${
+                    cardMode === 'signin'
+                      ? 'bg-kviyus-surface text-kviyus-fg shadow-sm'
+                      : 'text-kviyus-muted hover:text-kviyus-fg'
+                  }`}
+                >
+                  {HE.auth.signInTab}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchMode('signup')}
+                  className={`py-2.5 rounded-xl text-xs font-medium transition-all ${
+                    cardMode === 'signup'
+                      ? 'bg-kviyus-surface text-kviyus-fg shadow-sm'
+                      : 'text-kviyus-muted hover:text-kviyus-fg'
+                  }`}
+                >
+                  {HE.auth.signUpTab}
+                </button>
+              </div>
+
               <button
                 type="button"
-                onClick={() => switchMode('signin')}
-                className={`py-2.5 rounded-xl text-xs font-medium transition-all ${
-                  cardMode === 'signin'
-                    ? 'bg-kviyus-surface text-kviyus-fg shadow-sm'
-                    : 'text-kviyus-muted hover:text-kviyus-fg'
-                }`}
+                onClick={handleGoogleSignIn}
+                disabled={submitting || googleSubmitting}
+                className="w-full h-[54px] px-7 rounded-2xl bg-kviyus-card border border-kviyus-sky text-kviyus-fg text-[17px] leading-[1.2] font-medium shadow-[0_10px_30px_rgba(58,60,102,0.10)] inline-flex items-center justify-center gap-3 transition-transform active:scale-[0.985] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-kviyus-fg focus-visible:outline-offset-[3px] disabled:bg-kviyus-sky disabled:text-kviyus-muted disabled:shadow-none disabled:cursor-default"
               >
-                {HE.auth.signInTab}
+                <img
+                  src="/icons/google-logo.svg"
+                  alt=""
+                  aria-hidden="true"
+                  className="w-5 h-5 shrink-0 select-none pointer-events-none"
+                />
+                <span>
+                  {googleSubmitting
+                    ? HE.auth.loadingBtn
+                    : HE.auth.continueWithGoogleBtn}
+                </span>
               </button>
-              <button
-                type="button"
-                onClick={() => switchMode('signup')}
-                className={`py-2.5 rounded-xl text-xs font-medium transition-all ${
-                  cardMode === 'signup'
-                    ? 'bg-kviyus-surface text-kviyus-fg shadow-sm'
-                    : 'text-kviyus-muted hover:text-kviyus-fg'
-                }`}
+
+              <div
+                className="flex items-center gap-3 my-4"
+                role="separator"
+                aria-label={HE.auth.orDivider}
               >
-                {HE.auth.signUpTab}
-              </button>
-            </div>
+                <span className="h-px flex-1 bg-kviyus-sky" aria-hidden="true" />
+                <span className="text-sm font-normal text-kviyus-muted">
+                  {HE.auth.orDivider}
+                </span>
+                <span className="h-px flex-1 bg-kviyus-sky" aria-hidden="true" />
+              </div>
+            </>
           )}
 
           {/* Forgot Password Header */}
@@ -505,7 +571,7 @@ export function AuthScreen({
             {/* Primary .glow-button CTA */}
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || googleSubmitting}
               className="glow-button mt-2 w-full"
             >
               <span>

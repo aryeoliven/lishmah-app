@@ -83,7 +83,10 @@ type AppMode = 'home' | 'study' | 'quiz';
 
 function getSessionDisplayName(session: Session | null): string {
   if (!session?.user) return HE.account.defaultReaderName;
-  const metaName = session.user.user_metadata?.display_name;
+  const metaName =
+    session.user.user_metadata?.display_name ??
+    session.user.user_metadata?.full_name ??
+    session.user.user_metadata?.name;
   if (typeof metaName === 'string' && metaName.trim()) {
     return metaName.trim();
   }

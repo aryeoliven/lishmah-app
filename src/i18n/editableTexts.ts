@@ -341,6 +341,8 @@ export const TEXT_SECTIONS: TextSection[] = [
     ['auth.invitedPill', 'מי שהגיע מהזמנה'],
     ['auth.signInTab', 'לשונית'],
     ['auth.signUpTab', 'לשונית'],
+    ['auth.continueWithGoogleBtn', 'כפתור התחברות עם גוגל'],
+    ['auth.orDivider', 'הקו המפריד בין גוגל למייל'],
     ['auth.displayNameLabel', 'שדה השם'],
     ['auth.displayNamePlaceholder', 'רמז בשדה השם'],
     ['auth.emailLabel', 'שדה המייל'],

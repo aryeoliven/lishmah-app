@@ -28,6 +28,8 @@ export const HE = {
     invitedPill: 'מחכים לך בחבורה! נשאר רק להתחבר',
     signInTab: 'התחברות',
     signUpTab: 'הרשמה',
+    continueWithGoogleBtn: 'המשך עם Google',
+    orDivider: 'או',
     displayNameLabel: 'השם שלך',
     displayNamePlaceholder: 'איך נקרא לך?',
     emailLabel: 'אימייל',
