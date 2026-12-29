@@ -941,7 +941,7 @@ export function App() {
     offline && activeTab === 'path' && currentWeekParasha !== null;
 
   return (
-    <div className="min-h-[100dvh] isolate w-full max-w-full overflow-x-hidden bg-sand flex justify-center">
+    <div className="min-h-[100dvh] isolate w-full max-w-full overflow-x-clip bg-sand flex justify-center">
       {/* Global Floating "שכוייח" Celebration Popup Across Any Active Screen */}
       <ShkoyachPopup
         userId={activeUserId}

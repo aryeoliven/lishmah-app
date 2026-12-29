@@ -108,6 +108,8 @@
     min-height: 100dvh;
     background-color: var(--color-sand);
     overflow-x: hidden;
+    /* hidden makes the body its own scroller, and then nothing inside can stay in view */
+    overflow-x: clip;
     max-width: 100%;
   }
 
