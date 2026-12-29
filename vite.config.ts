@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { APP_ADDRESS } from './src/data/appAddress';
 
 // Node's process, typed locally (the project has no @types/node)
 declare const process: { env: Record<string, string | undefined> };
@@ -27,8 +28,16 @@ function versionFile(): Plugin {
   };
 }
 
+// index.html cannot import, so the address is filled in here.
+function appAddress(): Plugin {
+  return {
+    name: 'lishmah-app-address',
+    transformIndexHtml: (html) => html.replaceAll('%APP_ADDRESS%', APP_ADDRESS),
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), versionFile()],
+  plugins: [react(), versionFile(), appAddress()],
   define: {
     __APP_BUILD_ID__: JSON.stringify(BUILD_ID),
   },
