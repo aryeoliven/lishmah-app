@@ -27,7 +27,7 @@ React 18 + Vite + TypeScript + Tailwind 3, Supabase, texts from the Sefaria API.
 - Defined as CSS variables in `src/styles/theme.css` (`:root`: `--color-*`, `--text-*`, `--font-*`, `--radius-*`, `--shadow-soft`).
 - `tailwind.config.js` replaces Tailwind's own colors, sizes, radii and shadows with them, so `text-gray-500` or `rounded-xl` do not exist. Text sizes are named by their pixels: `text-20`.
 - A new token needs both: a variable in `theme.css` and a mapping in `tailwind.config.js`.
-- No shadcn. Components are hand-written Tailwind using existing tokens only. Do not install shadcn and do not add a token without Shira's approval.
+- No shadcn. Components are hand-written Tailwind using existing tokens. Do not install shadcn. When a value is missing, add it yourself as described in "When a design value is missing".
 
 Design language: `docs/design.md` (screens and references in `docs/design/`). Every design change updates it in the same PR.
 
@@ -38,7 +38,19 @@ Design language: `docs/design.md` (screens and references in `docs/design/`). Ev
 - The allowed values are read from the tables in `docs/design.md` that follow a `<!-- design-tokens: ... -->` line. To change the design, edit those tables and `theme.css`; never put values in the check itself.
 - Tokens are followed to their final value, so using an existing token whose value is not in the document also fails.
 - Violations that were there before the branch do not fail. Nothing is stored: the branch is compared with the commit it started from. `npm run check:design -- --all` lists everything left to fix.
-- Do not add a value to the tables, or a `design-exception: <reason>` comment, without Shira's approval. Do not weaken the check to make a PR pass.
+- Do not weaken the check to make a PR pass.
+
+### When a design value is missing
+
+Decide yourself. Do not ask Shira or the person you work with, and do not stop to wait for approval (Shira's decision, 27.12.2026).
+
+1. Reuse the existing value whose role fits. The check prints the closest one, but choose by role, not only by number.
+2. Only if none fits, derive a new value with the rules in `docs/design.md`, "כשחסר ערך".
+3. Add one row for it to the "ערכים שנוספו" table there, in the same PR: kind, value, name and place, why an existing value was not enough, date. Write it in simple Hebrew, because Shira reads this list. The check accepts the value from then on.
+4. A new color, text size or radius also becomes a token in `theme.css` and `tailwind.config.js`.
+5. List the values you added in the PR description.
+
+New values go only into that table, never into the other tables. Do not change or remove an existing value to solve one screen. The "עקרונות נעולים" table (no green, two fonts, one shadow, and so on) is not yours to change: the check rejects values and `design-exception: <reason>` comments that break it, and only a PR opened by Shira may edit it. If a request needs a locked principle broken, build the closest version that keeps it and say so in the PR.
 
 ## Run and check
 

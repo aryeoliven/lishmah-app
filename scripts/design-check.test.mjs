@@ -21,6 +21,8 @@ const DOC = [
   table('blur', '| ערך | איפה |', '| `18px` | x |'),
   table('icon-stroke', '| ערך | איפה |', '| `1.5px` | x |'),
   table('motion', '| משך | easing |', '| 120ms | `ease-out` |', '| `4000ms+` | `ease-in-out` |'),
+  table('locked', '| ערך | x |', '| `no-hue 65-200` | x |', '| `fonts Heebo, Keter YG` | x |', '| `weights 400, 500` | x |', '| `min-text 13px` | x |', '| `max-border 1px` | x |', '| `max-radius 16px` | x |', '| `one-shadow` | x |', '| `no-italic` | x |', '| `no-letter-spacing` | x |'),
+  table('added', '| סוג | ערך | שם ואיפה | למה ערך קיים לא הספיק | תאריך |'),
 ].join('\n');
 
 const temp = join(dirname(fileURLToPath(import.meta.url)), '..', 'node_modules', '.tmp');
@@ -133,4 +135,50 @@ test('a broken document fails loudly', () => {
   assert.match(readDesignDoc(DOC.replace('design-tokens: radius', 'x')).errors[0], /radius/);
   assert.match(readDesignDoc(`${DOC}\nרקע #ABCDEF`).errors[0], /#ABCDEF/);
   assert.match(readDesignDoc(DOC.replace('Heebo 400', 'Heebo')).errors[0], /typography/);
+});
+
+const withAdded = (kind, value, why = 'x') => `${DOC}| ${kind} | \`${value}\` | x | ${why} | 1.1.2027 |\n`;
+
+test('a value in the "added" list is allowed', async () => {
+  const uses = {
+    'צבע #445566': 'bg-[#445566]', 'גודל טקסט 19px': 'text-[19px]', 'גובה שורה 1.3': 'leading-[1.3]',
+    'פינה 6px': 'rounded-md', 'ריווח 6px': 'p-1.5', 'טשטוש 4px': 'blur-[4px]',
+    'משך תנועה 300ms': 'duration-300',
+  };
+  await Promise.all(Object.entries(uses).map(async ([label, name]) => {
+    const [, kind, value] = label.match(/^(\D+?) (#?\d.*)$/);
+    const code = jsx(`export const A = () => <p className="${name}" />;`);
+    assert.equal((await found(code)).length, 1, label);
+    assert.deepEqual(await found(code, withAdded(kind, value)), [], label);
+  }));
+});
+
+test('an added value needs every column and a known kind', () => {
+  assert.match(readDesignDoc(withAdded('צבע', '#445566', '')).errors[0], /למה/);
+  assert.match(readDesignDoc(withAdded('פונט', 'Rubik')).errors[0], /פונט/);
+});
+
+test('locked principles hold for the whole document', () => {
+  const locked = {
+    'צבע': ['#22C55E', '#0D9488'], 'גודל טקסט': ['11px'], 'עובי קו': ['2px'],
+    'צל': ['0 4px 12px #112233'], 'פינה': ['24px'],
+  };
+  for (const [kind, values] of Object.entries(locked)) {
+    for (const value of values) {
+      assert.match(readDesignDoc(withAdded(kind, value)).errors[0] ?? '', /נעול/, value);
+    }
+  }
+  assert.match(readDesignDoc(DOC.replace('Heebo 400', 'Rubik 400')).errors[0], /נעול/);
+  assert.match(readDesignDoc(DOC.replace('Heebo 400', 'Heebo 700')).errors[0], /נעול/);
+  assert.match(readDesignDoc(DOC.replace('no-italic', 'no-fun')).errors[0], /no-fun/);
+});
+
+test('an exception cannot break a locked principle', async () => {
+  const code = jsx("export const A = () => <p className=\"bg-green-500 italic p-[7px]\" />; // design-exception: x");
+  assert.deepEqual(await found(code), ['סגנון טקסט italic', 'צבע #22C55E']);
+});
+
+test('reads classes with a comma in them', async () => {
+  const code = 'export const A = () => <p className="shadow-[0_4px_12px_rgba(17,34,51,0.1)]" />;';
+  assert.equal((await found(jsx(code))).length, 1);
 });

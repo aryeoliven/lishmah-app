@@ -30,3 +30,6 @@ jobs:
         run: npm run test:design
       - name: Check the design values
         run: npm run check:design -- --base HEAD^1
+        env:
+          # Only Shira's PRs may change the locked principles and the main tables.
+          DESIGN_OWNER: ${{ github.event.pull_request.user.login == 'shiraOliN' && '1' || '' }}
