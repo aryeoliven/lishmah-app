@@ -4,12 +4,15 @@
 //   npm run check:design -- --all   everything in the app that is not in the document
 //   npm run check:design -- --base <commit>
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { newViolations } from './design-check/compare.mjs';
-import { listTokens, readDesignDoc } from './design-check/doc.mjs';
+import { componentProblems, newComponents } from './design-check/components.mjs';
+import { allowedValues, readDesignDoc } from './design-check/doc.mjs';
+import { breaksLock } from './design-check/locks.mjs';
+import { lookReport } from './design-check/report.mjs';
 import { scanApp } from './design-check/scan.mjs';
 import { closest } from './design-check/suggest.mjs';
 
@@ -25,6 +28,16 @@ const annotate = (level, file, line, message) => {
   const text = message.replace(/%/g, '%25').replace(/\r?\n/g, '%0A');
   console.log(`::${level} file=${file},line=${line},title=שפת העיצוב::${text}`);
 };
+/** What to do about a violation, in one sentence. */
+function advice(v, tokens) {
+  const near = closest(v, tokens);
+  if (v.kind !== 'רכיב') return near ? ` הכי קרוב: ${near}.` : '';
+  return near
+    ? ` משתמשים ברכיב ${near}.`
+    : ' אין עדיין רכיב כזה: בונים אותו ב-src/components/ui לפי הפרק ״כשחסר רכיב״.';
+}
+const problemOf = (v) =>
+  v.kind === 'רכיב' ? `${v.value} צויר מחוץ לרכיבים המשותפים` : `${v.kind} ${v.value} לא מופיע במסמך העיצוב`;
 const plural = (n) => (n === 1 ? 'חריגה אחת' : `${n} חריגות`);
 
 function baseCommit() {
@@ -87,6 +100,7 @@ async function main() {
   const now = await scanApp(ROOT, tokens);
   if (args.includes('--all')) {
     printAll(now.violations);
+    componentProblems(now.components, tokens).forEach((p) => console.log(`${p.file}:${p.line}  ${p.text}`));
     return 0;
   }
 
@@ -100,34 +114,63 @@ async function main() {
   }
   const added = newViolations(before.violations, now.violations);
 
-  // What this change allows from now on. Not a failure, but nobody should miss it.
+  // What this change allows from now on. New values belong in the one list Shira reviews.
   let docChanges = [];
+  let newValues = [];
+  const docErrors = [];
+  const unlisted = componentProblems(now.components, tokens);
   try {
     const oldDoc = readDesignDoc(git('show', `${commit}:${DOC}`).toString());
     if (oldDoc.errors.length === 0) {
-      const then = new Set(listTokens(oldDoc.tokens));
-      const today = new Set(listTokens(tokens));
+      const then = new Set(allowedValues(oldDoc.tokens).map((v) => v.label));
+      const today = new Set(allowedValues(tokens).map((v) => v.label));
+      const fresh = [...today].filter((label) => !then.has(label));
+      newValues = fresh;
+      const locks = (t) => JSON.stringify([...t.locks].sort());
+      const locksChanged = locks(oldDoc.tokens) !== locks(tokens);
       docChanges = [
-        ...[...today].filter((t) => !then.has(t)).map((t) => `נוסף: ${t}`),
-        ...[...then].filter((t) => !today.has(t)).map((t) => `ירד: ${t}`),
+        ...fresh.map((label) => `נוסף: ${label}`),
+        ...[...then].filter((label) => !today.has(label)).map((label) => `ירד: ${label}`),
+        ...(locksChanged ? ['העקרונות הנעולים השתנו'] : []),
       ];
+      if (!process.env.DESIGN_OWNER) {
+        for (const label of fresh.filter((name) => !tokens.added.has(name))) {
+          docErrors.push(`${label}: ערך חדש נרשם רק בטבלה ״ערכים שנוספו״`);
+        }
+        for (const name of tokens.components.keys()) {
+          if (!oldDoc.tokens.components.has(name) && !tokens.addedComponents.has(name)) {
+            docErrors.push(`${name}: רכיב חדש נרשם רק בטבלה ״רכיבים שנוספו״`);
+          }
+        }
+        if (locksChanged) docErrors.push('רק PR של שירה יכול לשנות את העקרונות הנעולים');
+      }
     }
   } catch {
     // The document did not exist yet.
   }
 
+  const locked = (v) => breaksLock(v.kind, v.value, tokens);
   const result =
-    added.length === 0
-      ? 'אין חריגות חדשות משפת העיצוב.'
-      : `נוספו ${plural(added.length)} משפת העיצוב.`;
+    added.length > 0
+      ? `${added.length === 1 ? 'נוספה' : 'נוספו'} ${plural(added.length)} משפת העיצוב.`
+      : docErrors.length + unlisted.length > 0
+        ? 'צריך לתקן את מסמך העיצוב.'
+        : 'אין חריגות חדשות משפת העיצוב.';
   const debt = `חריגות ישנות שנשארו באפליקציה: ${now.violations.length - added.length} (לפני השינוי: ${before.violations.length}).`;
-  const help = `משתמשים בערך שמופיע ב-${DOC}. אם צריך ערך חדש, מוסיפים אותו שם באישור של שירה.`;
+  const help = `משתמשים בערך שמופיע ב-${DOC}. אם אף ערך קיים לא מתאים, מוסיפים אחד לטבלה ״ערכים שנוספו״ לפי הפרק ״כשחסר ערך״. רכיב חסר בונים לפי הפרק ״כשחסר רכיב״. לא צריך אישור.`;
 
   for (const v of added) {
-    const near = closest(v, tokens);
-    const message = `${v.kind} ${v.value} לא מופיע במסמך העיצוב (${v.source}).${near ? ` הכי קרוב: ${near}.` : ''}`;
+    const message = `${problemOf(v)} (${v.source}).${locked(v) ? ` הוא גם סותר עיקרון נעול (${locked(v)}), ואי אפשר להוסיף אותו.` : ''}${advice(v, tokens)}`;
     console.log(`${v.file}:${v.line}  ${message}`);
     annotate('error', v.file, v.line, message);
+  }
+  for (const error of docErrors) {
+    console.log(`${DOC}  ${error}`);
+    annotate('error', DOC, 1, error);
+  }
+  for (const p of unlisted) {
+    console.log(`${p.file}:${p.line}  ${p.text}`);
+    annotate('error', p.file, p.line, p.text);
   }
   console.log(`\n${result}\n${debt}`);
   if (added.length > 0) console.log(help);
@@ -140,10 +183,24 @@ async function main() {
     annotate('warning', DOC, 1, `הערכים המותרים השתנו. ${docChanges.join(', ')}`);
   }
 
+  const look = {
+    components: newComponents(before.components, now.components, tokens),
+    values: newValues,
+    exceptions: newViolations(before.exceptions, now.exceptions),
+  };
+  const report = lookReport(look, process.env.GITHUB_HEAD_REF);
+  if (process.env.DESIGN_REPORT) writeFileSync(process.env.DESIGN_REPORT, report);
+  if (look.components.length > 0) {
+    console.log(`\nרכיבים חדשים. צריך לספר עליהם למי שביקש את העבודה:`);
+    look.components.forEach((c) => console.log(`  ${c.name}: ${c.purpose} (${c.file})`));
+  }
+  summary(report);
+
   summary(
     [
       `<div dir="rtl">\n\n## ${result}\n`,
       added.length > 0 ? `${table(added, tokens)}\n\n${help}\n` : '',
+      docErrors.length + unlisted.length > 0 ? `${[...docErrors, ...unlisted.map((p) => p.text)].map((e) => `- ${e}`).join('\n')}\n` : '',
       debt,
       now.exceptions.length > 0
         ? `\n**חריגות שסומנו בכוונה**\n\n${now.exceptions.map((v) => `- \`${v.file}:${v.line}\` ${v.kind} ${v.value}: ${v.reason}`).join('\n')}`
@@ -154,7 +211,7 @@ async function main() {
       '\n</div>',
     ].join('\n'),
   );
-  return added.length > 0 ? 1 : 0;
+  return added.length + docErrors.length + unlisted.length > 0 ? 1 : 0;
 }
 
 process.exitCode = await main();

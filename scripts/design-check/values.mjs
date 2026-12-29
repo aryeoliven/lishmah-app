@@ -62,6 +62,8 @@ export function colorsIn(text, { named = false } = {}) {
   return found.filter((color) => !color.clear);
 }
 
+export const fontKey = (name) => name.replace(/['"\s]/g, '').toLowerCase();
+
 /** Lengths in px. rem counts as 16px; other units depend on the context and are skipped. */
 export function lengthsIn(text) {
   return [...text.matchAll(/(?<![\w.#-])(-?\d*\.?\d+)(px|rem)\b/g)].map(

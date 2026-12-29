@@ -2,24 +2,30 @@ name: Design check
 
 on:
   pull_request:
+  # Also what reaches main without a PR. The release itself is checked in vite.config.ts.
+  push:
+    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
   group: design-check-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   design:
     name: שפת העיצוב
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      ready: ${{ steps.look.outputs.ready }}
+      report: ${{ steps.look.outputs.report }}
     steps:
-      # The PR merged into main; its first parent is main itself.
+      # On a PR this is the PR merged into main; its first parent is main itself.
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 2
+          fetch-depth: ${{ github.event_name == 'push' && '0' || '2' }}
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
@@ -29,4 +35,44 @@ jobs:
       - name: Test the check itself
         run: npm run test:design
       - name: Check the design values
-        run: npm run check:design -- --base HEAD^1
+        run: npm run check:design -- --base "$BASE"
+        env:
+          BASE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
+          DESIGN_REPORT: ${{ runner.temp }}/design-report.md
+          # Only Shira's PRs may change the locked principles and the main tables. On main that was already decided in the PR.
+          DESIGN_OWNER: ${{ (github.event_name == 'push' || github.event.pull_request.user.login == 'shiraOliN') && '1' || '' }}
+      - name: Keep the list of what is new
+        id: look
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: |
+          [ -f "$RUNNER_TEMP/design-report.md" ] || exit 0
+          end="end-$(openssl rand -hex 8)"
+          { echo "ready=yes"; echo "report<<$end"; cat "$RUNNER_TEMP/design-report.md"; echo; echo "$end"; } >> "$GITHUB_OUTPUT"
+
+  # Tells whoever opened the PR what was added to the design, in one comment that is kept up
+  # to date. A separate job, so the code of the PR never runs with permission to write.
+  tell:
+    name: מה נוסף לעיצוב
+    needs: design
+    if: ${{ !cancelled() && needs.design.outputs.ready == 'yes' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Write the comment
+        env:
+          REPORT: ${{ needs.design.outputs.report }}
+          GH_TOKEN: ${{ github.token }}
+          COMMENTS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments
+          COMMENT: repos/${{ github.repository }}/issues/comments
+        run: |
+          mark='<!-- design-report -->'
+          id=$(gh api --paginate "$COMMENTS" --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$mark\"))) | .id" | head -n 1)
+          if [ -n "${REPORT//[[:space:]]/}" ]; then
+            printf '%s\n%s\n' "$mark" "$REPORT" > body.md
+            if [ -n "$id" ]; then gh api -X PATCH "$COMMENT/$id" -F body=@body.md --silent
+            else gh api "$COMMENTS" -F body=@body.md --silent; fi
+          elif [ -n "$id" ]; then
+            gh api -X DELETE "$COMMENT/$id"
+          fi
