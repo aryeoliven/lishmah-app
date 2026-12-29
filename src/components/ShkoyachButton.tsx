@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { HE } from '../i18n/he';
 import { playShkoyach, playVictory } from '../utils/sound';
-import { Character, Icon } from './ui';
+import { Character, Icon, IconButton } from './ui';
 
 /** Taps closer together than this count as one streak */
 const COMBO_WINDOW_MS = 2500;
@@ -222,17 +222,13 @@ export function ShkoyachButton({ memberName, onSend }: ShkoyachButtonProps) {
 
   return (
     <div className="relative shrink-0">
-      <button
+      <IconButton
         ref={buttonRef}
-        type="button"
+        name="thumbs-up"
+        label={HE.chavura.sendShkoyachAria(memberName)}
+        tone={combo > 0 ? 'blue' : 'white'}
         onClick={handleTap}
-        aria-label={HE.chavura.sendShkoyachAria(memberName)}
-        className={`flex h-11 w-11 items-center justify-center rounded-control transition-colors ${
-          combo > 0 ? 'bg-blue text-white' : 'bg-white text-ink'
-        }`}
-      >
-        <Icon name="thumbs-up" />
-      </button>
+      />
 
       {combo > 1 && (
         <span

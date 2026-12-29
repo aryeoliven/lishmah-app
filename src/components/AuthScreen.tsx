@@ -4,9 +4,21 @@ import { supabase } from '../lib/supabase';
 import { getAppOrigin } from '../utils/appUrl';
 import { getVisitOrigin } from '../utils/visitOrigin';
 import { playClick, playLocked, playStamp } from '../utils/sound';
-import { BrandLogo } from './BrandLogo';
 import { LegalDocModal, type LegalDocKey } from './LegalDocModal';
-import { Button, Character, Field, FormError, Icon, IconButton, Kicker, LinkButton, Tabs } from './ui';
+import {
+  BrandLogo,
+  Button,
+  Character,
+  Checkbox,
+  Field,
+  FormError,
+  Icon,
+  IconButton,
+  InlineLink,
+  Kicker,
+  LinkButton,
+  Tabs,
+} from './ui';
 
 type AuthMode = 'welcome' | 'signin' | 'signup' | 'forgot' | 'recovery';
 type ErrorPlace = 'name' | 'email' | 'password' | 'consent' | 'form';
@@ -210,16 +222,14 @@ export function AuthScreen({
   };
 
   const docLink = (key: LegalDocKey) => (
-    <button
-      type="button"
+    <InlineLink
       onClick={() => {
         playClick();
         setDoc(key);
       }}
-      className="text-blue"
     >
       {HE.legal.docs[key].title}
-    </button>
+    </InlineLink>
   );
   const errorAt = (place: ErrorPlace) => (error?.place === place ? error.text : null);
   const busy = submitting || googleSubmitting;
@@ -401,41 +411,17 @@ export function AuthScreen({
         )}
 
         {mode === 'signup' && (
-          <div>
-            <div className="flex items-start gap-2.5">
-              <span className="relative -m-2.5 h-11 w-11 shrink-0 p-2.5">
-                <input
-                  id="auth-consent"
-                  type="checkbox"
-                  checked={accepted}
-                  onChange={(event) => {
-                    setAccepted(event.target.checked);
-                    setError(null);
-                  }}
-                  aria-labelledby="auth-consent-text"
-                  aria-invalid={error?.place === 'consent'}
-                  className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                />
-                <span
-                  aria-hidden="true"
-                  className={`pointer-events-none flex h-6 w-6 items-center justify-center rounded-control border-2 peer-focus-visible:border-blue ${
-                    accepted
-                      ? 'border-ink bg-ink text-white'
-                      : error?.place === 'consent'
-                      ? 'border-red bg-white'
-                      : 'border-transparent bg-white'
-                  }`}
-                >
-                  {accepted && <Icon name="check" size={20} />}
-                </span>
-              </span>
-              <p id="auth-consent-text" className="text-16">
-                <label htmlFor="auth-consent">{HE.legal.consentBefore}</label> {docLink('terms')}{' '}
-                {HE.legal.consentAnd} {docLink('privacy')}
-              </p>
-            </div>
-            {errorAt('consent') && <FormError>{errorAt('consent')}</FormError>}
-          </div>
+          <Checkbox
+            checked={accepted}
+            onChange={(checked) => {
+              setAccepted(checked);
+              setError(null);
+            }}
+            error={errorAt('consent')}
+            label={HE.legal.consentBefore}
+          >
+            {docLink('terms')} {HE.legal.consentAnd} {docLink('privacy')}
+          </Checkbox>
         )}
 
         {errorAt('form') && <FormError>{errorAt('form')}</FormError>}

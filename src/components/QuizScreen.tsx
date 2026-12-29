@@ -16,7 +16,7 @@ import {
   playVictoryFanfare,
   setMusicContext,
 } from '../utils/sound';
-import { Button, Icon, IconButton, ProgressBar } from './ui';
+import { Answer, Button, Icon, IconButton, ProgressBar } from './ui';
 import { characterSrc } from './ui/Character';
 import { VictoryScreen } from './VictoryScreen';
 
@@ -31,10 +31,6 @@ interface QuizScreenProps {
     allSevenNowCompleted: boolean
   ) => void;
   onExit: () => void;
-}
-
-function hasHebrewNikud(text: string): boolean {
-  return /[\u0591-\u05C7]/.test(text);
 }
 
 export function QuizScreen({
@@ -207,23 +203,14 @@ export function QuizScreen({
     <div className="paper-horizon flex min-h-[100dvh] flex-1 select-none flex-col">
       <header className="pt-safe-3 flex items-center gap-1 px-3.5">
         {exitButton}
-        <div
-          role="progressbar"
-          aria-label={HE.quiz.progressAria}
-          aria-valuemin={0}
-          aria-valuemax={questions.length}
-          aria-valuenow={qIndex + 1}
-          aria-valuetext={HE.quiz.headerCounter(qIndex + 1, questions.length)}
-          className="flex flex-1 gap-2.5"
-        >
-          {questions.map((question, idx) => (
-            <ProgressBar
-              key={question.id}
-              className="flex-1"
-              value={idx < qIndex || (idx === qIndex && isAnswered) ? 1 : 0}
-            />
-          ))}
-        </div>
+        <ProgressBar
+          className="flex-1"
+          label={HE.quiz.progressAria}
+          valueText={HE.quiz.headerCounter(qIndex + 1, questions.length)}
+          value={questions.map((_, idx) =>
+            idx < qIndex || (idx === qIndex && isAnswered) ? 1 : 0
+          )}
+        />
         <span
           role="img"
           aria-label={HE.shop.priceAria(pearlsEarned)}
@@ -297,50 +284,5 @@ export function QuizScreen({
         )}
       </footer>
     </div>
-  );
-}
-
-/** Chosen: a blue line. After checking: the right answer is filled, a mistake gets a red line. */
-function Answer({
-  text,
-  badge,
-  selected,
-  correct,
-  answered,
-  onSelect,
-}: {
-  text: string;
-  badge?: string;
-  selected: boolean;
-  correct: boolean;
-  answered: boolean;
-  onSelect: () => void;
-}) {
-  const look = !answered
-    ? `bg-white ${selected ? 'border-blue' : 'border-transparent'}`
-    : correct
-    ? 'border-blue bg-blue text-white'
-    : selected
-    ? 'border-red bg-white'
-    : 'border-transparent bg-white opacity-50';
-
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={selected}
-      aria-disabled={answered}
-      onClick={onSelect}
-      className={`flex min-h-[48px] w-full items-center justify-between gap-3 rounded-control border-2 px-4 py-2 text-start transition-colors ${look}`}
-    >
-      <span
-        className={hasHebrewNikud(text) ? 'torah-text text-18 !leading-loose' : 'text-20 leading-snug'}
-      >
-        {badge && <span className="mb-1 block font-ui text-14 font-normal">{badge}</span>}
-        {text}
-      </span>
-      {answered && correct && <Icon name="check" />}
-      {answered && selected && !correct && <Icon name="close" size={22} />}
-    </button>
   );
 }

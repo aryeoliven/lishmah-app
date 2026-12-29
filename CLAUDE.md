@@ -7,7 +7,7 @@ React 18 + Vite + TypeScript + Tailwind 3, Supabase, texts from the Sefaria API.
 
 - `src/App.tsx`: app shell, screen routing and top-level state (no router library).
 - `src/components/`: one file per screen or visual piece (`StudyScreen`, `QuizScreen`, `ChavuraScreen`, `AdminPanel`, ...).
-- `src/components/ui/`: the shared pieces every screen is built from: `Button`, `Modal`, `Drawer`, `Field`, `Tabs`, `Chip`, `Toast`, `ProgressBar`, `Icon`, `Character`. Use them; do not draw a button or a modal again.
+- `src/components/ui/`: the shared pieces every screen is built from: buttons, fields, tabs, modals, the logo and more. The full list is the tables in `docs/design.md`, "רכיבים". Use them; do not draw a button or a modal again.
 - `src/services/`: all Supabase and Sefaria calls (`progressService`, `chavuraService`, `questionService`, `feedbackService`, `inviteService`, `usageService`, `sefaria`). Components should not query Supabase directly.
 - `src/lib/supabase.ts`: Supabase client. It is `null` when env vars are missing, so guard with `isSupabaseConfigured`.
 - `src/i18n/he.ts`: all UI copy (`HE` object). Put text here, not inline in components.
@@ -48,7 +48,7 @@ For every new screen, feature or fix that touches what users see, without being 
 
 - When Claude is about to finish (a hook in `.claude/settings.json`): problems send it back to fix them.
 - On every PR, compared with `main`. A comment on the PR lists the new components, values and exceptions.
-- On every release: the Cloudflare build of `main` stops on a value or a component that is not in the document, and is not published. Fix the problem in a new PR. Other builds only warn.
+- On every release: the Cloudflare build of `main` stops on a value or a component that is not in the document, or on a control drawn by hand, and is not published. Fix the problem in a new PR. Other builds only warn.
 
 How it works:
 

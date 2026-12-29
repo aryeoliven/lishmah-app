@@ -6,7 +6,7 @@ import {
   type ShopNotifyStatus,
 } from '../services/shopService';
 import { playClick } from '../utils/sound';
-import { Icon, LinkButton } from './ui';
+import { Button, Icon, LinkButton } from './ui';
 
 const T = HE.shop.notify;
 
@@ -57,21 +57,21 @@ export function ShopNotify() {
                 </span>
               </p>
             ) : (
-              <button
-                type="button"
+              <Button
+                variant="white"
+                icon="mail"
+                className="mt-3"
                 disabled={isSaving}
                 onClick={() => void change(true)}
-                className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-control bg-white px-3 text-16 leading-none text-blue disabled:opacity-45"
               >
-                <Icon name="mail" size={22} />
                 {T.signUpBtn}
-              </button>
+              </Button>
             )}
           </div>
         )}
         {status?.signedUp && (
           <LinkButton
-            onBlue
+            tone="onBlue"
             disabled={isSaving}
             onClick={() => void change(false)}
             className="-ms-2"

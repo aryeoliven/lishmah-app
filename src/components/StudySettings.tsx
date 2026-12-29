@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { HE } from '../i18n/he';
 import type { TranslationMode, VerseFontSizeStep } from '../types';
 import { isSfxEnabled, playTap, subscribeSfxEnabled, toggleSfxEnabled } from '../utils/sound';
-import { Chip, Drawer, Icon, Kicker, Row, ToggleRow } from './ui';
+import { Chip, Drawer, Icon, IconButton, Kicker, Row, ToggleRow } from './ui';
 
 const TRANSLATION_MODES: TranslationMode[] = ['onkelos', 'rashi', 'en'];
 const FONT_STEPS: VerseFontSizeStep[] = [0, 1, 2, 3];
@@ -36,15 +36,14 @@ export function StudySettings({
     onChangeFontSize((fontSizeStep + by) as VerseFontSizeStep);
   };
   const letter = (by: 1 | -1, label: string, size: string) => (
-    <button
-      type="button"
-      aria-label={label}
+    <IconButton
+      label={label}
       disabled={fontSizeStep + by < 0 || fontSizeStep + by > 3}
       onClick={() => resize(by)}
-      className={`torah-text flex h-11 w-11 items-center justify-center !leading-none disabled:opacity-45 ${size}`}
+      className={`torah-text !leading-none ${size}`}
     >
       א
-    </button>
+    </IconButton>
   );
 
   return (

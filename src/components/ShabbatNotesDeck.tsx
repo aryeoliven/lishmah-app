@@ -5,7 +5,7 @@ import { playClick, playLocked, playShkoyach } from '../utils/sound';
 import { getTodayIsraelDate } from '../utils/streak';
 import type { ViewportPoint } from './FlyingPearls';
 import { MemberAvatar } from './MemberAvatar';
-import { Button, Icon, IconButton, Kicker, LinkButton, Modal } from './ui';
+import { Button, Chip, Icon, IconButton, Kicker, LinkButton, Modal, TextArea } from './ui';
 
 const MAX_NOTE_CHARS = 240;
 
@@ -186,7 +186,7 @@ export function ShabbatNotesDeck({
             return (
               <article
                 key={note.id}
-                className={`flex shrink-0 snap-start flex-col rounded-card bg-white p-[18px] ${
+                className={`on-white flex shrink-0 snap-start flex-col rounded-card bg-white p-[18px] ${
                   sortedNotes.length > 1 ? 'w-[86%]' : 'w-full'
                 }`}
               >
@@ -219,18 +219,15 @@ export function ShabbatNotesDeck({
                     </p>
                   )
                 ) : (
-                  <button
-                    type="button"
-                    aria-pressed={note.likedByMe}
+                  <Chip
+                    icon="thumbs-up"
+                    selected={note.likedByMe}
                     onClick={() => void handleToggleShkoyach(note)}
-                    className={`flex h-11 items-center gap-2 self-start rounded-control px-4 text-16 leading-none transition-colors ${
-                      note.likedByMe ? 'bg-blue text-white' : 'bg-field text-ink'
-                    }`}
+                    className="self-start"
                   >
-                    <Icon name="thumbs-up" size={22} />
                     {HE.chavura.shkoyachBtn}
                     {note.likesCount > 0 && <span>{note.likesCount}</span>}
-                  </button>
+                  </Chip>
                 )}
               </article>
             );
@@ -254,21 +251,18 @@ export function ShabbatNotesDeck({
           characterWidth={150}
         >
           <Kicker>{writerTitle}</Kicker>
-          <div className="relative mt-4">
-            <textarea
-              rows={6}
-              maxLength={MAX_NOTE_CHARS}
-              readOnly={publishing || confirmPublishStep}
-              value={draftText}
-              onChange={(event) => setDraftText(event.target.value.slice(0, MAX_NOTE_CHARS))}
-              aria-label={writerTitle}
-              placeholder={HE.chavura.writerPlaceholder}
-              className="field block !pb-7 text-start"
-            />
-            <span className="absolute bottom-2 left-3 text-14 leading-none text-ink-soft">
-              {HE.chavura.writerCharCounter(draftText.length, MAX_NOTE_CHARS)}
-            </span>
-          </div>
+          <TextArea
+            className="mt-4"
+            rows={6}
+            maxLength={MAX_NOTE_CHARS}
+            readOnly={publishing || confirmPublishStep}
+            value={draftText}
+            onChange={(event) => setDraftText(event.target.value.slice(0, MAX_NOTE_CHARS))}
+            label={writerTitle}
+            hideLabel
+            placeholder={HE.chavura.writerPlaceholder}
+            counter={HE.chavura.writerCharCounter(draftText.length, MAX_NOTE_CHARS)}
+          />
 
           {confirmPublishStep ? (
             <div role="group" aria-label={HE.chavura.confirmPublishPrompt}>

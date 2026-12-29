@@ -1,6 +1,7 @@
 import { HE } from '../i18n/he';
 import type { NavTab } from '../types';
 import { playNavigate } from '../utils/sound';
+import { NavTabs } from './ui';
 
 interface BottomNavProps {
   activeTab: NavTab;
@@ -23,29 +24,16 @@ export function BottomNav({ activeTab, onChangeTab }: BottomNavProps) {
           className="paper paper-foot fixed inset-0 mx-auto w-full max-w-[430px]"
         />
       )}
-      <nav aria-label={HE.ui.mainNavAria} className="pointer-events-auto relative flex gap-4">
-        {NAV_TABS.map((tab) => {
-          const isActive = activeTab === tab;
-          return (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => {
-                if (!isActive) playNavigate();
-                onChangeTab(tab);
-              }}
-              aria-current={isActive ? 'page' : undefined}
-              className="flex h-12 items-center px-3 text-18 leading-none text-blue"
-            >
-              <span
-                className={`border-b-[3px] pb-1.5 ${isActive ? 'border-blue' : 'border-transparent'}`}
-              >
-                {HE.nav[tab]}
-              </span>
-            </button>
-          );
-        })}
-      </nav>
+      <NavTabs
+        label={HE.ui.mainNavAria}
+        value={activeTab}
+        options={NAV_TABS.map((tab) => ({ value: tab, label: HE.nav[tab] }))}
+        onChange={(tab) => {
+          if (tab !== activeTab) playNavigate();
+          onChangeTab(tab);
+        }}
+        className="pointer-events-auto relative"
+      />
     </div>
   );
 }

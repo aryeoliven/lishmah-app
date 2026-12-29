@@ -1,7 +1,7 @@
 import { HE } from '../i18n/he';
 import type { ParashaCalendarData } from '../types';
 import { playClick } from '../utils/sound';
-import { Icon, LinkButton } from './ui';
+import { LinkButton, TitleButton } from './ui';
 
 interface ParashaBannerProps {
   parasha: ParashaCalendarData | null;
@@ -24,8 +24,9 @@ export function ParashaBanner({
       </p>
 
       <h1 className="max-w-full px-6">
-        <button
-          type="button"
+        <TitleButton
+          // Double names, such as "אחרי מות - קדושים", take two lines
+          small={(parasha?.hebrewName.length ?? 0) > 11}
           onClick={() => {
             playClick();
             onOpenArchive();
@@ -35,16 +36,11 @@ export function ParashaBanner({
               ? `${HE.banner.parashaPrefix} ${parasha.hebrewName}. ${HE.banner.openArchiveAria}`
               : HE.banner.openArchiveAria
           }
-          className={`inline-flex min-h-[48px] items-center justify-center gap-2 text-balance leading-tight ${
-            // Double names, such as "אחרי מות - קדושים", take two lines
-            (parasha?.hebrewName.length ?? 0) > 11 ? 'text-30' : 'text-40'
-          }`}
         >
           {parasha
             ? `${HE.banner.parashaPrefix} ${parasha.hebrewName}`
             : HE.banner.loadingParasha}
-          <Icon name="chevron-down" />
-        </button>
+        </TitleButton>
       </h1>
 
       {parasha?.isFallback && (

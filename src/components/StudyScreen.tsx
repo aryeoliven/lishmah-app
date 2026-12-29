@@ -13,7 +13,7 @@ import {
   playTap,
 } from '../utils/sound';
 import { StudySettings } from './StudySettings';
-import { Button, Character, Icon, IconButton, LinkButton, ProgressBar } from './ui';
+import { Button, Character, Icon, IconButton, LinkButton, ProgressBar, Row } from './ui';
 
 interface StudyScreenProps {
   verses: VerseData[];
@@ -564,24 +564,14 @@ export function StudyScreen({
       <header className="pt-safe-3 flex shrink-0 items-center gap-1 px-3.5">
         {exitButton}
         {/* Two rounds of verses, one bar for each */}
-        <div
-          role="progressbar"
-          aria-label={HE.study.progressAria}
-          aria-valuemin={0}
-          aria-valuemax={totalVerses * 2}
-          aria-valuenow={(shownRound - 1) * totalVerses + shownVerse}
-          aria-valuetext={HE.study.progressValue(shownRound, shownVerse, totalVerses)}
-          className="flex flex-1 gap-2.5"
-        >
-          <ProgressBar
-            className="flex-1"
-            value={shownRound === 2 ? 1 : shownVerse / totalVerses}
-          />
-          <ProgressBar
-            className="flex-1"
-            value={shownRound === 2 ? shownVerse / totalVerses : 0}
-          />
-        </div>
+        <ProgressBar
+          className="flex-1"
+          label={HE.study.progressAria}
+          valueText={HE.study.progressValue(shownRound, shownVerse, totalVerses)}
+          value={
+            shownRound === 2 ? [1, shownVerse / totalVerses] : [shownVerse / totalVerses, 0]
+          }
+        />
         <IconButton
           name="sliders"
           size={26}
@@ -634,20 +624,21 @@ export function StudyScreen({
                     {showTaamim ? currentVerse.hebrewWithTaamim : currentVerse.hebrewClean}
                   </p>
 
-                  <button
-                    type="button"
+                  <Row
+                    small
+                    className="mt-[18px]"
                     onClick={toggleTranslationDrawer}
                     aria-expanded={drawerOpen}
                     aria-controls="verse-translation"
-                    className="mt-[18px] flex min-h-[48px] w-full items-center justify-between border-t border-line text-start text-16 leading-snug"
-                  >
-                    <span className={highlightTranslateBtn && !drawerOpen ? 'text-blue' : ''}>
-                      {highlightTranslateBtn && !drawerOpen
-                        ? HE.study.lockedHint
-                        : HE.study.drawerHeadingByMode[translationMode]}
-                    </span>
-                    <Icon name={drawerOpen ? 'chevron-up' : 'chevron-down'} />
-                  </button>
+                    label={
+                      highlightTranslateBtn && !drawerOpen ? (
+                        <span className="text-blue">{HE.study.lockedHint}</span>
+                      ) : (
+                        HE.study.drawerHeadingByMode[translationMode]
+                      )
+                    }
+                    end={<Icon name={drawerOpen ? 'chevron-up' : 'chevron-down'} />}
+                  />
                   <div
                     id="verse-translation"
                     className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
