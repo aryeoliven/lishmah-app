@@ -1,5 +1,6 @@
 // Cloudflare Workers: serves the built app from dist/ as static files.
-// Without this file only the build of main works; branch builds fail.
+// main is published with `wrangler deploy`, and every other branch gets a test
+// version with `wrangler preview`, which needs the `previews` block, even empty.
 {
   "name": "lishmah-app",
   "compatibility_date": "2026-12-17",
@@ -9,5 +10,6 @@
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application"
-  }
+  },
+  "previews": {}
 }
