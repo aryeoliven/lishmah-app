@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { APP_ADDRESS } from './src/data/appAddress';
+import { releaseProblems } from './scripts/design-check/release.mjs';
 
 // Node's process, typed locally (the project has no @types/node)
 declare const process: { env: Record<string, string | undefined> };
@@ -36,8 +37,24 @@ function appAddress(): Plugin {
   };
 }
 
+// Every build checks the design (docs/design.md). A release, which is Cloudflare's build of
+// main, stops on a problem and is not published. Other builds only show it.
+function designCheck(): Plugin {
+  return {
+    name: 'lishmah-design-check',
+    apply: 'build',
+    async buildStart() {
+      const problems = await releaseProblems();
+      if (problems.length === 0) return;
+      const text = `The design check found ${problems.length} problem(s):\n${problems.join('\n')}`;
+      if (process.env.WORKERS_CI_BRANCH === 'main') this.error(text);
+      else this.warn(text);
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), versionFile(), appAddress()],
+  plugins: [react(), versionFile(), appAddress(), designCheck()],
   define: {
     __APP_BUILD_ID__: JSON.stringify(BUILD_ID),
   },
