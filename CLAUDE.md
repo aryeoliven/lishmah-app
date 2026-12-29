@@ -11,11 +11,13 @@ React 18 + Vite + TypeScript + Tailwind 3, Supabase, texts from the Sefaria API.
 - `src/lib/supabase.ts`: Supabase client. It is `null` when env vars are missing, so guard with `isSupabaseConfigured`.
 - `src/i18n/he.ts`: all UI copy (`HE` object). Put text here, not inline in components.
 - `src/i18n/editableTexts.ts`: the texts admins can edit in the panel's texts tab, by screen. `textEdits.ts` puts their edits inside `HE` at runtime, so read `HE.x.y` while rendering, never copy a text into a module-level constant (an object such as `HE.shop.notify` is fine). `textService.ts` loads and saves the edits.
+- `src/mountain/`: the 3D Mount Sinai of the path screen (three.js). `loadMountain.ts` loads it once, in its own chunk; `MountainScene.ts` is the scene and its touch handling; `framing.ts` is the camera and positions, without three.js. `SteppingPath.tsx` gives it the week and puts the HTML on top. `manifest.json` is generated.
 - `src/utils/`: helpers (streak, Hebrew numerals and refs, quiz generation, sound, PWA install, silent auto-update in `appUpdate.ts`).
 - `src/data/fallbackParasha.ts`: offline fallback text. `src/data/shopPrizes.ts`: the prizes and prices of the temporary shop (display only, no purchases). `src/types.ts`: shared types.
 - `public/`: `sw.js` (service worker), manifest, icons, `fonts/KeterYG-Medium.woff2`, `illustrations/`, `audio/`.
 - `src/design-reference/`: original `FlameProgress.tsx` and `glow-button.css` from the design handoff. Not imported; the app uses `src/components/FlameProgress.tsx` and `.glow-button` in `theme.css`.
 - `scripts/design-check.mjs` and `scripts/design-check/`: the design check (see "Design check"). `.github/workflows/design-check.yml` runs it on every PR.
+- `scripts/mountain/`: builds the mountain's model, textures and `manifest.json` (Blender, run by hand; see its README). Never edit the generated files.
 - `supabase/migrations/`: SQL for schema changes from fix 9 on. Netlify does not run it; apply it to Supabase separately.
 - `docs/`: `design.md` (design language), `design/` (images, `screens/` mockups), `fixes.md` (fix list and status).
 - `vite.config.ts` writes `version.json` with a build id on every build; `appUpdate.ts` compares against it to reload installed apps.
@@ -57,7 +59,7 @@ npm run preview        # serve the built app
 ## Rules
 
 - Fonts: Keter YG for biblical text only (verses, Onkelos), Heebo for everything else.
-- No green anywhere.
+- No green anywhere, except on the mountain of the path screen.
 - Copy lives only in `src/i18n/he.ts`; follow "Tone" below. Do not change copy without approval. A new text that users see also gets a row in `editableTexts.ts`. The live wording may differ from the code: admins' edits are in the `app_texts` table.
 - Every change goes through a PR. Only Arye merges to `main`.
 - Supabase schema or RLS changes only with explicit approval, documented in the PR.

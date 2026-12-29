@@ -1230,7 +1230,7 @@ export function App() {
                 />
 
                 {activeTab === 'path' ? (
-                  <main className="relative flex-1 flex flex-col -mt-[64px] kviyus-mountain-shell">
+                  <main className="relative flex-1 flex flex-col -mt-[64px] bg-kviyus-surface">
                     <div className="absolute top-[64px] inset-x-0 z-30 pointer-events-none">
                       <div className="pointer-events-auto">
                         <ParashaBanner

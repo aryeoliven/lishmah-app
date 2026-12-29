@@ -1,14 +1,11 @@
 /**
  * Preloads and eagerly decodes all static `/illustrations/*` assets on app boot
- * so modals, companion clouds, orbs, and screen transitions render instantaneously
+ * so modals, companion clouds and screen transitions render instantaneously
  * with zero decode delay.
  */
 
 export const STATIC_ILLUSTRATION_PATHS: readonly string[] = [
-  '/illustrations/mountain-path.webp',
-  '/illustrations/orb-today.png',
-  '/illustrations/orb-done.png',
-  '/illustrations/orb-locked.png',
+  '/illustrations/mountain/poster.webp',
   '/illustrations/ark.png',
   '/illustrations/cloud-ark.png',
   '/illustrations/cloud.png',
