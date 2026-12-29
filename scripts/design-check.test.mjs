@@ -6,7 +6,10 @@ import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { newViolations } from './design-check/compare.mjs';
+import { componentProblems, newComponents } from './design-check/components.mjs';
 import { readDesignDoc } from './design-check/doc.mjs';
+import { releaseProblems } from './design-check/release.mjs';
+import { lookReport } from './design-check/report.mjs';
 import { scanApp } from './design-check/scan.mjs';
 
 const table = (category, header, ...rows) =>
@@ -21,6 +24,10 @@ const DOC = [
   table('blur', '| ערך | איפה |', '| `18px` | x |'),
   table('icon-stroke', '| ערך | איפה |', '| `1.5px` | x |'),
   table('motion', '| משך | easing |', '| 120ms | `ease-out` |', '| `4000ms+` | `ease-in-out` |'),
+  table('locked', '| ערך | x |', '| `no-hue 65-200` | x |', '| `fonts Heebo, Keter YG` | x |', '| `weights 400, 500` | x |', '| `min-text 13px` | x |', '| `max-border 1px` | x |', '| `max-radius 16px` | x |', '| `one-shadow` | x |', '| `no-italic` | x |', '| `no-letter-spacing` | x |'),
+  table('added', '| סוג | ערך | שם ואיפה | למה ערך קיים לא הספיק | תאריך |'),
+  table('components', '| רכיב | במקום | מתי |', '| `Button` | `button` | פעולה |', '| `Modal` | `role=dialog` | הודעה |', '| `Icon` | `svg`, `lucide-react` | אייקון |'),
+  table('added-components', '| רכיב | במקום | מתי | למה רכיב קיים לא הספיק | תאריך |'),
 ].join('\n');
 
 const temp = join(dirname(fileURLToPath(import.meta.url)), '..', 'node_modules', '.tmp');
@@ -47,7 +54,7 @@ async function scan(files, doc = DOC) {
   return scanApp(root, tokens);
 }
 const found = async (files, doc) =>
-  (await scan(files, doc)).violations.map((v) => `${v.kind} ${v.value}`).sort();
+  (await scan(files, doc)).violations.filter((v) => v.kind !== 'רכיב').map((v) => `${v.kind} ${v.value}`).sort();
 const jsx = (code) => ({ 'src/A.tsx': code });
 
 test('accepts what the document allows', async () => {
@@ -133,4 +140,102 @@ test('a broken document fails loudly', () => {
   assert.match(readDesignDoc(DOC.replace('design-tokens: radius', 'x')).errors[0], /radius/);
   assert.match(readDesignDoc(`${DOC}\nרקע #ABCDEF`).errors[0], /#ABCDEF/);
   assert.match(readDesignDoc(DOC.replace('Heebo 400', 'Heebo')).errors[0], /typography/);
+});
+
+const withAdded = (kind, value, why = 'x') => {
+  const row = `| ${kind} | \`${value}\` | x | ${why} | 1.1.2027 |`;
+  return DOC.replace('\n<!-- design-tokens: components', `${row}\n\n<!-- design-tokens: components`);
+};
+
+test('a value in the "added" list is allowed', async () => {
+  const uses = {
+    'צבע #445566': 'bg-[#445566]', 'גודל טקסט 19px': 'text-[19px]', 'גובה שורה 1.3': 'leading-[1.3]',
+    'פינה 6px': 'rounded-md', 'ריווח 6px': 'p-1.5', 'טשטוש 4px': 'blur-[4px]',
+    'משך תנועה 300ms': 'duration-300',
+  };
+  await Promise.all(Object.entries(uses).map(async ([label, name]) => {
+    const [, kind, value] = label.match(/^(\D+?) (#?\d.*)$/);
+    const code = jsx(`export const A = () => <p className="${name}" />;`);
+    assert.equal((await found(code)).length, 1, label);
+    assert.deepEqual(await found(code, withAdded(kind, value)), [], label);
+  }));
+});
+
+test('an added value needs every column and a known kind', () => {
+  assert.match(readDesignDoc(withAdded('צבע', '#445566', '')).errors[0], /למה/);
+  assert.match(readDesignDoc(withAdded('פונט', 'Rubik')).errors[0], /פונט/);
+});
+
+test('locked principles hold for the whole document', () => {
+  const locked = {
+    'צבע': ['#22C55E', '#0D9488'], 'גודל טקסט': ['11px'], 'עובי קו': ['2px'],
+    'צל': ['0 4px 12px #112233'], 'פינה': ['24px'],
+  };
+  for (const [kind, values] of Object.entries(locked)) {
+    for (const value of values) {
+      assert.match(readDesignDoc(withAdded(kind, value)).errors[0] ?? '', /נעול/, value);
+    }
+  }
+  assert.match(readDesignDoc(DOC.replace('Heebo 400', 'Rubik 400')).errors[0], /נעול/);
+  assert.match(readDesignDoc(DOC.replace('Heebo 400', 'Heebo 700')).errors[0], /נעול/);
+  assert.match(readDesignDoc(DOC.replace('no-italic', 'no-fun')).errors[0], /no-fun/);
+});
+
+test('an exception cannot break a locked principle', async () => {
+  const code = jsx("export const A = () => <p className=\"bg-green-500 italic p-[7px]\" />; // design-exception: x");
+  assert.deepEqual(await found(code), ['סגנון טקסט italic', 'צבע #22C55E']);
+});
+
+test('reads classes with a comma in them', async () => {
+  const code = 'export const A = () => <p className="shadow-[0_4px_12px_rgba(17,34,51,0.1)]" />;';
+  assert.equal((await found(jsx(code))).length, 1);
+});
+
+const handmade = async (files, doc) =>
+  (await scan(files, doc)).violations.filter((v) => v.kind === 'רכיב').map((v) => v.value).sort();
+
+test('a control drawn outside the shared components is found', async () => {
+  const code = `
+    import { X } from 'lucide-react';
+    export const A = () => <div role="dialog"><button /><textarea /><svg /><Button /></div>;`;
+  assert.deepEqual(await handmade(jsx(code)), ['button', 'lucide-react', 'role=dialog', 'svg', 'textarea']);
+  assert.deepEqual(await handmade({ 'src/components/ui/A.tsx': code, 'src/components/AdminX.tsx': code }), []);
+});
+
+test('every shared component is listed in the document, and the other way round', async () => {
+  const ui = (...names) => ({
+    'src/components/ui/all.tsx': `${names.map((n) => `export function ${n}() { return null; }`).join('\n')}
+      export const SIZE = 1; export type Name = string; function Hidden() { return null; }`,
+  });
+  const doc = `${DOC}| \`Stepper\` | אין | כמות | אין דומה | 1.1.2027 |\n`;
+  const problems = async (names, text) =>
+    componentProblems((await scan(ui(...names), text)).components, readDesignDoc(text).tokens);
+  assert.deepEqual(await problems(['Button', 'Modal', 'Icon'], DOC), []);
+  assert.match((await problems(['Button', 'Modal', 'Icon', 'Stepper'], DOC))[0].text, /Stepper/);
+  assert.deepEqual(await problems(['Button', 'Modal', 'Icon', 'Stepper'], doc), []);
+  assert.match((await problems(['Button', 'Modal', 'Icon'], doc))[0].text, /Stepper/);
+  assert.match(readDesignDoc(doc.replace('אין דומה', '')).errors[0], /למה/);
+});
+
+test('reports what was added, and nothing when nothing was', () => {
+  const { tokens } = readDesignDoc(DOC);
+  const place = { file: 'src/components/ui/a.tsx', line: 1 };
+  const components = newComponents(new Map([['Modal', place]]), new Map([['Modal', place], ['Button', place]]), tokens);
+  assert.deepEqual(components.map((c) => c.name), ['Button']);
+  const report = lookReport({ components, values: [], exceptions: [] }, 'claude/New_x');
+  assert.match(report, /`Button`: פעולה/);
+  assert.match(report, /https:\/\/claude-new-x-lishmah-app\./);
+  assert.equal(lookReport({ components: [], values: [], exceptions: [] }, 'x'), '');
+});
+
+test('a release fails on a value, not on an old handmade control', async () => {
+  const root = (code) => ({
+    ...jsx(code),
+    'docs/design.md': DOC,
+    'src/components/ui/all.tsx': 'export const Button = 1, Modal = 1, Icon = 1;',
+  });
+  await scan(root('export const A = () => <button />;'));
+  assert.deepEqual(await releaseProblems(made.at(-1)), []);
+  await scan(root('export const A = () => <p className="p-[7px]" />;'));
+  assert.match((await releaseProblems(made.at(-1)))[0], /7px/);
 });

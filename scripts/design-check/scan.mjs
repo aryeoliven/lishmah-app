@@ -9,9 +9,11 @@ import { pathToFileURL } from 'node:url';
 import postcss from 'postcss';
 import tailwindcss from 'tailwindcss';
 import ts from 'typescript';
-import { fontKey, numberAllowed } from './doc.mjs';
+import { numberAllowed } from './doc.mjs';
+import { breaksLock } from './locks.mjs';
 import {
   colorsIn,
+  fontKey,
   lengthsIn,
   normalizeShadow,
   resolveVars,
@@ -21,6 +23,12 @@ import {
 
 // The original files from the design handoff. The app does not import them.
 const SKIP = ['src/design-reference/'];
+// Where the shared components themselves are drawn
+const UI = 'src/components/ui/';
+// The admin panel is a tool for the team, with its own plain controls.
+const ADMIN = /^src\/components\/Admin[A-Z]/;
+// Controls that always come from a shared component, also when none exists yet.
+const CONTROLS = ['button', 'input', 'textarea', 'select', 'dialog'];
 const WEIGHTS = { normal: 400, bold: 700 };
 const KEYWORDS = /^(inherit|initial|unset|revert|normal|none|auto)$/;
 const EASING = /cubic-bezier\([^)]*\)|steps\([^)]*\)|(?<![\w-])(?:ease(?:-in-out|-in|-out)?|linear)(?![\w-])/g;
@@ -164,8 +172,13 @@ async function tailwindClasses(root, sources) {
 
   const classes = new Map();
   css.root.walkRules((rule) => {
-    const names = [...rule.selector.matchAll(/\.((?:\\.|[\w-]|[^\x00-\x7F])+)/g)]
-      .map((m) => m[1].replace(/\\(.)/g, '$1'))
+    // Tailwind writes a comma in a class name as the CSS escape `\2c `.
+    const names = [...rule.selector.matchAll(/\.((?:\\[0-9a-f]{1,6}\s?|\\.|[\w-]|[^\x00-\x7F])+)/gi)]
+      .map((m) =>
+        m[1].replace(/\\(?:([0-9a-f]{1,6})\s?|(.))/gi, (_, code, char) =>
+          code ? String.fromCodePoint(parseInt(code, 16)) : char,
+        ),
+      )
       .filter((name) => !/^(group|peer)(\/|$)/.test(name));
     for (const name of new Set(names)) {
       if (!classes.has(name)) classes.set(name, []);
@@ -216,6 +229,12 @@ function scanScript(file, code, context) {
   const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true, kind);
   const lineOf = (pos) => source.getLineAndCharacterOfPosition(pos).line + 1;
   const done = new Set();
+  const handmade = !file.startsWith(UI) && !ADMIN.test(file);
+  const checkHandmade = (what, node) => {
+    if (!handmade || !(tokens.replaces.has(what) || CONTROLS.includes(what))) return;
+    const line = lineOf(node.getStart());
+    report({ kind: 'רכיב', value: what, file, line, source: node.getText().split('\n')[0].slice(0, 60) });
+  };
   const lucide = new Set();
 
   const checkLiterals = (name, prop, literals) => {
@@ -259,6 +278,7 @@ function scanScript(file, code, context) {
 
   const visit = (node, inClassAttribute) => {
     if (ts.isImportDeclaration(node)) {
+      checkHandmade(node.moduleSpecifier.text, node);
       if (node.moduleSpecifier.text === 'lucide-react') {
         const named = node.importClause?.namedBindings;
         if (named && ts.isNamedImports(named)) {
@@ -270,6 +290,7 @@ function scanScript(file, code, context) {
 
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const tag = node.tagName.getText();
+      checkHandmade(tag, node);
       if (lucide.has(tag)) {
         const attributes = node.attributes.properties;
         const stroke = attributes.find((a) => ts.isJsxAttribute(a) && a.name.getText() === 'strokeWidth');
@@ -293,6 +314,9 @@ function scanScript(file, code, context) {
     let classAttribute = inClassAttribute;
     if (ts.isJsxAttribute(node)) {
       const name = node.name.getText();
+      if (name === 'role') {
+        for (const role of literalsOf(node.initializer)) checkHandmade(`role=${role.text}`, node);
+      }
       if (/^(href|xlinkHref|id)$/.test(name)) return; // '#abc' here is an anchor
       if (/class(name)?$/i.test(name)) classAttribute = true;
       if (/^(fill|stroke|stopColor|floodColor|color)$/.test(name)) {
@@ -351,6 +375,26 @@ function scanPage(file, code, { tokens, report }) {
   });
 }
 
+/** The shared components: what the files of src/components/ui export under a component's name. */
+function sharedComponents(code) {
+  const names = new Map();
+  for (const [file, text] of code) {
+    if (!file.startsWith(UI) || !file.endsWith('.tsx')) continue;
+    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    for (const node of source.statements) {
+      if (!node.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) continue;
+      const declared = ts.isFunctionDeclaration(node)
+        ? [node]
+        : ts.isVariableStatement(node) ? node.declarationList.declarations : [];
+      for (const { name } of declared) {
+        const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
+        if (/^[A-Z]\w*[a-z]/.test(name?.text ?? '')) names.set(name.text, { file, line });
+      }
+    }
+  }
+  return names;
+}
+
 /** Scans a checkout of the app. Returns what is not allowed, and the approved exceptions. */
 export async function scanApp(root, tokens) {
   const scripts = listFiles(root, 'src', /\.tsx?$/);
@@ -370,7 +414,9 @@ export async function scanApp(root, tokens) {
   const report = (found) => {
     const all = lines.get(found.file);
     const text = (all[found.line - 1] ?? '').trim();
-    const reason = [text, all[found.line - 2] ?? '']
+    // An exception cannot break a locked principle.
+    const locked = breaksLock(found.kind, found.value, tokens);
+    const reason = !locked && [text, all[found.line - 2] ?? '']
       .map((l) => l.match(/design-exception:\s*(.*?)\s*(?:\*\/\}?|-->|$)/)?.[1])
       .find(Boolean);
     (reason ? exceptions : violations).push({ ...found, text, ...(reason && { reason }) });
@@ -380,5 +426,5 @@ export async function scanApp(root, tokens) {
   scripts.forEach((file) => scanScript(file, code.get(file), context));
   styles.forEach((file) => scanStyles(file, code.get(file), context));
   pages.forEach((file) => scanPage(file, code.get(file), context));
-  return { violations, exceptions };
+  return { violations, exceptions, components: sharedComponents(code) };
 }

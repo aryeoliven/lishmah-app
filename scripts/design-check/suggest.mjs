@@ -32,6 +32,7 @@ export function closest({ kind, value }, tokens) {
     'עובי אייקון': [tokens.iconStroke, 'px'],
     'משך תנועה': [tokens.durations, 'ms'],
   };
+  if (kind === 'רכיב') return (tokens.replaces.get(value) ?? []).join(' / ');
   if (kind === 'צבע') return closestColor(value, tokens.colors);
   if (kind === 'פונט') return [...tokens.fonts].join(' / ');
   if (kind === 'גובה שורה' && !value.endsWith('px')) return closestNumber(value, tokens.lineHeights, '');
