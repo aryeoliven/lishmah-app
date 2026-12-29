@@ -1,26 +1,10 @@
-/**
- * Preloads and eagerly decodes all static `/illustrations/*` assets on app boot
- * so modals, companion clouds, orbs, and screen transitions render instantaneously
- * with zero decode delay.
- */
+import { CHARACTERS, characterSrc, type CharacterName } from '../components/ui/Character';
 
-export const STATIC_ILLUSTRATION_PATHS: readonly string[] = [
-  '/illustrations/mountain-path.webp',
-  '/illustrations/orb-today.png',
-  '/illustrations/orb-done.png',
-  '/illustrations/orb-locked.png',
-  '/illustrations/ark.png',
-  '/illustrations/cloud-ark.png',
-  '/illustrations/cloud.png',
-  '/illustrations/cloud-flame.png',
-  '/illustrations/cloud-gems.png',
-  '/illustrations/cloud-sad.png',
-  '/illustrations/cloud-success.png',
-  '/illustrations/glory-cloud-1.png',
-  '/illustrations/glory-cloud-2.png',
-  '/illustrations/glory-cloud-3.png',
-  '/illustrations/gem.png',
-  '/illustrations/flame.svg',
+/** Loads the illustrations in the background, so a modal never opens with an empty top edge. */
+const PATHS = [
+  '/illustrations/mountain/poster.webp',
+  '/illustrations/paper-horizon.webp',
+  ...(Object.keys(CHARACTERS) as CharacterName[]).map(characterSrc),
 ];
 
 const preloadedImages: HTMLImageElement[] = [];
@@ -32,7 +16,7 @@ export function preloadStaticIllustrations(): void {
   }
   hasStartedPreload = true;
 
-  for (const src of STATIC_ILLUSTRATION_PATHS) {
+  for (const src of PATHS) {
     try {
       const img = new Image();
       img.decoding = 'async';

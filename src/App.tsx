@@ -2,18 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { AdminPanel } from './components/AdminPanel';
 import { AuthScreen } from './components/AuthScreen';
-import { BottomNavPill } from './components/BottomNavPill';
+import { BottomNav } from './components/BottomNav';
 import { ChavuraScreen } from './components/ChavuraScreen';
-import {
-  CloudTransition,
-  type CloudTransitionPhase,
-} from './components/CloudTransition';
 import { AboutModal } from './components/AboutModal';
 import { FeedbackModal } from './components/FeedbackModal';
 import { InviteModal } from './components/InviteModal';
 import { InviteRewardNotice } from './components/InviteRewardNotice';
 import { FlyingPearls, type ViewportPoint } from './components/FlyingPearls';
-import { ParashaArchiveModal } from './components/ParashaArchiveModal';
+import { OfflineScreen } from './components/OfflineScreen';
+import { ParashaArchiveDrawer } from './components/ParashaArchiveDrawer';
 import { ParashaBanner } from './components/ParashaBanner';
 import { QuizScreen } from './components/QuizScreen';
 import { ShabbatChestModal } from './components/ShabbatChestModal';
@@ -78,6 +75,7 @@ import {
   saveUserProgress,
 } from './utils/storage';
 import { setAppBusyCheck } from './utils/appUpdate';
+import { getTodayIsraelDate } from './utils/streak';
 
 type AppMode = 'home' | 'study' | 'quiz';
 
@@ -93,6 +91,10 @@ function getSessionDisplayName(session: Session | null): string {
   const emailPrefix = session.user.email?.split('@')[0];
   return emailPrefix || HE.account.defaultReaderName;
 }
+
+/** The stone sinks, the storm passes and the climber reaches the next stone */
+const AFTER_COMPLETION_MS = 9000;
+const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'instant' });
 
 export function App() {
   // Redraws the app when an admin's text edits arrive
@@ -133,6 +135,8 @@ export function App() {
     ParashaCalendarData[]
   >([]);
   const [archiveOpen, setArchiveOpen] = useState(false);
+  // Opened without a connection, until the user goes on or the connection is back
+  const [offline, setOffline] = useState(() => !navigator.onLine);
 
   const [adminOpen, setAdminOpen] = useState(false);
   const [adminBypassDayLock, setAdminBypassDayLock] = useState(false);
@@ -182,12 +186,6 @@ export function App() {
     origins: ViewportPoint[];
     finalTargetPearls: number | null;
   }>({ active: false, count: 0, origins: [], finalTargetPearls: null });
-
-  const [cloudPhase, setCloudPhase] = useState<CloudTransitionPhase>('idle');
-  const cloudTimersRef = useRef<number[]>([]);
-  const awaitingChavuraCloudRef = useRef(false);
-  const chavuraLoadedForCloudRef = useRef(false);
-  const cloudMinHoldReachedRef = useRef(false);
 
   const [selectedStep, setSelectedStep] = useState<StepNumber>(1);
   const [stepVerses, setStepVerses] = useState<VerseData[]>([]);
@@ -260,9 +258,6 @@ export function App() {
 
   useEffect(() => {
     return () => {
-      for (const id of cloudTimersRef.current) {
-        window.clearTimeout(id);
-      }
       if (recentBounceTimerRef.current !== null) {
         window.clearTimeout(recentBounceTimerRef.current);
       }
@@ -349,6 +344,7 @@ export function App() {
       const calendar = await fetchWeeklyParasha();
       if (!mounted) return;
       setCurrentWeekParasha(calendar);
+      if (calendar.isFallback) setOffline(true);
 
       const key = normalizeParashaKey(calendar.englishName);
       const warmStep = getPrimaryActiveAliyah(
@@ -585,98 +581,14 @@ export function App() {
     });
   }, [isActivelyStudying, activeUserId]);
 
-  const runCloudTransition = useCallback((onMidpointSwap: () => void) => {
-    awaitingChavuraCloudRef.current = false;
-    for (const id of cloudTimersRef.current) {
-      window.clearTimeout(id);
-    }
-    cloudTimersRef.current = [];
-
-    setCloudPhase('closing');
-
-    const tCover = window.setTimeout(() => {
-      setCloudPhase('covered');
-      onMidpointSwap();
-    }, 210);
-
-    const tPart = window.setTimeout(() => {
-      setCloudPhase('parting');
-    }, 260);
-
-    const tIdle = window.setTimeout(() => {
-      setCloudPhase('idle');
-    }, 510);
-
-    cloudTimersRef.current.push(tCover, tPart, tIdle);
-  }, []);
-
-  const partChavuraClouds = useCallback(() => {
-    if (!awaitingChavuraCloudRef.current) return;
-    awaitingChavuraCloudRef.current = false;
-
-    for (const id of cloudTimersRef.current) {
-      window.clearTimeout(id);
-    }
-    cloudTimersRef.current = [];
-
-    setCloudPhase('parting');
-    const tIdle = window.setTimeout(() => {
-      setCloudPhase('idle');
-    }, 250);
-    cloudTimersRef.current.push(tIdle);
-  }, []);
-
-  const handleChavuraInitialLoadComplete = useCallback(() => {
-    chavuraLoadedForCloudRef.current = true;
-    if (awaitingChavuraCloudRef.current && cloudMinHoldReachedRef.current) {
-      partChavuraClouds();
-    }
-  }, [partChavuraClouds]);
-
   const handleChangeNavTab = useCallback(
     (nextTab: NavTab) => {
       if (nextTab === activeTab) return;
       setNavChangeNonce((n) => n + 1);
-
-      if (nextTab === 'group') {
-        for (const id of cloudTimersRef.current) {
-          window.clearTimeout(id);
-        }
-        cloudTimersRef.current = [];
-
-        awaitingChavuraCloudRef.current = true;
-        chavuraLoadedForCloudRef.current = false;
-        cloudMinHoldReachedRef.current = false;
-
-        setCloudPhase('closing');
-
-        const tCover = window.setTimeout(() => {
-          setCloudPhase('covered');
-          setActiveTab('group');
-          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-        }, 210);
-
-        const tMinHold = window.setTimeout(() => {
-          cloudMinHoldReachedRef.current = true;
-          if (chavuraLoadedForCloudRef.current) {
-            partChavuraClouds();
-          }
-        }, 260);
-
-        const tSafetyPart = window.setTimeout(() => {
-          partChavuraClouds();
-        }, 950);
-
-        cloudTimersRef.current.push(tCover, tMinHold, tSafetyPart);
-        return;
-      }
-
-      runCloudTransition(() => {
-        setActiveTab(nextTab);
-        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-      });
+      setActiveTab(nextTab);
+      scrollToTop();
     },
-    [activeTab, partChavuraClouds, runCloudTransition]
+    [activeTab]
   );
 
   const handleSignOut = useCallback(async () => {
@@ -752,6 +664,12 @@ export function App() {
     setScrollToSummitSignal(0);
   }, []);
 
+  const handleRetryConnection = useCallback(async () => {
+    const calendar = await fetchWeeklyParasha();
+    setCurrentWeekParasha(calendar);
+    setOffline(!navigator.onLine || Boolean(calendar.isFallback));
+  }, []);
+
   // The logo always leads home: the path tab, on this week's parasha
   const handleGoHome = useCallback(() => {
     setNavChangeNonce((n) => n + 1);
@@ -766,25 +684,18 @@ export function App() {
     (stepNumber: StepNumber) => {
       const targetParasha = activeParasha ?? FALLBACK_CALENDAR;
 
-      let fetchedResult: VerseData[] | null = null;
       setSelectedStep(stepNumber);
+      setStepVerses([]);
       setLoadingVerses(true);
+      setMode('study');
+      scrollToTop();
 
       void fetchStepVerses(targetParasha, stepNumber).then((verses) => {
-        fetchedResult = verses;
         setStepVerses(verses);
         setLoadingVerses(false);
       });
-
-      runCloudTransition(() => {
-        if (!fetchedResult) {
-          setStepVerses([]);
-        }
-        setMode('study');
-        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-      });
     },
-    [activeParasha, runCloudTransition]
+    [activeParasha]
   );
 
   const handleToggleTaamim = useCallback(() => {
@@ -811,7 +722,7 @@ export function App() {
   const handleFinishRounds = useCallback((studiedVerses: VerseData[]) => {
     setStepVerses(studiedVerses);
     setMode('quiz');
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    scrollToTop();
   }, []);
 
   const handleRecordCompletion = useCallback(
@@ -857,43 +768,39 @@ export function App() {
   const handleReturnFromVictory = useCallback(
     (completedStep: StepNumber, allSevenNowCompleted: boolean) => {
       playNavigate();
-      runCloudTransition(() => {
-        setMode('home');
-        setRecentlyCompletedStep(completedStep);
+      setMode('home');
+      setRecentlyCompletedStep(completedStep);
 
-        const chestAlreadyClaimed = Boolean(
-          progressRef.current.claimedChests[activeParashaId]
-        );
+      const chestAlreadyClaimed = Boolean(
+        progressRef.current.claimedChests[activeParashaId]
+      );
 
-        if (allSevenNowCompleted && !chestAlreadyClaimed) {
-          setScrollToSummitSignal((n) => n + 1);
+      if (allSevenNowCompleted && !chestAlreadyClaimed) {
+        setScrollToSummitSignal((n) => n + 1);
+      }
+
+      if (recentBounceTimerRef.current !== null) {
+        window.clearTimeout(recentBounceTimerRef.current);
+      }
+      recentBounceTimerRef.current = window.setTimeout(() => {
+        setRecentlyCompletedStep(null);
+        if (
+          inviteAfterFirstStudyRef.current &&
+          !isActivelyStudyingRef.current
+        ) {
+          inviteAfterFirstStudyRef.current = false;
+          setInviteOpen(true);
         }
-
-        if (recentBounceTimerRef.current !== null) {
-          window.clearTimeout(recentBounceTimerRef.current);
-        }
-        recentBounceTimerRef.current = window.setTimeout(() => {
-          setRecentlyCompletedStep(null);
-          if (
-            inviteAfterFirstStudyRef.current &&
-            !isActivelyStudyingRef.current
-          ) {
-            inviteAfterFirstStudyRef.current = false;
-            setInviteOpen(true);
-          }
-        }, 1800);
-      });
+      }, AFTER_COMPLETION_MS);
     },
-    [activeParashaId, runCloudTransition]
+    [activeParashaId]
   );
 
   const handleReturnHome = useCallback(() => {
     playNavigate();
-    runCloudTransition(() => {
-      setMode('home');
-      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-    });
-  }, [runCloudTransition]);
+    setMode('home');
+    scrollToTop();
+  }, []);
 
   const handleOpenParashaChest = useCallback(() => {
     setChestModalState({
@@ -1030,19 +937,11 @@ export function App() {
     (!isSupabaseConfigured && !localPreviewActive) ||
     (isSupabaseConfigured && (!session || isPasswordRecovery));
 
-  const isGroupSurface =
-    !showAuthGate && mode === 'home' && activeTab === 'group';
-  // Content scrolls under the top bar and the nav, so both are less transparent
-  const isScrollingSurface = isGroupSurface || activeTab === 'shop';
+  const showOffline =
+    offline && activeTab === 'path' && currentWeekParasha !== null;
 
   return (
-    <div className="min-h-[100dvh] w-full max-w-full overflow-x-hidden bg-outer-bg flex justify-center">
-      <span aria-hidden="true" className="sr-only font-torah">
-        {HE.brand}
-      </span>
-
-      <CloudTransition phase={cloudPhase} />
-
+    <div className="min-h-[100dvh] isolate w-full max-w-full overflow-x-hidden bg-sand flex justify-center">
       {/* Global Floating "שכוייח" Celebration Popup Across Any Active Screen */}
       <ShkoyachPopup
         userId={activeUserId}
@@ -1093,9 +992,6 @@ export function App() {
 
       {chestModalState.open && !showAuthGate && (
         <ShabbatChestModal
-          streak={progress.streak}
-          longestStreak={progress.longestStreak}
-          flamesBalance={progress.flamesBalance}
           initialPearls={chestModalState.initialPearls}
           bonusPearls={chestModalState.bonusPearls}
           chestKind={chestModalState.kind}
@@ -1105,8 +1001,7 @@ export function App() {
       )}
 
       {archiveOpen && !showAuthGate && (
-        <ParashaArchiveModal
-          open={archiveOpen}
+        <ParashaArchiveDrawer
           currentWeekParasha={currentWeekParasha ?? FALLBACK_CALENDAR}
           activeParashaId={activeParashaId}
           userId={activeUserId}
@@ -1173,12 +1068,15 @@ export function App() {
       )}
 
       <div
-        className={`relative w-full max-w-[430px] min-h-[100dvh] flex flex-col overflow-x-clip sm:border-x sm:border-border-subtle sm:shadow-soft-card transition-colors duration-200 ${
-          isGroupSurface ? 'kviyus-group-canvas' : 'bg-study-bg'
-        }`}
+        className="relative flex min-h-[100dvh] w-full max-w-[430px] flex-col overflow-x-clip"
       >
+        {/* The paper stays in place while long pages scroll over it */}
+        <div
+          aria-hidden="true"
+          className="paper fixed inset-0 -z-10 mx-auto w-full max-w-[430px]"
+        />
         {authChecking ? (
-          <div className="flex-1 min-h-[100dvh] path-sky-canvas" />
+          <div className="paper min-h-[100dvh] flex-1" />
         ) : showAuthGate ? (
           <AuthScreen
             isConfigured={isSupabaseConfigured}
@@ -1201,15 +1099,16 @@ export function App() {
                 <TopStatsBar
                   streak={progress.streak}
                   longestStreak={progress.longestStreak}
-                  flamesBalance={progress.flamesBalance}
+                  studiedToday={
+                    progress.lastStudyDate === getTodayIsraelDate()
+                  }
                   pearls={progress.pearls}
                   displayName={progress.displayName}
                   avatarUrl={progress.avatarUrl}
-                  userId={activeUserId}
                   isLocalMode={!isSupabaseConfigured}
-                  isAdmin={isAuthenticatedAdmin}
-                  surfaceMode={isScrollingSurface ? 'group' : 'study'}
-                  onOpenAdmin={() => setAdminOpen(true)}
+                  onOpenAdmin={
+                    isAuthenticatedAdmin ? () => setAdminOpen(true) : undefined
+                  }
                   onOpenFeedback={
                     activeUserId ? () => setFeedbackScreen(activeTab) : undefined
                   }
@@ -1225,36 +1124,38 @@ export function App() {
                   onSignOut={handleSignOut}
                   pearlCounterRef={homePearlCounterRef}
                   impactNonce={homePearlImpactNonce}
-                  closePopoversSignal={navChangeNonce}
+                  closeSignal={navChangeNonce}
                   onBrandClick={handleGoHome}
                 />
 
-                {activeTab === 'path' ? (
-                  <main className="relative flex-1 flex flex-col -mt-[64px] kviyus-mountain-shell">
-                    <div className="absolute top-[64px] inset-x-0 z-30 pointer-events-none">
-                      <div className="pointer-events-auto">
-                        <ParashaBanner
-                          parasha={activeParasha}
-                          isPastParasha={isPastParasha}
-                          onOpenArchive={() => setArchiveOpen(true)}
-                          onReturnToCurrentWeek={handleReturnToCurrentWeek}
-                        />
-                      </div>
-                    </div>
-                    <SteppingPath
-                      stepRecords={currentStepRecords}
-                      maxUnlockedStep={maxUnlockedStep}
-                      primaryActiveStep={primaryActiveStep}
-                      unlockAllSteps={unlockAllSteps}
-                      isPastParasha={isPastParasha}
-                      isChestClaimed={isChestClaimed}
-                      chestBonusPearls={appSettings.chestBonusPearls}
-                      recentlyCompletedStep={recentlyCompletedStep}
-                      scrollToSummitSignal={scrollToSummitSignal}
-                      onSelectStep={handleSelectStep}
-                      onOpenParashaChest={handleOpenParashaChest}
-                    />
-                  </main>
+                {showOffline && currentWeekParasha ? (
+                  <OfflineScreen
+                    hasSavedParasha={!currentWeekParasha.isFallback}
+                    onContinue={() => setOffline(false)}
+                    onRetry={handleRetryConnection}
+                  />
+                ) : activeTab === 'path' ? (
+                  <SteppingPath
+                    header={
+                      <ParashaBanner
+                        parasha={activeParasha}
+                        isPastParasha={isPastParasha}
+                        onOpenArchive={() => setArchiveOpen(true)}
+                        onReturnToCurrentWeek={handleReturnToCurrentWeek}
+                      />
+                    }
+                    stepRecords={currentStepRecords}
+                    maxUnlockedStep={maxUnlockedStep}
+                    primaryActiveStep={primaryActiveStep}
+                    unlockAllSteps={unlockAllSteps}
+                    isPastParasha={isPastParasha}
+                    isChestClaimed={isChestClaimed}
+                    chestBonusPearls={appSettings.chestBonusPearls}
+                    recentlyCompletedStep={recentlyCompletedStep}
+                    scrollToSummitSignal={scrollToSummitSignal}
+                    onSelectStep={handleSelectStep}
+                    onOpenParashaChest={handleOpenParashaChest}
+                  />
                 ) : activeTab === 'shop' ? (
                   <ShopScreen
                     pearls={progress.pearls}
@@ -1271,7 +1172,6 @@ export function App() {
                     studyingUserIds={studyingUserIds}
                     externalNoticeToast={chavuraExternalToast}
                     onClearExternalNotice={() => setChavuraExternalToast(null)}
-                    onInitialLoadComplete={handleChavuraInitialLoadComplete}
                     onChavuraIdChanged={setActiveChavuraId}
                     onOpenChavuraChestCelebration={
                       handleOpenChavuraChestCelebration
@@ -1280,17 +1180,17 @@ export function App() {
                   />
                 )}
 
-                <BottomNavPill
-                  activeTab={activeTab}
-                  surfaceMode={isScrollingSurface ? 'group' : 'light'}
-                  onChangeTab={handleChangeNavTab}
-                />
+                {!showOffline && (
+                  <BottomNav
+                    activeTab={activeTab}
+                    onChangeTab={handleChangeNavTab}
+                  />
+                )}
               </>
             )}
 
             {mode === 'study' && (
               <StudyScreen
-                stepNumber={selectedStep}
                 verses={stepVerses}
                 loading={loadingVerses}
                 showTaamim={progress.showTaamim}
@@ -1310,12 +1210,8 @@ export function App() {
                 parashaKey={activeParashaId}
                 stepNumber={selectedStep}
                 verses={stepVerses}
-                streak={progress.streak}
-                longestStreak={progress.longestStreak}
-                flamesBalance={progress.flamesBalance}
                 totalPearls={progress.pearls}
                 onRecordCompletion={handleRecordCompletion}
-                onRunCloudTransition={runCloudTransition}
                 onReturnToPath={handleReturnFromVictory}
                 onExit={handleReturnHome}
               />

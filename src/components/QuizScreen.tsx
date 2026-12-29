@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronLeft, X } from 'lucide-react';
 import { HE } from '../i18n/he';
 import { fetchHybridQuizQuestions } from '../services/questionService';
 import type {
@@ -17,19 +16,16 @@ import {
   playVictoryFanfare,
   setMusicContext,
 } from '../utils/sound';
-import { RadialLightBurst } from './RadialLightBurst';
+import { Button, Icon, IconButton, ProgressBar } from './ui';
+import { characterSrc } from './ui/Character';
 import { VictoryScreen } from './VictoryScreen';
 
 interface QuizScreenProps {
   parashaKey: string;
   stepNumber: StepNumber;
   verses: VerseData[];
-  streak: number;
-  longestStreak: number;
-  flamesBalance: number;
   totalPearls: number;
   onRecordCompletion: (earnedPearls: number) => CompletionEvaluation;
-  onRunCloudTransition: (onMidpointSwap: () => void) => void;
   onReturnToPath: (
     completedStep: StepNumber,
     allSevenNowCompleted: boolean
@@ -45,12 +41,8 @@ export function QuizScreen({
   parashaKey,
   stepNumber,
   verses,
-  streak,
-  longestStreak,
-  flamesBalance,
   totalPearls,
   onRecordCompletion,
-  onRunCloudTransition,
   onReturnToPath,
   onExit,
 }: QuizScreenProps) {
@@ -87,10 +79,8 @@ export function QuizScreen({
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [pearlsEarned, setPearlsEarned] = useState(0);
   const [correctCombo, setCorrectCombo] = useState(0);
-  const [pearlResults, setPearlResults] = useState<
-    ('pending' | 'won' | 'missed')[]
-  >(['pending', 'pending', 'pending']);
-  const [socketBurstIndex, setSocketBurstIndex] = useState<number | null>(null);
+  // The choice is made first, and checked by the button
+  const [checked, setChecked] = useState(false);
   const [showVictory, setShowVictory] = useState(false);
 
   // Victory Evaluation State
@@ -124,30 +114,25 @@ export function QuizScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showVictory]);
 
+  const isAnswered = checked;
+  const isSelectedCorrect = selectedOptionId === currentQuestion?.correctOptionId;
+
   const handleSelectOption = (optionId: string) => {
-    if (selectedOptionId !== null || !currentQuestion) return;
-
+    if (isAnswered) return;
+    playClick();
     setSelectedOptionId(optionId);
-    const isCorrect = optionId === currentQuestion.correctOptionId;
+  };
 
-    if (isCorrect) {
+  const handleCheck = () => {
+    if (isAnswered || selectedOptionId === null) return;
+    setChecked(true);
+    if (isSelectedCorrect) {
       playQuizCorrect(correctCombo);
       setCorrectCombo((c) => c + 1);
       setPearlsEarned((p) => p + 1);
-      setSocketBurstIndex(qIndex);
-      setPearlResults((prev) => {
-        const next = [...prev];
-        next[qIndex] = 'won';
-        return next;
-      });
     } else {
       playQuizWrong();
       setCorrectCombo(0);
-      setPearlResults((prev) => {
-        const next = [...prev];
-        next[qIndex] = 'missed';
-        return next;
-      });
     }
   };
 
@@ -156,11 +141,10 @@ export function QuizScreen({
     if (qIndex < questions.length - 1) {
       setQIndex((idx) => idx + 1);
       setSelectedOptionId(null);
-      setSocketBurstIndex(null);
+      setChecked(false);
+      window.scrollTo({ top: 0, behavior: 'instant' });
     } else {
-      onRunCloudTransition(() => {
-        setShowVictory(true);
-      });
+      setShowVictory(true);
     }
   };
 
@@ -169,61 +153,31 @@ export function QuizScreen({
       <VictoryScreen
         stepNumber={stepNumber}
         evaluation={evaluation}
-        pearlsEarnedInQuiz={pearlsEarned}
-        streak={streak}
-        longestStreak={longestStreak}
-        flamesBalance={flamesBalance}
         initialTopPearls={preVictoryPearlsRef.current}
         onReturnToPath={onReturnToPath}
       />
     );
   }
 
+  const exitButton = (
+    <IconButton
+      name="close"
+      label={HE.study.exitAria}
+      onClick={() => {
+        playClick();
+        onExit();
+      }}
+    />
+  );
+
   if (loadingQuestions) {
     return (
-      <div className="flex-1 flex flex-col kviyus-study-canvas min-h-[100dvh] select-none">
-        <header className="px-4 pt-4 pb-2 flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              playClick();
-              onExit();
-            }}
-            aria-label={HE.study.exitAria}
-            className="w-11 h-11 rounded-full kviyus-icon-circle flex items-center justify-center shrink-0"
-          >
-            <X className="w-[18px] h-[18px]" strokeWidth={1.75} />
-          </button>
-
-          <span className="px-5 py-2.5 rounded-full bg-white/90 border border-white shadow-[0_4px_14px_rgba(58,60,102,0.07)] text-[14px] font-medium text-kviyus-fg">
+      <div className="paper-horizon flex min-h-[100dvh] flex-1 flex-col">
+        <header className="pt-safe-3 px-3.5">{exitButton}</header>
+        <main className="flex flex-1 items-center justify-center px-7 pb-24">
+          <p role="status" className="text-20">
             {HE.quiz.loadingQuiz}
-          </span>
-
-          <div className="flex items-center gap-1.5">
-            {[0, 1, 2].map((idx) => (
-              <div
-                key={idx}
-                className="w-8 h-8 flex items-center justify-center"
-              >
-                <img
-                  src="/illustrations/gem.png"
-                  alt=""
-                  aria-hidden="true"
-                  loading="eager"
-                  decoding="async"
-                  className="w-[29px] h-[29px] object-contain grayscale opacity-35 brightness-110"
-                />
-              </div>
-            ))}
-          </div>
-        </header>
-
-        <main className="flex-1 flex flex-col items-center justify-center px-6 py-6">
-          <div className="kviyus-verse-card px-6 py-8 w-full max-w-[300px] text-center">
-            <p className="text-base font-medium text-kviyus-muted">
-              {HE.quiz.loadingQuiz}
-            </p>
-          </div>
+          </p>
         </main>
       </div>
     );
@@ -231,156 +185,80 @@ export function QuizScreen({
 
   if (!currentQuestion) return null;
 
-  const isAnswered = selectedOptionId !== null;
-  const isSelectedCorrect =
-    isAnswered && selectedOptionId === currentQuestion.correctOptionId;
+  const correctText =
+    currentQuestion.options.find((o) => o.id === currentQuestion.correctOptionId)?.text ?? '';
+  const isLast = qIndex === questions.length - 1;
 
-  const companionCloudSrc = !isAnswered
-    ? '/illustrations/cloud.png'
-    : isSelectedCorrect
-    ? '/illustrations/cloud-success.png'
-    : '/illustrations/cloud-sad.png';
-
-  const correctWordText =
-    currentQuestion.options.find(
-      (o) => o.id === currentQuestion.correctOptionId
-    )?.text ?? '';
-
-  const renderFillBlankVerse = (contextText: string) => {
-    const parts = contextText.split(HE.quiz.blankToken);
-    if (parts.length < 2) {
-      return <span>{contextText}</span>;
-    }
-
+  const renderFillBlankVerse = (text: string) => {
+    const [before, after] = text.split(HE.quiz.blankToken);
+    if (after === undefined) return text;
     return (
       <>
-        <span>{parts[0]}</span>
-        <span
-          className={`inline-block mx-1 px-3 py-0.5 rounded-xl border align-baseline font-medium transition-colors ${
-            isAnswered
-              ? 'bg-kviyus-success/20 border-kviyus-success/55 text-kviyus-fg'
-              : 'bg-kviyus-sky/60 border-kviyus-success/40 text-kviyus-fg'
-          }`}
-        >
-          {isAnswered ? correctWordText : '••••'}
+        {before}
+        <span className={`border-b-2 px-1.5 ${isAnswered ? 'border-blue text-blue' : 'border-ink'}`}>
+          {isAnswered ? correctText : '\u00a0'.repeat(9)}
         </span>
-        <span>{parts[1]}</span>
+        {after}
       </>
     );
   };
 
   return (
-    <div className="flex-1 flex flex-col kviyus-study-canvas min-h-[100dvh] select-none">
-      {/* Airy Top Header: Close Circle, Question Counter Pill, 3 Gem Progress Indicators */}
-      <header className="px-4 pt-4 pb-2 flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            playClick();
-            onExit();
-          }}
-          aria-label={HE.study.exitAria}
-          className="w-11 h-11 rounded-full kviyus-icon-circle flex items-center justify-center shrink-0"
+    <div className="paper-horizon flex min-h-[100dvh] flex-1 select-none flex-col">
+      <header className="pt-safe-3 flex items-center gap-1 px-3.5">
+        {exitButton}
+        <div
+          role="progressbar"
+          aria-label={HE.quiz.progressAria}
+          aria-valuemin={0}
+          aria-valuemax={questions.length}
+          aria-valuenow={qIndex + 1}
+          aria-valuetext={HE.quiz.headerCounter(qIndex + 1, questions.length)}
+          className="flex flex-1 gap-2.5"
         >
-          <X className="w-[18px] h-[18px]" strokeWidth={1.75} />
-        </button>
-
-        <span className="px-5 py-2.5 rounded-full bg-white/90 border border-white shadow-[0_4px_14px_rgba(58,60,102,0.07)] text-[15px] font-medium text-kviyus-fg tabular-nums leading-none">
-          {HE.quiz.headerCounter(qIndex + 1, questions.length)}
-        </span>
-
-        <div className="flex items-center gap-1.5">
-          {pearlResults.slice(0, questions.length).map((status, idx) => (
-            <div
-              key={idx}
-              className="relative w-8 h-8 flex items-center justify-center"
-            >
-              {status === 'won' ? (
-                <>
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -inset-2 rounded-full kviyus-orb-today-halo"
-                  />
-                  {socketBurstIndex === idx && (
-                    <>
-                      <span
-                        key={`ring-${idx}`}
-                        aria-hidden="true"
-                        className="pointer-events-none absolute -inset-1 rounded-full border-2 border-kviyus-today animate-socket-ring"
-                      />
-                      <RadialLightBurst key={`burst-${idx}`} variant="gold" />
-                    </>
-                  )}
-                  <img
-                    src="/illustrations/gem.png"
-                    alt=""
-                    aria-hidden="true"
-                    loading="eager"
-                    decoding="async"
-                    className="relative z-10 w-[29px] h-[29px] object-contain animate-pearl-elastic-snap gem-subtle-glow"
-                  />
-                </>
-              ) : (
-                <img
-                  src="/illustrations/gem.png"
-                  alt=""
-                  aria-hidden="true"
-                  loading="eager"
-                  decoding="async"
-                  className={`w-[29px] h-[29px] object-contain grayscale brightness-110 transition-opacity ${
-                    status === 'missed' ? 'opacity-20' : 'opacity-35'
-                  }`}
-                />
-              )}
-            </div>
+          {questions.map((question, idx) => (
+            <ProgressBar
+              key={question.id}
+              className="flex-1"
+              value={idx < qIndex || (idx === qIndex && isAnswered) ? 1 : 0}
+            />
           ))}
         </div>
+        <span
+          role="img"
+          aria-label={HE.shop.priceAria(pearlsEarned)}
+          className="flex h-11 min-w-[44px] items-center justify-center gap-1 text-18 leading-none"
+        >
+          <Icon name="gem" size={22} />
+          <span key={pearlsEarned} className={pearlsEarned > 0 ? 'animate-pop' : ''}>
+            {pearlsEarned}
+          </span>
+        </span>
       </header>
 
-      <main className="flex-1 flex flex-col justify-center px-5 py-2 gap-4">
-        {/* Companion Cloud Mascot — Peeks Joyfully on Correct, Empathetically on Wrong */}
-        <div className="relative flex items-center justify-center py-1">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute w-44 h-44 rounded-full kviyus-cloud-halo"
-          />
+      <main className="flex flex-1 flex-col px-7">
+        {/* The tablets take the room that the question leaves them */}
+        <div className="flex min-h-[120px] flex-1 basis-0 items-center justify-center py-3">
           <img
-            key={`${currentQuestion.id}-${
-              isAnswered ? (isSelectedCorrect ? 'ok' : 'no') : 'idle'
-            }`}
-            src={companionCloudSrc}
+            key={isAnswered ? (isSelectedCorrect ? 'right' : 'wrong') : 'ask'}
+            src={characterSrc(
+              !isAnswered ? 'idea' : isSelectedCorrect ? 'thumbs-up' : 'oops'
+            )}
             alt=""
-            aria-hidden="true"
-            loading="eager"
-            decoding="async"
-            className={`relative z-10 object-contain pointer-events-none select-none ${
-              currentQuestion.verseContext ? 'w-[126px]' : 'w-[152px]'
-            } h-auto ${isAnswered ? 'animate-stamp-pop' : 'animate-card-spring-enter'}`}
+            draggable={false}
+            className={`h-full max-h-[260px] min-h-0 object-contain ${isAnswered ? 'animate-pop' : ''}`}
+            style={{ height: 'min(260px, 28dvh)' }}
           />
         </div>
 
-        {/* Question Heading: 22px / 500 (#3A3C66) */}
-        <div className="text-start px-0.5">
-          <h2 className="font-ui text-[1.375rem] font-medium leading-[1.45] text-kviyus-fg">
-            {currentQuestion.promptLabel}
-          </h2>
-        </div>
+        <h1 className="mb-5 text-20">{currentQuestion.promptLabel}</h1>
 
-        {/* Optional Verse Context Card (for Fill-Blank / Verse-Based Questions) */}
         {currentQuestion.verseContext && (
-          <div
-            key={currentQuestion.id}
-            className="kviyus-verse-card p-5 animate-card-spring-enter"
-          >
+          <div key={currentQuestion.id} className="mb-4 rounded-card bg-white p-[18px]">
             {currentQuestion.verseRefBadge && (
-              <div className="mb-2.5 flex items-center justify-start">
-                <span className="bg-[#EFF0F8] rounded-full px-3 py-1 text-[13px] font-normal text-kviyus-muted leading-none">
-                  {currentQuestion.verseRefBadge}
-                </span>
-              </div>
+              <p className="mb-2 text-15 leading-snug">{currentQuestion.verseRefBadge}</p>
             )}
-
-            <p className="torah-verse-text text-[1.45rem] text-kviyus-reading text-start">
+            <p className="torah-text text-22 !leading-loose">
               {currentQuestion.type === 'fill-blank'
                 ? renderFillBlankVerse(currentQuestion.verseContext)
                 : currentQuestion.verseContext}
@@ -388,181 +266,81 @@ export function QuizScreen({
           </div>
         )}
 
-        {/* Answer Options — Fill Blank (3 compact cards) */}
-        {currentQuestion.type === 'fill-blank' && (
-          <div className="grid grid-cols-3 gap-2.5">
-            {currentQuestion.options.map((opt) => {
-              const isSelected = selectedOptionId === opt.id;
-              const isCorrect = opt.id === currentQuestion.correctOptionId;
+        <div role="radiogroup" aria-label={currentQuestion.promptLabel} className="flex flex-col gap-2.5">
+          {currentQuestion.options.map((option) => (
+            <Answer
+              key={option.id}
+              text={option.text}
+              badge={option.subBadge}
+              selected={selectedOptionId === option.id}
+              correct={option.id === currentQuestion.correctOptionId}
+              answered={isAnswered}
+              onSelect={() => handleSelectOption(option.id)}
+            />
+          ))}
+        </div>
 
-              let cardClass = 'kviyus-quiz-card';
-              if (isAnswered) {
-                if (isCorrect) {
-                  cardClass = 'kviyus-quiz-card-correct';
-                } else if (isSelected) {
-                  cardClass = 'kviyus-quiz-card-wrong';
-                } else {
-                  cardClass = 'kviyus-quiz-card-dim';
-                }
-              }
-
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  disabled={isAnswered}
-                  onClick={() => handleSelectOption(opt.id)}
-                  className={`py-4 px-2 font-torah text-[1.25rem] font-normal text-center flex flex-col items-center justify-center gap-1.5 ${cardClass}`}
-                >
-                  <span>{opt.text}</span>
-                  {isAnswered && isCorrect && (
-                    <span className="w-6 h-6 rounded-full bg-kviyus-fg text-kviyus-surface flex items-center justify-center animate-stamp-pop">
-                      <Check className="w-3.5 h-3.5" strokeWidth={2.2} />
-                    </span>
-                  )}
-                  {isAnswered && isSelected && !isCorrect && (
-                    <span className="w-6 h-6 rounded-full bg-kviyus-coral text-kviyus-fg flex items-center justify-center animate-stamp-pop">
-                      <X className="w-3.5 h-3.5" strokeWidth={2.2} />
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Answer Options — Multiple Choice (#FFFAEF surface, 18px / 400) */}
-        {currentQuestion.type === 'multiple-choice' && (
-          <div className="flex flex-col gap-3">
-            {currentQuestion.options.map((opt) => {
-              const isSelected = selectedOptionId === opt.id;
-              const isCorrect = opt.id === currentQuestion.correctOptionId;
-              const useTorahFont = hasHebrewNikud(opt.text);
-
-              let cardClass = 'kviyus-quiz-card';
-              if (isAnswered) {
-                if (isCorrect) {
-                  cardClass = 'kviyus-quiz-card-correct';
-                } else if (isSelected) {
-                  cardClass = 'kviyus-quiz-card-wrong';
-                } else {
-                  cardClass = 'kviyus-quiz-card-dim';
-                }
-              }
-
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  disabled={isAnswered}
-                  onClick={() => handleSelectOption(opt.id)}
-                  className={`w-full px-5 py-4 min-h-[62px] text-start flex items-center justify-between gap-3 ${cardClass}`}
-                >
-                  <span
-                    className={
-                      useTorahFont
-                        ? 'torah-verse-text text-[1.25rem] leading-[1.75] font-normal'
-                        : 'font-ui text-[1.125rem] leading-[1.45] font-normal'
-                    }
-                  >
-                    {opt.text}
-                  </span>
-
-                  {isAnswered && isCorrect && (
-                    <span className="w-7 h-7 rounded-full bg-kviyus-fg text-kviyus-surface flex items-center justify-center shrink-0 animate-stamp-pop">
-                      <Check className="w-4 h-4" strokeWidth={2.2} />
-                    </span>
-                  )}
-
-                  {isAnswered && isSelected && !isCorrect && (
-                    <span className="w-7 h-7 rounded-full bg-kviyus-coral text-kviyus-fg flex items-center justify-center shrink-0 animate-stamp-pop">
-                      <X className="w-4 h-4" strokeWidth={2.2} />
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Answer Options — Binary Order (2 cards side-by-side) */}
-        {currentQuestion.type === 'binary-order' && (
-          <div className="grid grid-cols-2 gap-3">
-            {currentQuestion.options.map((opt) => {
-              const isSelected = selectedOptionId === opt.id;
-              const isCorrect = opt.id === currentQuestion.correctOptionId;
-              const useTorahFont = hasHebrewNikud(opt.text);
-
-              let cardClass = 'kviyus-quiz-card';
-              if (isAnswered) {
-                if (isCorrect) {
-                  cardClass = 'kviyus-quiz-card-correct';
-                } else if (isSelected) {
-                  cardClass = 'kviyus-quiz-card-wrong';
-                } else {
-                  cardClass = 'kviyus-quiz-card-dim';
-                }
-              }
-
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  disabled={isAnswered}
-                  onClick={() => handleSelectOption(opt.id)}
-                  className={`p-4 flex flex-col justify-between text-start min-h-[176px] ${cardClass}`}
-                >
-                  <div className="flex items-center justify-between w-full mb-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#EFF0F8] text-[12px] font-medium text-kviyus-muted">
-                      {opt.subBadge}
-                    </span>
-
-                    {isAnswered && isCorrect && (
-                      <span className="w-6 h-6 rounded-full bg-kviyus-fg text-kviyus-surface flex items-center justify-center shrink-0 animate-stamp-pop">
-                        <Check className="w-3.5 h-3.5" strokeWidth={2.2} />
-                      </span>
-                    )}
-
-                    {isAnswered && isSelected && !isCorrect && (
-                      <span className="w-6 h-6 rounded-full bg-kviyus-coral text-kviyus-fg flex items-center justify-center shrink-0 animate-stamp-pop">
-                        <X className="w-3.5 h-3.5" strokeWidth={2.2} />
-                      </span>
-                    )}
-                  </div>
-
-                  <p
-                    className={
-                      useTorahFont
-                        ? 'torah-verse-text text-[1.2rem] leading-[1.75] font-normal'
-                        : 'font-ui text-[1.125rem] leading-[1.5] font-normal'
-                    }
-                  >
-                    {opt.text}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-        )}
+        <p role="status" className="mt-4 min-h-[28px] text-20 leading-snug">
+          {isAnswered && (isSelectedCorrect ? HE.quiz.correctCaption : HE.quiz.wrongCaption)}
+        </p>
       </main>
 
-      {/* Bottom Continue Button — Revealed on Answer */}
-      <footer className="px-5 pb-6 pt-2 min-h-[84px] flex items-center">
-        {isAnswered && (
-          <button
-            type="button"
-            onClick={handleNextQuestion}
-            className="glow-button w-full animate-card-spring-enter"
-          >
-            <span>
-              {qIndex < questions.length - 1
-                ? HE.quiz.continueBtn
-                : HE.quiz.finishQuizBtn}
-            </span>
-            <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
-          </button>
+      <footer className="pb-safe px-7 pt-3">
+        {isAnswered ? (
+          <Button onClick={handleNextQuestion}>
+            {isLast ? HE.quiz.finishQuizBtn : HE.quiz.continueBtn}
+          </Button>
+        ) : (
+          <Button disabled={selectedOptionId === null} onClick={handleCheck}>
+            {HE.quiz.checkBtn}
+          </Button>
         )}
       </footer>
     </div>
+  );
+}
+
+/** Chosen: a blue line. After checking: the right answer is filled, a mistake gets a red line. */
+function Answer({
+  text,
+  badge,
+  selected,
+  correct,
+  answered,
+  onSelect,
+}: {
+  text: string;
+  badge?: string;
+  selected: boolean;
+  correct: boolean;
+  answered: boolean;
+  onSelect: () => void;
+}) {
+  const look = !answered
+    ? `bg-white ${selected ? 'border-blue' : 'border-transparent'}`
+    : correct
+    ? 'border-blue bg-blue text-white'
+    : selected
+    ? 'border-red bg-white'
+    : 'border-transparent bg-white opacity-50';
+
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      aria-disabled={answered}
+      onClick={onSelect}
+      className={`flex min-h-[48px] w-full items-center justify-between gap-3 rounded-control border-2 px-4 py-2 text-start transition-colors ${look}`}
+    >
+      <span
+        className={hasHebrewNikud(text) ? 'torah-text text-18 !leading-loose' : 'text-20 leading-snug'}
+      >
+        {badge && <span className="mb-1 block font-ui text-14 font-normal">{badge}</span>}
+        {text}
+      </span>
+      {answered && correct && <Icon name="check" />}
+      {answered && selected && !correct && <Icon name="close" size={22} />}
+    </button>
   );
 }

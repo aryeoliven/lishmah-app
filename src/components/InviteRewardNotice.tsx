@@ -5,6 +5,7 @@ import {
   type InviteRewards,
 } from '../services/inviteService';
 import { playClick, playShkoyachPopupChime } from '../utils/sound';
+import { Character, Toast } from './ui';
 
 const VISIBLE_MS = 6000;
 
@@ -51,31 +52,15 @@ export function InviteRewardNotice({
   if (!rewards) return null;
 
   return (
-    <div className="fixed inset-x-0 top-[72px] z-[60] flex justify-center px-4 pointer-events-none">
-      <button
-        type="button"
-        onClick={() => {
-          playClick();
-          setRewards(null);
-        }}
-        aria-label={HE.invite.dismissAria}
-        className="pointer-events-auto max-w-[360px] kviyus-shkoyach-popup-card px-4 py-3 flex items-center gap-3 text-start animate-shkoyach-balloon-in focus:outline-none focus-visible:ring-2 focus-visible:ring-kviyus-fg/40"
-      >
-        <img
-          src="/illustrations/cloud-gems.png"
-          alt=""
-          aria-hidden="true"
-          className="w-14 h-14 object-contain shrink-0"
-        />
-        <span role="status" className="flex flex-col min-w-0 text-kviyus-fg">
-          <span className="font-medium text-[1rem] leading-snug">
-            {HE.invite.joinedNotice(rewards.names)}
-          </span>
-          <span className="text-sm text-kviyus-muted">
-            {HE.invite.joinedPearls(rewards.pearls)}
-          </span>
-        </span>
-      </button>
-    </div>
+    <Toast
+      onClose={() => {
+        playClick();
+        setRewards(null);
+      }}
+      start={<Character name="gem" width={40} className="-my-1" />}
+    >
+      <span className="block text-18 leading-snug">{HE.invite.joinedNotice(rewards.names)}</span>
+      <span className="text-ink-soft">{HE.invite.joinedPearls(rewards.pearls)}</span>
+    </Toast>
   );
 }

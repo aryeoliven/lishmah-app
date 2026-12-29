@@ -6,4 +6,5 @@ dist-ssr
 .env.local
 .env.*
 !.env.example
+!.env.production
 kviyus-design

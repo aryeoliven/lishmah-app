@@ -512,28 +512,28 @@ export function AdminPanel({
   const visibleOptionCount = editorType === 'binary' ? 2 : 3;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-center bg-outer-bg">
+    <div className="fixed inset-0 z-50 flex justify-center bg-off">
       <div
         role="dialog"
         aria-modal="true"
         aria-label={HE.admin.title}
-        className="relative w-full max-w-[430px] h-[100dvh] bg-study-bg sm:border-x sm:border-border-subtle flex flex-col overflow-hidden"
+        className="relative w-full max-w-[430px] h-[100dvh] bg-off sm:border-x sm:border-line flex flex-col overflow-hidden"
       >
         {/* Quiet Floating Confirmation / Error Toast */}
         {toast && (
           <div className="fixed top-16 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
             <div
-              className={`px-4 py-2 rounded-full text-xs font-bold shadow-soft-card flex items-center gap-2 animate-stamp-pop ${
+              className={`px-4 py-2 rounded-full text-14   flex items-center gap-2 animate-pop ${
                 toast.isError
-                  ? 'bg-danger-soft border border-danger-lip text-danger-lip'
-                  : 'bg-nav-dark text-surface'
+                  ? 'bg-white border border-red text-red'
+                  : 'bg-ink text-white'
               }`}
             >
               {toast.isError ? (
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
               ) : (
                 <Check
-                  className="w-3.5 h-3.5 text-success-muted shrink-0"
+                  className="w-3.5 h-3.5 text-blue shrink-0"
                   strokeWidth={1.5}
                 />
               )}
@@ -543,12 +543,12 @@ export function AdminPanel({
         )}
 
         {/* Top Bar Header */}
-        <header className="bg-surface border-b border-border-subtle px-4 pt-3.5 pb-3 flex items-center justify-between gap-3 shrink-0">
+        <header className="bg-white border-b border-line px-4 pt-3.5 pb-3 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-primary-soft border border-primary-ring flex items-center justify-center shrink-0">
-              <Shield className="w-4 h-4 text-primary" strokeWidth={1.5} />
+            <div className="w-9 h-9 rounded-control bg-field border border-line flex items-center justify-center shrink-0">
+              <Shield className="w-4 h-4 text-blue" strokeWidth={1.5} />
             </div>
-            <h2 className="text-base font-bold text-ink truncate">
+            <h2 className="text-16 text-ink truncate">
               {HE.admin.title}
             </h2>
           </div>
@@ -560,15 +560,15 @@ export function AdminPanel({
               onClose();
             }}
             aria-label={HE.admin.closeAria}
-            className="w-9 h-9 rounded-xl bg-surface-subtle border border-border-subtle text-ink-secondary hover:text-ink flex items-center justify-center shrink-0 transition-colors"
+            className="w-9 h-9 rounded-control bg-field border border-line text-ink-soft hover:text-ink flex items-center justify-center shrink-0 transition-colors"
           >
             <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </header>
 
         {/* Admin Tabs */}
-        <div className="bg-surface px-3.5 pb-3 border-b border-border-subtle shrink-0">
-          <div className="flex gap-0.5 overflow-x-auto bg-surface-subtle p-1 rounded-xl border border-border-subtle">
+        <div className="bg-white px-3.5 pb-3 border-b border-line shrink-0">
+          <div className="flex gap-0.5 overflow-x-auto bg-field p-1 rounded-control border border-line">
             {(
               [
                 'settings',
@@ -588,10 +588,10 @@ export function AdminPanel({
                     playClick();
                     setActiveTab(tabKey);
                   }}
-                  className={`flex-auto shrink-0 py-2 px-1.5 rounded-lg text-[11px] font-bold transition-colors whitespace-nowrap ${
+                  className={`flex-auto shrink-0 py-2 px-1.5 rounded-control text-14  transition-colors whitespace-nowrap ${
                     isTabActive
-                      ? 'bg-surface text-ink border border-border-subtle shadow-soft-card'
-                      : 'text-ink-secondary hover:text-ink'
+                      ? 'bg-white text-ink border border-line'
+                      : 'text-ink-soft hover:text-ink'
                   }`}
                 >
                   {HE.admin.tabs[tabKey]}
@@ -605,10 +605,10 @@ export function AdminPanel({
         <main className="flex-1 overflow-y-auto p-4 flex flex-col gap-4 torah-scroll">
           {/* TAB 1: APP SETTINGS */}
           {activeTab === 'settings' && (
-            <div className="tactile-card p-4 flex flex-col gap-4 animate-card-spring-enter">
+            <div className="bg-white border border-line rounded-card p-4 flex flex-col gap-4 animate-rise-in">
               {/* Base Aliyah Pearls Stepper */}
               <div className="flex items-center justify-between gap-3 py-1">
-                <span className="text-sm font-bold text-ink text-start">
+                <span className="text-15 text-ink text-start">
                   {HE.admin.settingsTab.basePearlsLabel}
                 </span>
 
@@ -619,12 +619,12 @@ export function AdminPanel({
                       playClick();
                       setBasePearlsDraft((v) => Math.max(0, v - 1));
                     }}
-                    className="w-9 h-9 tactile-btn-surface flex items-center justify-center"
+                    className="w-9 h-9 bg-white border border-line rounded-control flex items-center justify-center"
                   >
                     <Minus className="w-4 h-4" strokeWidth={1.5} />
                   </button>
 
-                  <span className="w-11 text-center text-base font-bold text-ink tabular-nums">
+                  <span className="w-11 text-center text-16 text-ink tabular-nums">
                     {basePearlsDraft}
                   </span>
 
@@ -634,18 +634,18 @@ export function AdminPanel({
                       playClick();
                       setBasePearlsDraft((v) => Math.min(50, v + 1));
                     }}
-                    className="w-9 h-9 tactile-btn-surface flex items-center justify-center"
+                    className="w-9 h-9 bg-white border border-line rounded-control flex items-center justify-center"
                   >
                     <Plus className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                 </div>
               </div>
 
-              <hr className="border-border-subtle" />
+              <hr className="border-line" />
 
               {/* Parasha Chest Bonus Pearls Stepper */}
               <div className="flex items-center justify-between gap-3 py-1">
-                <span className="text-sm font-bold text-ink text-start">
+                <span className="text-15 text-ink text-start">
                   {HE.admin.settingsTab.chestBonusLabel}
                 </span>
 
@@ -656,12 +656,12 @@ export function AdminPanel({
                       playClick();
                       setChestBonusDraft((v) => Math.max(0, v - 1));
                     }}
-                    className="w-9 h-9 tactile-btn-surface flex items-center justify-center"
+                    className="w-9 h-9 bg-white border border-line rounded-control flex items-center justify-center"
                   >
                     <Minus className="w-4 h-4" strokeWidth={1.5} />
                   </button>
 
-                  <span className="w-11 text-center text-base font-bold text-ink tabular-nums">
+                  <span className="w-11 text-center text-16 text-ink tabular-nums">
                     {chestBonusDraft}
                   </span>
 
@@ -671,18 +671,18 @@ export function AdminPanel({
                       playClick();
                       setChestBonusDraft((v) => Math.min(250, v + 1));
                     }}
-                    className="w-9 h-9 tactile-btn-surface flex items-center justify-center"
+                    className="w-9 h-9 bg-white border border-line rounded-control flex items-center justify-center"
                   >
                     <Plus className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                 </div>
               </div>
 
-              <hr className="border-border-subtle" />
+              <hr className="border-line" />
 
               {/* Shabbat Note Bonus Pearls Stepper */}
               <div className="flex items-center justify-between gap-3 py-1">
-                <span className="text-sm font-bold text-ink text-start">
+                <span className="text-15 text-ink text-start">
                   {HE.admin.settingsTab.shabbatNotePearlsLabel}
                 </span>
 
@@ -693,12 +693,12 @@ export function AdminPanel({
                       playClick();
                       setShabbatNotePearlsDraft((v) => Math.max(0, v - 1));
                     }}
-                    className="w-9 h-9 tactile-btn-surface flex items-center justify-center"
+                    className="w-9 h-9 bg-white border border-line rounded-control flex items-center justify-center"
                   >
                     <Minus className="w-4 h-4" strokeWidth={1.5} />
                   </button>
 
-                  <span className="w-11 text-center text-base font-bold text-ink tabular-nums">
+                  <span className="w-11 text-center text-16 text-ink tabular-nums">
                     {shabbatNotePearlsDraft}
                   </span>
 
@@ -708,18 +708,18 @@ export function AdminPanel({
                       playClick();
                       setShabbatNotePearlsDraft((v) => Math.min(100, v + 1));
                     }}
-                    className="w-9 h-9 tactile-btn-surface flex items-center justify-center"
+                    className="w-9 h-9 bg-white border border-line rounded-control flex items-center justify-center"
                   >
                     <Plus className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                 </div>
               </div>
 
-              <hr className="border-border-subtle" />
+              <hr className="border-line" />
 
               {/* Weekly Chavura Chest Bonus Pearls Stepper */}
               <div className="flex items-center justify-between gap-3 py-1">
-                <span className="text-sm font-bold text-ink text-start">
+                <span className="text-15 text-ink text-start">
                   {HE.admin.settingsTab.groupChestPearlsLabel}
                 </span>
 
@@ -730,12 +730,12 @@ export function AdminPanel({
                       playClick();
                       setGroupChestPearlsDraft((v) => Math.max(0, v - 1));
                     }}
-                    className="w-9 h-9 tactile-btn-surface flex items-center justify-center"
+                    className="w-9 h-9 bg-white border border-line rounded-control flex items-center justify-center"
                   >
                     <Minus className="w-4 h-4" strokeWidth={1.5} />
                   </button>
 
-                  <span className="w-11 text-center text-base font-bold text-ink tabular-nums">
+                  <span className="w-11 text-center text-16 text-ink tabular-nums">
                     {groupChestPearlsDraft}
                   </span>
 
@@ -745,18 +745,18 @@ export function AdminPanel({
                       playClick();
                       setGroupChestPearlsDraft((v) => Math.min(250, v + 1));
                     }}
-                    className="w-9 h-9 tactile-btn-surface flex items-center justify-center"
+                    className="w-9 h-9 bg-white border border-line rounded-control flex items-center justify-center"
                   >
                     <Plus className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                 </div>
               </div>
 
-              <hr className="border-border-subtle" />
+              <hr className="border-line" />
 
               {/* Friend Invite Pearls Stepper */}
               <div className="flex items-center justify-between gap-3 py-1">
-                <span className="text-sm font-bold text-ink text-start">
+                <span className="text-15 text-ink text-start">
                   {HE.admin.settingsTab.invitePearlsLabel}
                 </span>
 
@@ -767,12 +767,12 @@ export function AdminPanel({
                       playClick();
                       setInvitePearlsDraft((v) => Math.max(0, v - 1));
                     }}
-                    className="w-9 h-9 tactile-btn-surface flex items-center justify-center"
+                    className="w-9 h-9 bg-white border border-line rounded-control flex items-center justify-center"
                   >
                     <Minus className="w-4 h-4" strokeWidth={1.5} />
                   </button>
 
-                  <span className="w-11 text-center text-base font-bold text-ink tabular-nums">
+                  <span className="w-11 text-center text-16 text-ink tabular-nums">
                     {invitePearlsDraft}
                   </span>
 
@@ -782,18 +782,18 @@ export function AdminPanel({
                       playClick();
                       setInvitePearlsDraft((v) => Math.min(250, v + 1));
                     }}
-                    className="w-9 h-9 tactile-btn-surface flex items-center justify-center"
+                    className="w-9 h-9 bg-white border border-line rounded-control flex items-center justify-center"
                   >
                     <Plus className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                 </div>
               </div>
 
-              <hr className="border-border-subtle" />
+              <hr className="border-line" />
 
               {/* Shabbat-Safe Streak Toggle */}
               <div className="flex items-center justify-between gap-3 py-1">
-                <span className="text-sm font-bold text-ink text-start">
+                <span className="text-15 text-ink text-start">
                   {HE.admin.settingsTab.shabbatSafeLabel}
                 </span>
 
@@ -805,10 +805,10 @@ export function AdminPanel({
                     playClick();
                     setShabbatSafeDraft((v) => !v);
                   }}
-                  className={`px-4 py-1.5 rounded-xl text-xs font-bold border-1.5 transition-all ${
+                  className={`px-4 py-1.5 rounded-control text-14  border transition-all ${
                     shabbatSafeDraft
-                      ? 'bg-success text-surface border-success-lip shadow-tactile-success-sm'
-                      : 'bg-surface-subtle text-ink-secondary border-border-subtle'
+                      ? 'bg-blue text-white border-blue'
+                      : 'bg-field text-ink-soft border-line'
                   }`}
                 >
                   {shabbatSafeDraft
@@ -824,10 +824,10 @@ export function AdminPanel({
                 onClick={() => {
                   void handleSaveSettings();
                 }}
-                className={`mt-2 w-full py-3 text-sm font-bold flex items-center justify-center gap-2 ${
+                className={`mt-2 w-full py-3 text-15  flex items-center justify-center gap-2 ${
                   savingSettings
-                    ? 'bg-primary-soft text-primary border-1.5 border-primary rounded-xl cursor-default'
-                    : 'tactile-btn-primary'
+                    ? 'bg-field text-blue border border-blue rounded-control cursor-default'
+                    : 'blue-grain rounded-control'
                 }`}
               >
                 <Check className="w-4 h-4" strokeWidth={1.5} />
@@ -842,13 +842,13 @@ export function AdminPanel({
 
           {/* TAB 2: QUESTION BANK */}
           {activeTab === 'questions' && (
-            <div className="flex flex-col gap-3.5 animate-card-spring-enter">
+            <div className="flex flex-col gap-3.5 animate-rise-in">
               {/* Parasha & Aliyah 1-7 Selectors */}
-              <div className="tactile-card p-3.5 flex flex-col gap-3">
+              <div className="bg-white border border-line rounded-card p-3.5 flex flex-col gap-3">
                 <div className="flex flex-col gap-1.5 text-start">
                   <label
                     htmlFor="admin-parasha-select"
-                    className="text-xs font-bold text-ink-secondary"
+                    className="text-14 text-ink-soft"
                   >
                     {HE.admin.questionsTab.parashaSelectLabel}
                   </label>
@@ -861,7 +861,7 @@ export function AdminPanel({
                       resetQuestionEditor();
                       setConfirmDeleteId(null);
                     }}
-                    className="w-full px-3 py-2 rounded-xl bg-surface-subtle border border-border-subtle text-sm font-bold text-ink focus:outline-none focus:border-primary"
+                    className="w-full px-3 py-2 rounded-control bg-field border border-line text-15 text-ink focus:outline-none focus:border-blue"
                   >
                     {selectableParashiot.map((item) => (
                       <option key={item.key} value={item.key}>
@@ -872,7 +872,7 @@ export function AdminPanel({
                 </div>
 
                 <div className="flex flex-col gap-1.5 text-start">
-                  <span className="text-xs font-bold text-ink-secondary">
+                  <span className="text-14 text-ink-soft">
                     {HE.admin.questionsTab.aliyahSelectLabel}
                   </span>
                   <div className="grid grid-cols-7 gap-1">
@@ -888,10 +888,10 @@ export function AdminPanel({
                             resetQuestionEditor();
                             setConfirmDeleteId(null);
                           }}
-                          className={`py-1.5 rounded-lg text-[11px] font-bold transition-colors border ${
+                          className={`py-1.5 rounded-control text-14  transition-colors border ${
                             isSelected
-                              ? 'bg-primary text-surface border-primary-lip'
-                              : 'bg-surface-subtle text-ink-secondary border-border-subtle hover:text-ink'
+                              ? 'bg-blue text-white border-blue'
+                              : 'bg-field text-ink-soft border-line hover:text-ink'
                           }`}
                         >
                           {HE.steps.aliyot[num].label}
@@ -903,17 +903,17 @@ export function AdminPanel({
               </div>
 
               {/* Existing Curated Questions List */}
-              <div className="clean-chrome-card p-3.5 flex flex-col gap-2.5 text-start">
-                <h3 className="text-xs font-bold text-ink-secondary">
+              <div className="bg-white border border-line rounded-card p-3.5 flex flex-col gap-2.5 text-start">
+                <h3 className="text-14 text-ink-soft">
                   {HE.admin.questionsTab.existingHeading(questionsList.length)}
                 </h3>
 
                 {loadingQuestions ? (
-                  <p className="text-xs font-medium text-ink-muted py-3 text-center">
+                  <p className="text-14 text-ink-soft py-3 text-center">
                     {HE.quiz.loadingQuiz}
                   </p>
                 ) : questionsList.length === 0 ? (
-                  <p className="text-xs font-medium text-ink-secondary py-2 leading-relaxed">
+                  <p className="text-14 text-ink-soft py-2 leading-normal">
                     {HE.admin.questionsTab.emptyList}
                   </p>
                 ) : (
@@ -925,14 +925,14 @@ export function AdminPanel({
                       return (
                         <div
                           key={row.id}
-                          className={`rounded-xl border p-3 flex flex-col gap-2 ${
+                          className={`rounded-control border p-3 flex flex-col gap-2 ${
                             isEditingThis
-                              ? 'bg-primary-soft border-primary'
-                              : 'bg-surface border-border-subtle'
+                              ? 'bg-field border-blue'
+                              : 'bg-white border-line'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="px-2 py-0.5 rounded-full bg-surface-subtle border border-border-subtle text-[10px] font-bold text-ink-secondary">
+                            <span className="px-2 py-0.5 rounded-full bg-field border border-line text-14 text-ink-soft">
                               {
                                 HE.admin.questionsTab.typeLabels[
                                   row.question_type
@@ -944,7 +944,7 @@ export function AdminPanel({
                               <button
                                 type="button"
                                 onClick={() => handleStartEditQuestion(row)}
-                                className="px-2 py-1 rounded-lg bg-surface-subtle hover:bg-primary-soft border border-border-subtle text-[11px] font-bold text-ink inline-flex items-center gap-1 transition-colors"
+                                className="px-2 py-1 rounded-control bg-field hover:bg-field border border-line text-14 text-ink inline-flex items-center gap-1 transition-colors"
                               >
                                 <Pencil className="w-3 h-3" strokeWidth={1.5} />
                                 <span>{HE.admin.questionsTab.editBtn}</span>
@@ -958,7 +958,7 @@ export function AdminPanel({
                                     isDeleting ? null : row.id
                                   );
                                 }}
-                                className="px-2 py-1 rounded-lg bg-surface-subtle hover:bg-danger-soft border border-border-subtle hover:border-danger-lip text-[11px] font-bold text-ink-secondary hover:text-danger-lip inline-flex items-center gap-1 transition-colors"
+                                className="px-2 py-1 rounded-control bg-field hover:bg-white border border-line hover:border-red text-14 text-ink-soft hover:text-red inline-flex items-center gap-1 transition-colors"
                               >
                                 <Trash2 className="w-3 h-3" strokeWidth={1.5} />
                                 <span>{HE.admin.questionsTab.deleteBtn}</span>
@@ -966,7 +966,7 @@ export function AdminPanel({
                             </div>
                           </div>
 
-                          <p className="font-torah text-sm font-medium text-ink leading-relaxed whitespace-pre-line">
+                          <p className="torah-text text-15 text-ink leading-normal whitespace-pre-line">
                             {row.prompt}
                           </p>
 
@@ -976,10 +976,10 @@ export function AdminPanel({
                               return (
                                 <span
                                   key={idx}
-                                  className={`px-2 py-0.5 rounded-lg text-xs font-torah border ${
+                                  className={`px-2 py-0.5 rounded-control text-14 torah-text border ${
                                     isCorrect
-                                      ? 'bg-success-soft border-success text-success-lip font-bold'
-                                      : 'bg-surface-subtle border-border-subtle text-ink-secondary'
+                                      ? 'bg-field border-blue text-blue'
+                                      : 'bg-field border-line text-ink-soft'
                                   }`}
                                 >
                                   {optText}
@@ -989,8 +989,8 @@ export function AdminPanel({
                           </div>
 
                           {isDeleting && (
-                            <div className="mt-1 rounded-xl bg-danger-soft border border-danger-lip px-3 py-2 flex items-center justify-between gap-2">
-                              <span className="text-xs font-bold text-danger-lip">
+                            <div className="mt-1 rounded-control bg-white border border-red px-3 py-2 flex items-center justify-between gap-2">
+                              <span className="text-14 text-red">
                                 {HE.admin.questionsTab.confirmDeletePrompt}
                               </span>
                               <div className="flex items-center gap-1.5 shrink-0">
@@ -999,7 +999,7 @@ export function AdminPanel({
                                   onClick={() => {
                                     void handleConfirmDeleteQuestion(row.id);
                                   }}
-                                  className="px-2.5 py-1 rounded-lg bg-danger text-surface text-[11px] font-bold"
+                                  className="px-2.5 py-1 rounded-control bg-red text-white text-14"
                                 >
                                   {HE.admin.questionsTab.confirmDeleteYes}
                                 </button>
@@ -1009,7 +1009,7 @@ export function AdminPanel({
                                     playClick();
                                     setConfirmDeleteId(null);
                                   }}
-                                  className="px-2 py-1 rounded-lg bg-surface text-ink border border-border-subtle text-[11px] font-bold"
+                                  className="px-2 py-1 rounded-control bg-white text-ink border border-line text-14"
                                 >
                                   {HE.admin.questionsTab.cancelBtn}
                                 </button>
@@ -1026,10 +1026,10 @@ export function AdminPanel({
               {/* Direct Card Editor to Add / Edit a Curated Question */}
               <div
                 ref={editorCardRef}
-                className="tactile-card p-4 flex flex-col gap-3.5 text-start"
+                className="bg-white border border-line rounded-card p-4 flex flex-col gap-3.5 text-start"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold text-ink">
+                  <h3 className="text-15 text-ink">
                     {editingId
                       ? HE.admin.questionsTab.editorEditHeading
                       : HE.admin.questionsTab.editorNewHeading}
@@ -1042,7 +1042,7 @@ export function AdminPanel({
                         playClick();
                         resetQuestionEditor();
                       }}
-                      className="text-xs font-bold text-primary hover:underline"
+                      className="text-14 text-blue hover:underline"
                     >
                       {HE.admin.questionsTab.cancelEditBtn}
                     </button>
@@ -1058,10 +1058,10 @@ export function AdminPanel({
                         key={qType}
                         type="button"
                         onClick={() => handleSelectEditorType(qType)}
-                        className={`py-2 px-2 rounded-xl text-xs font-bold border transition-colors ${
+                        className={`py-2 px-2 rounded-control text-14  border transition-colors ${
                           active
-                            ? 'bg-primary text-surface border-primary-lip'
-                            : 'bg-surface-subtle text-ink-secondary border-border-subtle hover:text-ink'
+                            ? 'bg-blue text-white border-blue'
+                            : 'bg-field text-ink-soft border-line hover:text-ink'
                         }`}
                       >
                         {HE.admin.questionsTab.typeLabels[qType]}
@@ -1079,7 +1079,7 @@ export function AdminPanel({
                   <div className="flex flex-col gap-1">
                     <label
                       htmlFor="admin-q-prompt"
-                      className="text-xs font-bold text-ink-secondary"
+                      className="text-14 text-ink-soft"
                     >
                       {HE.admin.questionsTab.promptLabel}
                     </label>
@@ -1089,12 +1089,12 @@ export function AdminPanel({
                       value={editorPrompt}
                       onChange={(e) => setEditorPrompt(e.target.value)}
                       placeholder={HE.admin.questionsTab.promptPlaceholder}
-                      className="w-full p-2.5 rounded-xl bg-surface-subtle border border-border-subtle text-sm font-torah text-ink placeholder:font-ui placeholder:text-xs placeholder:text-ink-muted focus:outline-none focus:border-primary focus:bg-surface"
+                      className="w-full p-2.5 rounded-control bg-field border border-line text-15 torah-text text-ink placeholder:font-ui placeholder:text-14 placeholder:text-ink-soft focus:outline-none focus:border-blue focus:bg-white"
                     />
                   </div>
 
                   <div className="flex flex-col gap-2">
-                    <span className="text-xs font-bold text-ink-secondary">
+                    <span className="text-14 text-ink-soft">
                       {HE.admin.questionsTab.optionsLabel}
                     </span>
 
@@ -1113,10 +1113,10 @@ export function AdminPanel({
                               playClick();
                               setEditorCorrectIdx(idx);
                             }}
-                            className={`w-8 h-8 rounded-full border-1.5 flex items-center justify-center shrink-0 transition-all ${
+                            className={`w-8 h-8 rounded-full border flex items-center justify-center shrink-0 transition-all ${
                               isCorrect
-                                ? 'bg-success text-surface border-success-lip shadow-tactile-success-sm'
-                                : 'bg-surface-subtle text-transparent border-border-subtle hover:border-ink'
+                                ? 'bg-blue text-white border-blue'
+                                : 'bg-field text-transparent border-line hover:border-ink'
                             }`}
                           >
                             <Check className="w-4 h-4" strokeWidth={1.5} />
@@ -1140,10 +1140,10 @@ export function AdminPanel({
                             placeholder={HE.admin.questionsTab.optionPlaceholder(
                               idx
                             )}
-                            className={`flex-1 px-3 py-2 rounded-xl border text-sm font-torah text-ink placeholder:font-ui placeholder:text-xs placeholder:text-ink-muted focus:outline-none ${
+                            className={`flex-1 px-3 py-2 rounded-control border text-15 torah-text text-ink placeholder:font-ui placeholder:text-14 placeholder:text-ink-soft focus:outline-none ${
                               isCorrect
-                                ? 'bg-success-soft border-success'
-                                : 'bg-surface-subtle border-border-subtle focus:border-primary focus:bg-surface'
+                                ? 'bg-field border-blue'
+                                : 'bg-field border-line focus:border-blue focus:bg-white'
                             }`}
                           />
                         </div>
@@ -1154,10 +1154,10 @@ export function AdminPanel({
                   <button
                     type="submit"
                     disabled={savingQuestion}
-                    className={`mt-1 w-full py-3 text-sm font-bold flex items-center justify-center gap-2 ${
+                    className={`mt-1 w-full py-3 text-15  flex items-center justify-center gap-2 ${
                       savingQuestion
-                        ? 'bg-primary-soft text-primary border-1.5 border-primary rounded-xl cursor-default'
-                        : 'tactile-btn-primary'
+                        ? 'bg-field text-blue border border-blue rounded-control cursor-default'
+                        : 'blue-grain rounded-control'
                     }`}
                   >
                     <Plus className="w-4 h-4" strokeWidth={1.5} />
@@ -1173,7 +1173,7 @@ export function AdminPanel({
               </div>
 
               {/* Collapsible Fast JSON Bulk Import Panel */}
-              <div className="clean-chrome-card overflow-hidden">
+              <div className="bg-white border border-line rounded-card overflow-hidden">
                 <button
                   type="button"
                   onClick={() => {
@@ -1181,28 +1181,28 @@ export function AdminPanel({
                     setBulkOpen((v) => !v);
                     setBulkError(null);
                   }}
-                  className="w-full px-4 py-3 flex items-center justify-between gap-2 text-start hover:bg-surface-subtle transition-colors"
+                  className="w-full px-4 py-3 flex items-center justify-between gap-2 text-start hover:bg-field transition-colors"
                 >
-                  <span className="inline-flex items-center gap-2 text-xs font-bold text-ink">
-                    <Upload className="w-4 h-4 text-primary" strokeWidth={1.5} />
+                  <span className="inline-flex items-center gap-2 text-14 text-ink">
+                    <Upload className="w-4 h-4 text-blue" strokeWidth={1.5} />
                     <span>{HE.admin.questionsTab.bulkImportToggle}</span>
                   </span>
                   {bulkOpen ? (
                     <ChevronUp
-                      className="w-4 h-4 text-ink-secondary"
+                      className="w-4 h-4 text-ink-soft"
                       strokeWidth={1.5}
                     />
                   ) : (
                     <ChevronDown
-                      className="w-4 h-4 text-ink-secondary"
+                      className="w-4 h-4 text-ink-soft"
                       strokeWidth={1.5}
                     />
                   )}
                 </button>
 
                 {bulkOpen && (
-                  <div className="px-4 pb-4 pt-1 flex flex-col gap-2.5 text-start border-t border-border-subtle">
-                    <p className="text-[11px] font-medium text-ink-secondary leading-relaxed">
+                  <div className="px-4 pb-4 pt-1 flex flex-col gap-2.5 text-start border-t border-line">
+                    <p className="text-14 text-ink-soft leading-normal">
                       {HE.admin.questionsTab.bulkImportHint}
                     </p>
 
@@ -1214,16 +1214,16 @@ export function AdminPanel({
                         setBulkJsonText(e.target.value);
                         setBulkError(null);
                       }}
-                      className="w-full p-2.5 rounded-xl bg-surface-subtle border border-border-subtle text-xs font-mono text-ink text-start focus:outline-none focus:border-primary focus:bg-surface"
+                      className="w-full p-2.5 rounded-control bg-field border border-line text-14 text-ink text-start focus:outline-none focus:border-blue focus:bg-white"
                     />
 
                     {bulkError && (
-                      <div className="rounded-xl bg-danger-soft border border-danger-lip px-3 py-2 flex items-start gap-2">
+                      <div className="rounded-control bg-white border border-red px-3 py-2 flex items-start gap-2">
                         <AlertCircle
-                          className="w-4 h-4 text-danger-lip shrink-0 mt-0.5"
+                          className="w-4 h-4 text-red shrink-0 mt-0.5"
                           strokeWidth={1.5}
                         />
-                        <p className="text-xs font-semibold text-danger-lip leading-snug">
+                        <p className="text-14 text-red leading-snug">
                           {bulkError}
                         </p>
                       </div>
@@ -1235,10 +1235,10 @@ export function AdminPanel({
                       onClick={() => {
                         void handleBulkImport();
                       }}
-                      className={`w-full py-2.5 text-xs font-bold flex items-center justify-center gap-1.5 ${
+                      className={`w-full py-2.5 text-14  flex items-center justify-center gap-1.5 ${
                         bulkImporting || !bulkJsonText.trim()
-                          ? 'bg-surface-subtle text-ink-muted border border-border-subtle rounded-xl cursor-default'
-                          : 'tactile-btn-primary'
+                          ? 'bg-field text-ink-soft border border-line rounded-control cursor-default'
+                          : 'blue-grain rounded-control'
                       }`}
                     >
                       <Upload className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -1256,25 +1256,25 @@ export function AdminPanel({
 
           {/* TAB 3: TESTING TOOLS (ADMIN'S OWN ACCOUNT ONLY) */}
           {activeTab === 'testing' && (
-            <div className="flex flex-col gap-3.5 animate-card-spring-enter">
-              <div className="rounded-2xl bg-primary-soft border border-primary-ring px-4 py-2.5 flex items-center gap-2 text-start">
+            <div className="flex flex-col gap-3.5 animate-rise-in">
+              <div className="rounded-card bg-field border border-line px-4 py-2.5 flex items-center gap-2 text-start">
                 <Shield
-                  className="w-4 h-4 text-primary shrink-0"
+                  className="w-4 h-4 text-blue shrink-0"
                   strokeWidth={1.5}
                 />
-                <span className="text-xs font-bold text-primary">
+                <span className="text-14 text-blue">
                   {HE.admin.testingTab.accountOnlyNotice}
                 </span>
               </div>
 
-              <div className="tactile-card p-4 flex flex-col gap-4 text-start">
+              <div className="bg-white border border-line rounded-card p-4 flex flex-col gap-4 text-start">
                 {/* Bypass Day Lock Toggle */}
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-sm font-bold text-ink">
+                    <span className="text-15 text-ink">
                       {HE.admin.testingTab.bypassDayLockLabel}
                     </span>
-                    <span className="text-[11px] font-medium text-ink-secondary">
+                    <span className="text-14 text-ink-soft">
                       {HE.admin.testingTab.bypassDayLockDesc}
                     </span>
                   </div>
@@ -1287,10 +1287,10 @@ export function AdminPanel({
                       playClick();
                       onToggleBypassDayLock();
                     }}
-                    className={`px-4 py-1.5 rounded-xl text-xs font-bold border-1.5 shrink-0 transition-all ${
+                    className={`px-4 py-1.5 rounded-control text-14  border shrink-0 transition-all ${
                       bypassDayLock
-                        ? 'bg-success text-surface border-success-lip shadow-tactile-success-sm'
-                        : 'bg-surface-subtle text-ink-secondary border-border-subtle'
+                        ? 'bg-blue text-white border-blue'
+                        : 'bg-field text-ink-soft border-line'
                     }`}
                   >
                     {bypassDayLock
@@ -1299,7 +1299,7 @@ export function AdminPanel({
                   </button>
                 </div>
 
-                <hr className="border-border-subtle" />
+                <hr className="border-line" />
 
                 {/* Mark 7 Aliyot (Treasure Chest Testing) */}
                 <button
@@ -1308,10 +1308,10 @@ export function AdminPanel({
                   onClick={() => {
                     void handleMarkSevenAction();
                   }}
-                  className={`w-full py-3 text-sm font-bold flex items-center justify-center gap-2 ${
+                  className={`w-full py-3 text-15  flex items-center justify-center gap-2 ${
                     markingSeven
-                      ? 'bg-gold-soft text-gold-lip border-1.5 border-gold rounded-xl cursor-default'
-                      : 'tactile-btn-gold'
+                      ? 'bg-field text-ink border border-line rounded-control cursor-default'
+                      : 'bg-ink text-white rounded-control'
                   }`}
                 >
                   <Check className="w-4 h-4" strokeWidth={1.5} />
@@ -1330,14 +1330,14 @@ export function AdminPanel({
                       playClick();
                       setConfirmResetOpen(true);
                     }}
-                    className="w-full py-3 tactile-btn-danger text-sm font-bold flex items-center justify-center gap-2"
+                    className="w-full py-3 bg-white border border-red text-red rounded-control text-15 flex items-center justify-center gap-2"
                   >
                     <RotateCcw className="w-4 h-4" strokeWidth={1.5} />
                     <span>{HE.admin.testingTab.resetParashaBtn}</span>
                   </button>
                 ) : (
-                  <div className="rounded-2xl bg-danger-soft border-1.5 border-danger-lip p-3.5 flex flex-col gap-3">
-                    <p className="text-xs font-bold text-danger-lip leading-relaxed">
+                  <div className="rounded-card bg-white border border-red p-3.5 flex flex-col gap-3">
+                    <p className="text-14 text-red leading-normal">
                       {HE.admin.testingTab.resetConfirmPrompt}
                     </p>
                     <div className="grid grid-cols-2 gap-2">
@@ -1347,7 +1347,7 @@ export function AdminPanel({
                         onClick={() => {
                           void handleConfirmResetParasha();
                         }}
-                        className="py-2 rounded-xl bg-danger text-surface border border-danger-lip text-xs font-bold"
+                        className="py-2 rounded-control bg-red text-white border border-red text-14"
                       >
                         {resettingParasha
                           ? HE.admin.testingTab.resettingBtn
@@ -1360,7 +1360,7 @@ export function AdminPanel({
                           playClick();
                           setConfirmResetOpen(false);
                         }}
-                        className="py-2 rounded-xl bg-surface text-ink border border-border-subtle text-xs font-bold"
+                        className="py-2 rounded-control bg-white text-ink border border-line text-14"
                       >
                         {HE.admin.questionsTab.cancelBtn}
                       </button>
@@ -1373,19 +1373,19 @@ export function AdminPanel({
 
           {/* TAB 4: CHAVURA & SHABBAT NOTES MODERATION */}
           {activeTab === 'moderation' && (
-            <div className="flex flex-col gap-4 animate-card-spring-enter">
+            <div className="flex flex-col gap-4 animate-rise-in">
               {modLoading ? (
-                <div className="clean-chrome-card p-6 text-center">
-                  <p className="text-xs font-bold text-ink-secondary">
+                <div className="bg-white border border-line rounded-card p-6 text-center">
+                  <p className="text-14 text-ink-soft">
                     {HE.admin.moderationTab.loading}
                   </p>
                 </div>
               ) : (
                 <>
                   {/* All Active Chavurot */}
-                  <div className="tactile-card p-3.5 flex flex-col gap-2.5 text-start">
+                  <div className="bg-white border border-line rounded-card p-3.5 flex flex-col gap-2.5 text-start">
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-xs font-bold text-ink-secondary">
+                      <h3 className="text-14 text-ink-soft">
                         {HE.admin.moderationTab.groupsHeading(modGroups.length)}
                       </h3>
                       <button
@@ -1394,7 +1394,7 @@ export function AdminPanel({
                           playClick();
                           void loadModeration();
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-surface-subtle hover:bg-primary-soft border border-border-subtle text-[11px] font-bold text-ink inline-flex items-center gap-1 transition-colors"
+                        className="px-2.5 py-1 rounded-control bg-field hover:bg-field border border-line text-14 text-ink inline-flex items-center gap-1 transition-colors"
                       >
                         <RotateCcw className="w-3 h-3" strokeWidth={1.5} />
                         <span>{HE.admin.moderationTab.refreshBtn}</span>
@@ -1402,7 +1402,7 @@ export function AdminPanel({
                     </div>
 
                     {modGroups.length === 0 ? (
-                      <p className="text-xs font-medium text-ink-muted py-2">
+                      <p className="text-14 text-ink-soft py-2">
                         {HE.admin.moderationTab.emptyGroups}
                       </p>
                     ) : (
@@ -1413,20 +1413,20 @@ export function AdminPanel({
                           return (
                             <div
                               key={grp.id}
-                              className="rounded-xl bg-surface-subtle border border-border-subtle p-3 flex flex-col gap-2"
+                              className="rounded-control bg-field border border-line p-3 flex flex-col gap-2"
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
-                                  <p className="text-sm font-bold text-ink truncate">
+                                  <p className="text-15 text-ink truncate">
                                     {grp.name}
                                   </p>
                                   <div className="mt-1 flex items-center gap-1.5 flex-wrap">
-                                    <span className="px-2 py-0.5 rounded-md bg-surface border border-border-subtle text-[10.5px] font-bold text-ink-secondary">
+                                    <span className="px-2 py-0.5 rounded-control bg-white border border-line text-14 text-ink-soft">
                                       {HE.admin.moderationTab.inviteCodeTag(
                                         grp.inviteCode
                                       )}
                                     </span>
-                                    <span className="px-2 py-0.5 rounded-md bg-primary-soft border border-primary-ring text-[10.5px] font-bold text-primary">
+                                    <span className="px-2 py-0.5 rounded-control bg-field border border-line text-14 text-blue">
                                       {HE.admin.moderationTab.membersCountTag(
                                         grp.memberCount
                                       )}
@@ -1442,7 +1442,7 @@ export function AdminPanel({
                                       isDeletingGrp ? null : grp.id
                                     );
                                   }}
-                                  className="px-2.5 py-1 rounded-lg bg-surface hover:bg-danger-soft border border-border-subtle hover:border-danger-lip text-[11px] font-bold text-ink-secondary hover:text-danger-lip inline-flex items-center gap-1 shrink-0 transition-colors"
+                                  className="px-2.5 py-1 rounded-control bg-white hover:bg-white border border-line hover:border-red text-14 text-ink-soft hover:text-red inline-flex items-center gap-1 shrink-0 transition-colors"
                                 >
                                   <Trash2
                                     className="w-3 h-3"
@@ -1455,14 +1455,14 @@ export function AdminPanel({
                               </div>
 
                               {grp.dedication && (
-                                <p className="text-xs font-medium text-ink-secondary leading-snug">
+                                <p className="text-14 text-ink-soft leading-snug">
                                   {grp.dedication}
                                 </p>
                               )}
 
                               {isDeletingGrp && (
-                                <div className="rounded-xl bg-danger-soft border border-danger-lip px-3 py-2 flex items-center justify-between gap-2">
-                                  <span className="text-xs font-bold text-danger-lip">
+                                <div className="rounded-control bg-white border border-red px-3 py-2 flex items-center justify-between gap-2">
+                                  <span className="text-14 text-red">
                                     {
                                       HE.admin.moderationTab
                                         .confirmDeleteGroupPrompt
@@ -1474,7 +1474,7 @@ export function AdminPanel({
                                       onClick={() => {
                                         void handleModDeleteGroup(grp.id);
                                       }}
-                                      className="px-2.5 py-1 rounded-lg bg-danger text-surface text-[11px] font-bold"
+                                      className="px-2.5 py-1 rounded-control bg-red text-white text-14"
                                     >
                                       {HE.admin.moderationTab.confirmDeleteYes}
                                     </button>
@@ -1484,7 +1484,7 @@ export function AdminPanel({
                                         playClick();
                                         setConfirmDeleteGroupId(null);
                                       }}
-                                      className="px-2 py-1 rounded-lg bg-surface text-ink border border-border-subtle text-[11px] font-bold"
+                                      className="px-2 py-1 rounded-control bg-white text-ink border border-line text-14"
                                     >
                                       {HE.admin.questionsTab.cancelBtn}
                                     </button>
@@ -1499,13 +1499,13 @@ export function AdminPanel({
                   </div>
 
                   {/* Recent Shabbat Notes Across All Groups */}
-                  <div className="tactile-card p-3.5 flex flex-col gap-2.5 text-start">
-                    <h3 className="text-xs font-bold text-ink-secondary">
+                  <div className="bg-white border border-line rounded-card p-3.5 flex flex-col gap-2.5 text-start">
+                    <h3 className="text-14 text-ink-soft">
                       {HE.admin.moderationTab.notesHeading(modNotes.length)}
                     </h3>
 
                     {modNotes.length === 0 ? (
-                      <p className="text-xs font-medium text-ink-muted py-2">
+                      <p className="text-14 text-ink-soft py-2">
                         {HE.admin.moderationTab.emptyNotes}
                       </p>
                     ) : (
@@ -1516,20 +1516,20 @@ export function AdminPanel({
                           return (
                             <div
                               key={note.id}
-                              className="rounded-xl bg-surface-subtle border border-border-subtle p-3 flex flex-col gap-2"
+                              className="rounded-control bg-field border border-line p-3 flex flex-col gap-2"
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                                  <span className="text-xs font-bold text-ink">
+                                  <span className="text-14 text-ink">
                                     {note.authorName}
                                   </span>
                                   {note.chavuraName && (
-                                    <span className="px-2 py-0.2 rounded-md bg-surface border border-border-subtle text-[10.5px] font-semibold text-ink-secondary">
+                                    <span className="px-2 py-0.2 rounded-control bg-white border border-line text-14 text-ink-soft">
                                       {note.chavuraName}
                                     </span>
                                   )}
                                   {note.parashaKey && (
-                                    <span className="px-2 py-0.2 rounded-md bg-gold-soft border border-gold text-[10.5px] font-bold text-gold-lip">
+                                    <span className="px-2 py-0.2 rounded-control bg-field border border-line text-14 text-ink">
                                       {`\u2066${note.parashaKey}\u2069`}
                                     </span>
                                   )}
@@ -1543,7 +1543,7 @@ export function AdminPanel({
                                       isDeletingNote ? null : note.id
                                     );
                                   }}
-                                  className="px-2.5 py-1 rounded-lg bg-surface hover:bg-danger-soft border border-border-subtle hover:border-danger-lip text-[11px] font-bold text-ink-secondary hover:text-danger-lip inline-flex items-center gap-1 shrink-0 transition-colors"
+                                  className="px-2.5 py-1 rounded-control bg-white hover:bg-white border border-line hover:border-red text-14 text-ink-soft hover:text-red inline-flex items-center gap-1 shrink-0 transition-colors"
                                 >
                                   <Trash2
                                     className="w-3 h-3"
@@ -1555,13 +1555,13 @@ export function AdminPanel({
                                 </button>
                               </div>
 
-                              <p className="text-xs font-medium text-ink leading-relaxed whitespace-pre-line break-words">
+                              <p className="text-14 text-ink leading-normal whitespace-pre-line break-words">
                                 {note.content}
                               </p>
 
                               {isDeletingNote && (
-                                <div className="rounded-xl bg-danger-soft border border-danger-lip px-3 py-2 flex items-center justify-between gap-2">
-                                  <span className="text-xs font-bold text-danger-lip">
+                                <div className="rounded-control bg-white border border-red px-3 py-2 flex items-center justify-between gap-2">
+                                  <span className="text-14 text-red">
                                     {
                                       HE.admin.moderationTab
                                         .confirmDeleteNotePrompt
@@ -1573,7 +1573,7 @@ export function AdminPanel({
                                       onClick={() => {
                                         void handleModDeleteNote(note.id);
                                       }}
-                                      className="px-2.5 py-1 rounded-lg bg-danger text-surface text-[11px] font-bold"
+                                      className="px-2.5 py-1 rounded-control bg-red text-white text-14"
                                     >
                                       {HE.admin.moderationTab.confirmDeleteYes}
                                     </button>
@@ -1583,7 +1583,7 @@ export function AdminPanel({
                                         playClick();
                                         setConfirmDeleteModNoteId(null);
                                       }}
-                                      className="px-2 py-1 rounded-lg bg-surface text-ink border border-border-subtle text-[11px] font-bold"
+                                      className="px-2 py-1 rounded-control bg-white text-ink border border-line text-14"
                                     >
                                       {HE.admin.questionsTab.cancelBtn}
                                     </button>

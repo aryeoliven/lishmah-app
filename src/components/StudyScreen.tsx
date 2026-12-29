@@ -1,17 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  BookOpen,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ChevronUp,
-  MessageCircle,
-  SlidersHorizontal,
-  X,
-} from 'lucide-react';
 import { HE } from '../i18n/he';
 import type {
-  StepNumber,
   TranslationMode,
   VerseData,
   VerseFontSizeStep,
@@ -23,11 +12,10 @@ import {
   playStamp,
   playTap,
 } from '../utils/sound';
-import { FlameProgress } from './FlameProgress';
-import { RadialLightBurst } from './RadialLightBurst';
+import { StudySettings } from './StudySettings';
+import { Button, Character, Icon, IconButton, LinkButton, ProgressBar } from './ui';
 
 interface StudyScreenProps {
-  stepNumber: StepNumber;
   verses: VerseData[];
   loading: boolean;
   showTaamim: boolean;
@@ -39,27 +27,24 @@ interface StudyScreenProps {
   onFinishRounds: (studiedVerses: VerseData[]) => void;
 }
 
-const TRANSLATION_MODES: TranslationMode[] = ['onkelos', 'rashi', 'en'];
-
-const VERSE_FONT_SIZE_CLASSES: Record<VerseFontSizeStep, string> = {
-  0: 'text-[1.5rem] leading-[2.15]',
-  1: 'text-[1.75rem] leading-[2.18]',
-  2: 'text-[1.95rem] leading-[2.18]',
-  3: 'text-[2.15rem] leading-[2.18]',
+/** The size the user chose. Level 1 is the design's: 28px for a verse, 20px for its translation. */
+const VERSE_SIZE: Record<VerseFontSizeStep, string> = {
+  0: 'text-24 !leading-[1.38]',
+  1: 'text-verse',
+  2: 'text-verse-32',
+  3: 'text-verse-36',
 };
-
-const TRANSLATION_FONT_SIZE_CLASSES: Record<VerseFontSizeStep, string> = {
-  0: 'text-[1.2rem] leading-[1.95]',
-  1: 'text-[1.375rem] leading-[1.95]',
-  2: 'text-[1.5rem] leading-[1.95]',
-  3: 'text-[1.65rem] leading-[1.95]',
+const TRANSLATION_SIZE: Record<VerseFontSizeStep, string> = {
+  0: 'text-18 !leading-loose',
+  1: 'text-onkelos',
+  2: 'text-22 !leading-loose',
+  3: 'text-24 !leading-loose',
 };
 
 type CardExitDir = 'left' | 'right' | null;
 type CardEnterDir = 'initial' | 'next' | 'prev';
 
 export function StudyScreen({
-  stepNumber,
   verses,
   loading,
   showTaamim,
@@ -234,7 +219,7 @@ export function StudyScreen({
     }
     snapTimerRef.current = window.setTimeout(() => {
       setIsSnappingBack(false);
-    }, 260);
+    }, 300);
   }, []);
 
   const performAnimatedTransition = useCallback(
@@ -252,7 +237,7 @@ export function StudyScreen({
       exitTimerRef.current = window.setTimeout(() => {
         setExitDir(null);
         afterExit();
-      }, 185);
+      }, 150);
     },
     [exitDir]
   );
@@ -347,11 +332,7 @@ export function StudyScreen({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (loading || showRoundBurst) return;
-      if (e.key === 'Escape' && settingsOpen) {
-        setSettingsOpen(false);
-        return;
-      }
+      if (loading || showRoundBurst || settingsOpen) return;
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
         handleAdvance();
@@ -521,468 +502,200 @@ export function StudyScreen({
     return verse.english || HE.study.noEnglish;
   };
 
+  const exitButton = (
+    <IconButton
+      name="close"
+      label={HE.study.exitAria}
+      onClick={() => {
+        playTap();
+        onExit();
+      }}
+    />
+  );
+
   if (loading || !currentVerse) {
     return (
-      <div className="flex-1 flex flex-col kviyus-study-canvas h-[100dvh]">
-        <header className="px-4 pt-4 pb-2 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => {
-              playTap();
-              onExit();
-            }}
-            aria-label={HE.study.exitAria}
-            className="w-11 h-11 rounded-full kviyus-icon-circle flex items-center justify-center"
-          >
-            <X className="w-[18px] h-[18px]" strokeWidth={1.75} />
-          </button>
-          <span className="text-sm font-medium text-kviyus-fg">
-            {HE.steps.aliyot[stepNumber].label}
-          </span>
-          <div className="w-11" />
-        </header>
-
-        <main className="flex-1 flex items-center justify-center px-6">
-          <div className="kviyus-verse-card px-8 py-10 text-center w-full max-w-[300px]">
-            <p className="text-base font-medium text-kviyus-fg">
-              {HE.study.loadingStep}
-            </p>
-          </div>
+      <div className="paper flex h-[100dvh] flex-1 flex-col">
+        <header className="pt-safe-3 px-3.5">{exitButton}</header>
+        <main className="flex flex-1 items-center justify-center px-7 pb-24">
+          <p role="status" className="text-20">
+            {HE.study.loadingStep}
+          </p>
         </main>
       </div>
     );
   }
 
-  const safeTotal = Math.max(1, totalVerses);
+  const shownRound = showRoundBurst ? 2 : round;
+  const shownVerse = showRoundBurst ? 0 : currentIndex + 1;
+  const isLastVerse = round === 2 && currentIndex === totalVerses - 1;
 
-  const verseBadgeText = HE.study.chapterVerseBadge(
-    currentVerse.chapter,
-    currentVerse.verseNumber
-  );
-
-  const displayedHebrew = showTaamim
-    ? currentVerse.hebrewWithTaamim
-    : currentVerse.hebrewClean;
-
-  const nextButtonLabel =
-    currentIndex < totalVerses - 1 || round === 1
-      ? HE.study.nextBtn
-      : HE.study.toQuizBtn;
-
-  // Dynamic GPU-accelerated card physics inline style (translate3d + subtle tilt + clean spring)
-  let cardInlineTransform = 'translate3d(0, 0, 0) rotate(0deg)';
-  let cardInlineOpacity = 1;
-  let cardTransitionClass = 'transition-none';
-
-  if (exitDir === 'left') {
-    cardInlineTransform = 'translate3d(-115%, -10px, 0) rotate(-6.5deg)';
-    cardInlineOpacity = 0;
-    cardTransitionClass =
-      'transition-[transform,opacity] duration-[185ms] ease-out';
-  } else if (exitDir === 'right') {
-    cardInlineTransform = 'translate3d(115%, -10px, 0) rotate(6.5deg)';
-    cardInlineOpacity = 0;
-    cardTransitionClass =
-      'transition-[transform,opacity] duration-[185ms] ease-out';
+  // The card follows the finger, leaves to its side, or springs back
+  let cardTransform = 'none';
+  let cardOpacity = 1;
+  let cardTransition = 'transition-none';
+  if (exitDir !== null) {
+    cardTransform = `translate3d(${exitDir === 'left' ? -115 : 115}%, -10px, 0) rotate(${
+      exitDir === 'left' ? -6 : 6
+    }deg)`;
+    cardOpacity = 0;
+    cardTransition = 'transition-[transform,opacity] duration-150 ease-out';
   } else if (isDragging) {
-    const yLift = Math.abs(dragX) * -0.035;
-    const tiltDeg = dragX * 0.032;
-    cardInlineTransform = `translate3d(${dragX}px, ${yLift}px, 0) rotate(${tiltDeg}deg)`;
-    cardInlineOpacity = Math.max(0.62, 1 - Math.abs(dragX) / 340);
-    cardTransitionClass = 'transition-none';
+    cardTransform = `translate3d(${dragX}px, ${Math.abs(dragX) * -0.035}px, 0) rotate(${
+      dragX * 0.032
+    }deg)`;
   } else if (isSnappingBack) {
-    cardInlineTransform = 'translate3d(0, 0, 0) rotate(0deg)';
-    cardInlineOpacity = 1;
-    cardTransitionClass =
-      'transition-[transform,opacity] duration-[260ms] ease-[cubic-bezier(0.22,1.28,0.36,1)]';
+    cardTransition = 'transition-[transform,opacity] duration-300 ease-out';
   }
 
-  const entranceAnimClass =
+  const entrance =
     exitDir === null && !isDragging && !isSnappingBack && shakeKey === 0
       ? enterDir === 'next'
-        ? 'animate-card-enter-rtl-next'
+        ? 'animate-card-next'
         : enterDir === 'prev'
-        ? 'animate-card-enter-rtl-prev'
-        : 'animate-card-spring-enter'
+        ? 'animate-card-prev'
+        : 'animate-rise-in'
       : '';
 
+  const isBiblical = translationMode === 'onkelos';
+
   return (
-    <div className="relative flex-1 flex flex-col kviyus-study-canvas h-[100dvh] max-h-[100dvh] overflow-hidden select-none">
-      {/* Click-away backdrop when Settings Popover is open */}
-      {settingsOpen && (
+    <div className="paper relative flex h-[100dvh] max-h-[100dvh] flex-1 select-none flex-col overflow-hidden">
+      <header className="pt-safe-3 flex shrink-0 items-center gap-1 px-3.5">
+        {exitButton}
+        {/* Two rounds of verses, one bar for each */}
         <div
-          aria-hidden="true"
+          role="progressbar"
+          aria-label={HE.study.progressAria}
+          aria-valuemin={0}
+          aria-valuemax={totalVerses * 2}
+          aria-valuenow={(shownRound - 1) * totalVerses + shownVerse}
+          aria-valuetext={HE.study.progressValue(shownRound, shownVerse, totalVerses)}
+          className="flex flex-1 gap-2.5"
+        >
+          <ProgressBar
+            className="flex-1"
+            value={shownRound === 2 ? 1 : shownVerse / totalVerses}
+          />
+          <ProgressBar
+            className="flex-1"
+            value={shownRound === 2 ? shownVerse / totalVerses : 0}
+          />
+        </div>
+        <IconButton
+          name="sliders"
+          size={26}
+          label={HE.study.settingsAria}
           onClick={() => {
             playTap();
-            setSettingsOpen(false);
+            setSettingsOpen(true);
           }}
-          className="fixed inset-0 z-30"
         />
-      )}
-
-      {/* Serene Top Bar: Exit Circle, Live WebGL FlameProgress + Verse Counter, Settings Circle */}
-      <header className="relative z-40 shrink-0 px-4 pt-4 pb-2 overflow-visible">
-        <div className="flex items-start gap-3">
-          {/* Exit Button */}
-          <button
-            type="button"
-            onClick={() => {
-              playTap();
-              onExit();
-            }}
-            aria-label={HE.study.exitAria}
-            className="w-11 h-11 rounded-full kviyus-icon-circle flex items-center justify-center shrink-0"
-          >
-            <X className="w-[18px] h-[18px]" strokeWidth={1.75} />
-          </button>
-
-          {/* Center Column: WebGL FlameProgress + Clean Verse Counter */}
-          <div className="flex-1 min-w-0 pt-2.5 flex flex-col items-center overflow-visible">
-            <div className="w-full overflow-visible">
-              <FlameProgress
-                round={showRoundBurst ? 2 : round}
-                value={showRoundBurst ? 1 : currentIndex + 1}
-                total={safeTotal}
-                gemSrc="/illustrations/gem.png"
-              />
-            </div>
-
-            <span className="mt-1.5 text-[15px] font-medium text-kviyus-fg tabular-nums tracking-tight leading-none">
-              {HE.study.verseProgressCounter(
-                showRoundBurst ? totalVerses : currentIndex + 1,
-                totalVerses
-              )}
-            </span>
-          </div>
-
-          {/* Settings Trigger Circle */}
-          <button
-            type="button"
-            onClick={() => {
-              playTap();
-              setSettingsOpen((o) => !o);
-            }}
-            aria-label={HE.study.settingsAria}
-            className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 transition-all ${
-              settingsOpen
-                ? 'bg-kviyus-fg text-kviyus-surface shadow-[0_6px_18px_rgba(58,60,102,0.22)]'
-                : 'kviyus-icon-circle'
-            }`}
-          >
-            <SlidersHorizontal className="w-[18px] h-[18px]" strokeWidth={1.75} />
-          </button>
-        </div>
-
-        {/* Serene Cream Settings Popover Card */}
-        {settingsOpen && (
-          <div className="absolute top-[calc(100%+6px)] end-4 z-50 w-[276px] kviyus-popover p-4 text-kviyus-fg animate-stamp-pop">
-            <p className="text-xs font-medium text-kviyus-muted mb-3">
-              {HE.study.settings.title}
-            </p>
-
-            {/* 1. Translation Commentary Selector */}
-            <div className="mb-3.5">
-              <span className="block text-[11px] font-medium text-kviyus-muted mb-1.5">
-                {HE.study.settings.translationLabel}
-              </span>
-              <div className="grid grid-cols-3 gap-1 bg-kviyus-bg p-1 rounded-2xl border border-kviyus-sky/80">
-                {TRANSLATION_MODES.map((mode) => {
-                  const active = translationMode === mode;
-                  return (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => {
-                        playTap();
-                        setTranslationMode(mode);
-                      }}
-                      className={`py-1.5 rounded-xl text-xs font-medium transition-colors ${
-                        active
-                          ? 'bg-kviyus-fg text-kviyus-surface shadow-sm'
-                          : 'text-kviyus-muted hover:text-kviyus-fg'
-                      }`}
-                    >
-                      {HE.study.translations[mode]}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 2. 4-Step Verse Font Size Control */}
-            <div className="mb-3.5">
-              <span className="block text-[11px] font-medium text-kviyus-muted mb-1.5">
-                {HE.study.settings.fontSizeLabel}
-              </span>
-              <div className="flex items-center justify-between gap-2 bg-kviyus-bg p-1.5 rounded-2xl border border-kviyus-sky/80">
-                <button
-                  type="button"
-                  disabled={fontSizeStep === 0}
-                  onClick={() => {
-                    if (fontSizeStep > 0) {
-                      playTap();
-                      onChangeFontSize((fontSizeStep - 1) as VerseFontSizeStep);
-                    }
-                  }}
-                  className={`px-3 py-1 rounded-xl text-xs font-medium transition-colors ${
-                    fontSizeStep === 0
-                      ? 'text-kviyus-muted/45 cursor-not-allowed'
-                      : 'bg-kviyus-surface text-kviyus-fg shadow-sm hover:bg-white'
-                  }`}
-                >
-                  {HE.study.settings.fontSmaller}
-                </button>
-
-                <div className="flex items-center gap-1.5">
-                  {([0, 1, 2, 3] as const).map((step) => (
-                    <span
-                      key={step}
-                      className={`w-2 h-2 rounded-full transition-colors ${
-                        step <= fontSizeStep
-                          ? 'bg-kviyus-fg'
-                          : 'bg-kviyus-sky'
-                      }`}
-                    />
-                  ))}
-                </div>
-
-                <button
-                  type="button"
-                  disabled={fontSizeStep === 3}
-                  onClick={() => {
-                    if (fontSizeStep < 3) {
-                      playTap();
-                      onChangeFontSize((fontSizeStep + 1) as VerseFontSizeStep);
-                    }
-                  }}
-                  className={`px-3 py-1 rounded-xl text-xs font-medium transition-colors ${
-                    fontSizeStep === 3
-                      ? 'text-kviyus-muted/45 cursor-not-allowed'
-                      : 'bg-kviyus-surface text-kviyus-fg shadow-sm hover:bg-white'
-                  }`}
-                >
-                  {HE.study.settings.fontLarger}
-                </button>
-              </div>
-            </div>
-
-            {/* 3. Taamim Toggle */}
-            <div className="flex items-center justify-between pt-2.5 border-t border-kviyus-sky/80">
-              <span className="text-xs font-medium text-kviyus-fg">
-                {HE.study.settings.taamimLabel}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  playTap();
-                  onToggleTaamim();
-                }}
-                className={`px-3.5 py-1 rounded-full text-xs font-medium transition-colors ${
-                  showTaamim
-                    ? 'bg-kviyus-fg text-kviyus-surface'
-                    : 'bg-kviyus-bg text-kviyus-muted border border-kviyus-sky'
-                }`}
-              >
-                {showTaamim ? HE.study.settings.on : HE.study.settings.off}
-              </button>
-            </div>
-
-            {/* 4. Feedback */}
-            {onOpenFeedback && (
-              <button
-                type="button"
-                onClick={() => {
-                  playTap();
-                  setSettingsOpen(false);
-                  onOpenFeedback();
-                }}
-                className="mt-3.5 w-full py-2.5 rounded-2xl bg-kviyus-sky/45 hover:bg-kviyus-sky/75 text-xs font-medium text-kviyus-fg flex items-center justify-start gap-1.5 text-start transition-colors"
-              >
-                <MessageCircle
-                  aria-hidden="true"
-                  className="w-3.5 h-3.5"
-                  strokeWidth={1.75}
-                />
-                <span>{HE.feedback.openBtn}</span>
-              </button>
-            )}
-          </div>
-        )}
       </header>
 
-      {/* Fast, Punchy ~0.9s Round 1 -> Round 2 Celebratory Burst (Synced with FlameProgress crossing Gem) */}
       {showRoundBurst ? (
-        <main className="flex-1 flex flex-col items-center justify-center px-6 pb-12 overflow-hidden">
-          <div className="relative flex flex-col items-center justify-center animate-round-burst-pop">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute w-60 h-60 rounded-full kviyus-orb-today-halo"
-            />
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute w-28 h-28 rounded-full border-2 border-kviyus-today animate-shockwave-ring"
-            />
-            <RadialLightBurst variant="gold" />
-
-            <img
-              src="/illustrations/gem.png"
-              alt=""
-              aria-hidden="true"
-              loading="eager"
-              decoding="async"
-              className="relative z-10 w-20 h-20 object-contain mb-3 drop-shadow-[0_12px_26px_rgba(239,164,140,0.58)]"
-            />
-
-            <div className="relative z-10 px-8 py-3.5 rounded-full bg-kviyus-surface/95 border border-white shadow-[0_14px_34px_rgba(58,60,102,0.12)] flex items-center justify-center">
-              <span className="font-ui font-medium text-[1.75rem] leading-none text-kviyus-fg tracking-tight">
-                {HE.study.round2BurstTitle}
-              </span>
-            </div>
-          </div>
+        <main className="flex flex-1 flex-col items-center justify-center px-7 pb-20">
+          <Character name="thumbs-up" width={200} className="animate-pop" />
+          <p role="status" className="mt-5 text-30">
+            {HE.study.round2BurstTitle}
+          </p>
         </main>
       ) : (
         <>
-          {/* Scroll area between header and footer. The card is centred with my-auto
-              (not justify-center), so a tall card starts at its top and scrolls down
-              instead of being clipped above the header. */}
+          {/* The card is centred with my-auto, so a tall one starts at its top and scrolls */}
           <main
             ref={scrollAreaRef}
-            className="flex-1 min-h-0 flex flex-col px-5 py-3 overflow-y-auto overscroll-contain torah-scroll"
+            className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain px-[31px] py-6"
           >
-            <div
-              key={`${currentVerse.id}-r${round}`}
-              className={`my-auto ${entranceAnimClass}`}
-            >
+            <div key={`${currentVerse.id}-r${round}`} className={`my-auto ${entrance}`}>
               <div
                 key={`shake-${shakeKey}`}
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerEnd}
-                onPointerCancel={handlePointerCancel}
-                style={{
-                  transform: cardInlineTransform,
-                  opacity: cardInlineOpacity,
-                  touchAction: 'pan-y',
-                }}
-                className={`kviyus-verse-card flex flex-col justify-between will-change-transform touch-pan-y ${cardTransitionClass} ${
-                  shakeKey > 0 && isAdvanceLocked ? 'animate-locked-shake' : ''
-                }`}
+                className={`relative ${shakeKey > 0 && isAdvanceLocked ? 'animate-shake' : ''}`}
               >
-                {/* Card Header: Verse Reference Pill */}
-                <div className="flex items-center gap-2 px-5 pt-5 pb-1">
-                  <span className="bg-[#EFF0F8] rounded-full px-3.5 py-1.5 text-[14px] font-normal text-kviyus-muted leading-none">
-                    {verseBadgeText}
-                  </span>
-                </div>
-
-                {/* Torah Verse Text in KeterYG (#17182B) with Generous Padding for Nikud & Ta'amim */}
-                <div className="px-6 py-7 flex items-center">
+                {/* The next page, waiting underneath */}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 -translate-x-4 translate-y-1.5 -rotate-3 rounded-card bg-white opacity-55"
+                />
+                <article
+                  onPointerDown={handlePointerDown}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerEnd}
+                  onPointerCancel={handlePointerCancel}
+                  style={{ transform: cardTransform, opacity: cardOpacity, touchAction: 'pan-y' }}
+                  className={`relative flex min-h-[min(372px,52dvh)] flex-col rounded-card bg-white px-6 pb-3 pt-6 shadow-soft will-change-transform ${cardTransition}`}
+                >
+                  <h1 className="text-15 leading-snug">
+                    {HE.study.chapterVerseBadge(currentVerse.chapter, currentVerse.verseNumber)}
+                  </h1>
                   <p
-                    className={`w-full torah-verse-text ${VERSE_FONT_SIZE_CLASSES[fontSizeStep]} font-normal text-kviyus-reading text-start`}
+                    className={`torah-text flex flex-1 items-center pt-3.5 ${VERSE_SIZE[fontSizeStep]}`}
                   >
-                    {displayedHebrew}
+                    {showTaamim ? currentVerse.hebrewWithTaamim : currentVerse.hebrewClean}
                   </p>
-                </div>
 
-                {/* Expandable Onkelos / Commentary Drawer + Tactile Toggle Button */}
-                <div className="px-5 pb-5">
-                  <div
-                    className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
-                      drawerOpen
-                        ? 'grid-rows-[1fr] opacity-100 mb-3.5'
-                        : 'grid-rows-[0fr] opacity-0'
-                    }`}
-                  >
-                    <div className="overflow-hidden">
-                      <div className="kviyus-onkelos-box px-5 py-4">
-                        <p className="text-[13px] font-normal text-kviyus-muted mb-1.5 text-start">
-                          {HE.study.drawerHeadingByMode[translationMode]}
-                        </p>
-
-                        {translationMode === 'en' ? (
-                          <p
-                            dir="ltr"
-                            className="text-start font-ui text-[0.98rem] leading-[1.68] text-kviyus-reading select-text"
-                          >
-                            {getTranslationContent(currentVerse)}
-                          </p>
-                        ) : (
-                          <p
-                            className={`text-start torah-verse-text ${TRANSLATION_FONT_SIZE_CLASSES[fontSizeStep]} text-kviyus-reading select-text`}
-                          >
-                            {getTranslationContent(currentVerse)}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Tactile Onkelos Toggle Bar */}
                   <button
                     type="button"
                     onClick={toggleTranslationDrawer}
-                    className={`w-full py-3.5 px-4 text-[15px] font-medium flex items-center justify-between ${
-                      highlightTranslateBtn
-                        ? 'rounded-2xl bg-kviyus-today/85 text-kviyus-fg ring-4 ring-kviyus-today/55 transition-all'
-                        : 'kviyus-onkelos-toggle'
+                    aria-expanded={drawerOpen}
+                    aria-controls="verse-translation"
+                    className="mt-[18px] flex min-h-[48px] w-full items-center justify-between border-t border-line text-start text-16 leading-snug"
+                  >
+                    <span className={highlightTranslateBtn && !drawerOpen ? 'text-blue' : ''}>
+                      {highlightTranslateBtn && !drawerOpen
+                        ? HE.study.lockedHint
+                        : HE.study.drawerHeadingByMode[translationMode]}
+                    </span>
+                    <Icon name={drawerOpen ? 'chevron-up' : 'chevron-down'} />
+                  </button>
+                  <div
+                    id="verse-translation"
+                    className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                      drawerOpen ? 'grid-rows-[1fr] opacity-100' : 'invisible grid-rows-[0fr] opacity-0'
                     }`}
                   >
-                    <span className="flex items-center gap-2.5">
-                      <BookOpen
-                        className="w-[18px] h-[18px] shrink-0 text-kviyus-muted"
-                        strokeWidth={1.65}
-                      />
-                      <span>
-                        {drawerOpen
-                          ? HE.study.hideTranslationByMode[translationMode]
-                          : HE.study.showTranslationByMode[translationMode]}
-                      </span>
-                    </span>
-
-                    <span className="flex items-center gap-1.5 text-kviyus-muted">
-                      {highlightTranslateBtn && !drawerOpen && (
-                        <span className="text-[12px] font-medium text-kviyus-fg">
-                          {HE.study.lockedHint}
-                        </span>
-                      )}
-                      {drawerOpen ? (
-                        <ChevronUp className="w-[18px] h-[18px]" strokeWidth={1.75} />
-                      ) : (
-                        <ChevronDown className="w-[18px] h-[18px]" strokeWidth={1.75} />
-                      )}
-                    </span>
-                  </button>
-                </div>
+                    <p
+                      dir={translationMode === 'en' ? 'ltr' : undefined}
+                      className={`select-text overflow-hidden text-start ${
+                        TRANSLATION_SIZE[fontSizeStep]
+                      } ${isBiblical ? 'torah-text' : ''}`}
+                    >
+                      <span className="block pb-3 pt-1.5">{getTranslationContent(currentVerse)}</span>
+                    </p>
+                  </div>
+                </article>
               </div>
             </div>
           </main>
 
-          {/* Bottom Action Bar: Secondary Previous Circle/Square + Primary .glow-button */}
-          <footer className="shrink-0 px-5 pb-6 pt-2 flex items-center gap-3">
-            <button
-              type="button"
+          <footer className="pb-safe flex shrink-0 items-center gap-4 px-[31px] pt-2">
+            <LinkButton
               onClick={handlePrevious}
               disabled={currentIndex === 0 || exitDir !== null}
-              aria-label={HE.study.prevAria}
-              className={`w-[54px] h-[54px] kviyus-secondary-btn flex items-center justify-center shrink-0 ${
-                currentIndex === 0
-                  ? 'opacity-40 cursor-not-allowed shadow-none'
-                  : ''
-              }`}
             >
-              <ChevronRight className="w-5 h-5" strokeWidth={1.75} />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleAdvance()}
-              className="glow-button flex-1"
-            >
-              <span>{nextButtonLabel}</span>
-              <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
-            </button>
+              {HE.study.prevBtn}
+            </LinkButton>
+            <Button onClick={() => handleAdvance()}>
+              {isLastVerse ? HE.study.toQuizBtn : HE.study.nextBtn}
+            </Button>
           </footer>
         </>
+      )}
+
+      {settingsOpen && (
+        <StudySettings
+          translationMode={translationMode}
+          onChangeTranslation={setTranslationMode}
+          fontSizeStep={fontSizeStep}
+          onChangeFontSize={onChangeFontSize}
+          showTaamim={showTaamim}
+          onToggleTaamim={onToggleTaamim}
+          onOpenFeedback={onOpenFeedback}
+          onClose={() => {
+            playTap();
+            setSettingsOpen(false);
+          }}
+        />
       )}
     </div>
   );

@@ -47,7 +47,7 @@ export function AdminShopCard({
   if (!stats) {
     return (
       <Card title={T.title}>
-        <p role="status" className="text-xs text-ink-secondary">
+        <p role="status" className="text-14 text-ink-soft">
           {stats === null ? T.loadError : HE.admin.feedbackTab.loading}
         </p>
       </Card>
@@ -67,20 +67,20 @@ export function AdminShopCard({
 
   return (
     <Card title={T.title}>
-      <dl className="flex flex-col gap-2 text-xs">
+      <dl className="flex flex-col gap-2 text-14">
         {[
           [T.visitors, people('shop')] as const,
           [T.visits, stats.targets.shop?.views ?? 0] as const,
         ].map(([label, value]) => (
           <div key={label} className="flex justify-between gap-3">
             <dt className="text-ink">{label}</dt>
-            <dd className="font-bold text-ink tabular-nums">{value}</dd>
+            <dd className=" text-ink tabular-nums">{value}</dd>
           </div>
         ))}
         {emails && (
           <div className="flex justify-between gap-3">
             <dt className="text-ink">{T.notifyCount}</dt>
-            <dd className="font-bold text-ink tabular-nums">{emails.length}</dd>
+            <dd className=" text-ink tabular-nums">{emails.length}</dd>
           </div>
         )}
       </dl>
@@ -88,29 +88,29 @@ export function AdminShopCard({
         <button
           type="button"
           onClick={() => void copyEmails(emails)}
-          className="self-start min-h-[44px] px-4 rounded-2xl bg-kviyus-bg border border-kviyus-sky text-xs font-medium text-ink hover:bg-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-kviyus-fg"
+          className="self-start min-h-[44px] px-4 rounded-card bg-off border border-line text-14 text-ink hover:bg-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
         >
           {T.copyEmailsBtn}
         </button>
       )}
-      <p role="status" className="text-xs text-ink empty:hidden">
+      <p role="status" className="text-14 text-ink empty:hidden">
         {copyNote}
       </p>
-      <h4 className="text-xs font-bold text-ink-secondary">{T.prizesTitle}</h4>
+      <h4 className="text-14 text-ink-soft">{T.prizesTitle}</h4>
       <BarList
         rows={SHOP_PRIZES.map((prize) => ({
           label: HE.shop.prizes[prize.id].name,
           value: people(`prize:${prize.id}`),
         })).sort((a, b) => b.value - a.value)}
       />
-      <h4 className="text-xs font-bold text-ink-secondary">{T.filtersTitle}</h4>
+      <h4 className="text-14 text-ink-soft">{T.filtersTitle}</h4>
       <BarList
         rows={SHOP_CATEGORIES.map((id) => ({
           label: HE.shop.categories[id],
           value: people(`filter:${id}`),
         }))}
       />
-      <p className="text-[11px] leading-relaxed text-ink-secondary">
+      <p className="text-14 leading-normal text-ink-soft">
         {stats.trackingSince
           ? T.trackingNote(formatDateKey(stats.trackingSince))
           : T.trackingNotStarted}
