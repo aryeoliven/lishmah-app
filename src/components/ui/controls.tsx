@@ -13,6 +13,14 @@ interface TabsProps<T extends string> {
   onChange: (value: T) => void;
 }
 
+function TabText({ active, children }: { active: boolean; children: ReactNode }) {
+  return (
+    <span className={`border-b-[3px] pb-1.5 ${active ? 'border-blue' : 'border-transparent'}`}>
+      {children}
+    </span>
+  );
+}
+
 export function Tabs<T extends string>({ label, value, options, onChange }: TabsProps<T>) {
   return (
     <div role="tablist" aria-label={label} className="flex justify-center gap-9">
@@ -25,16 +33,35 @@ export function Tabs<T extends string>({ label, value, options, onChange }: Tabs
           onClick={() => onChange(option.value)}
           className="flex h-11 items-end pb-1 text-18 leading-none text-blue"
         >
-          <span
-            className={`border-b-[3px] pb-1.5 ${
-              option.value === value ? 'border-blue' : 'border-transparent'
-            }`}
-          >
-            {option.label}
-          </span>
+          <TabText active={option.value === value}>{option.label}</TabText>
         </button>
       ))}
     </div>
+  );
+}
+
+/** The main menu: like Tabs, but every item is a screen of its own */
+export function NavTabs<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  className = '',
+}: TabsProps<T> & { className?: string }) {
+  return (
+    <nav aria-label={label} className={`flex gap-4 ${className}`}>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-current={option.value === value ? 'page' : undefined}
+          onClick={() => onChange(option.value)}
+          className="flex h-12 items-center px-3 text-18 leading-none text-blue"
+        >
+          <TabText active={option.value === value}>{option.label}</TabText>
+        </button>
+      ))}
+    </nav>
   );
 }
 
@@ -42,9 +69,10 @@ interface ChipProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   selected: boolean;
   /** ink: a setting that is on. blue: a filter or a choice. */
   tone?: 'blue' | 'ink';
+  icon?: IconName;
 }
 
-export function Chip({ selected, tone = 'blue', className = '', children, ...rest }: ChipProps) {
+export function Chip({ selected, tone = 'blue', icon, className = '', children, ...rest }: ChipProps) {
   const on = tone === 'ink' ? 'bg-ink text-off' : 'bg-blue text-white';
   return (
     <button
@@ -52,9 +80,10 @@ export function Chip({ selected, tone = 'blue', className = '', children, ...res
       aria-pressed={selected}
       className={`h-10 shrink-0 whitespace-nowrap rounded-control px-4 text-16 leading-none transition-colors ${
         selected ? on : 'bg-white text-ink [.on-white_&]:bg-field'
-      } ${className}`}
+      } ${icon ? 'flex items-center gap-2' : ''} ${className}`}
       {...rest}
     >
+      {icon && <Icon name={icon} size={22} />}
       {children}
     </button>
   );
@@ -63,21 +92,30 @@ export function Chip({ selected, tone = 'blue', className = '', children, ...res
 interface RowProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: IconName;
   label: ReactNode;
+  /** A quiet line under the label */
+  note?: ReactNode;
+  /** Inside a card, where the row is not a menu of its own */
+  small?: boolean;
   /** What stands at the end of the row */
   end?: ReactNode;
 }
 
 /** One line of a menu, with a hairline above it */
-export function Row({ icon, label, end, className = '', ...rest }: RowProps) {
+export function Row({ icon, label, note, small = false, end, className = '', ...rest }: RowProps) {
   return (
     <button
       type="button"
-      className={`flex min-h-[56px] w-full items-center justify-between gap-3 border-t border-line py-2 text-start text-20 leading-snug disabled:opacity-45 ${className}`}
+      className={`flex w-full items-center justify-between gap-3 border-t border-line py-2 text-start leading-snug ${
+        small ? 'min-h-[48px] text-16' : 'min-h-[56px] text-20'
+      } disabled:opacity-45 ${className}`}
       {...rest}
     >
-      <span className="flex items-center gap-3.5">
+      <span className="flex min-w-0 items-center gap-3.5">
         {icon && <Icon name={icon} />}
-        <span>{label}</span>
+        <span className="min-w-0">
+          {label}
+          {note && <span className="mt-1 block text-15 leading-snug text-ink-soft">{note}</span>}
+        </span>
       </span>
       {end}
     </button>
@@ -116,12 +154,14 @@ export function ProgressBar({
   valueText,
   className = '',
 }: {
-  value: number;
+  /** 0 to 1. Several values make a bar for each step. */
+  value: number | number[];
   label?: string;
   valueText?: string;
   className?: string;
 }) {
-  const percent = Math.round(Math.min(1, Math.max(0, value)) * 100);
+  const steps = [value].flat().map((step) => Math.min(1, Math.max(0, step)));
+  const percent = Math.round((steps.reduce((sum, step) => sum + step, 0) / steps.length) * 100);
   const semantics = label
     ? ({
         role: 'progressbar',
@@ -133,11 +173,15 @@ export function ProgressBar({
       } as const)
     : { 'aria-hidden': true };
   return (
-    <div {...semantics} className={`h-2 overflow-hidden rounded-card bg-track ${className}`}>
-      <div
-        className="h-full bg-gold transition-[width] duration-300 ease-out"
-        style={{ width: `${percent}%` }}
-      />
+    <div {...semantics} className={`flex gap-2.5 ${className}`}>
+      {steps.map((step, index) => (
+        <div key={index} className="h-2 flex-1 overflow-hidden rounded-card bg-track">
+          <div
+            className="h-full bg-gold transition-[width] duration-300 ease-out"
+            style={{ width: `${Math.round(step * 100)}%` }}
+          />
+        </div>
+      ))}
     </div>
   );
 }

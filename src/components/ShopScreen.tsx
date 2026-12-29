@@ -11,7 +11,7 @@ import { playClick } from '../utils/sound';
 import { ShopNotify } from './ShopNotify';
 import { ShopPrice } from './ShopPrice';
 import { ShopPrizePage } from './ShopPrizePage';
-import { Character, Chip } from './ui';
+import { CardButton, Character, Chip } from './ui';
 
 interface ShopScreenProps {
   pearls: number;
@@ -21,11 +21,7 @@ interface ShopScreenProps {
 function PrizeRow({ prize, onOpen }: { prize: ShopPrize; onOpen: () => void }) {
   const copy = HE.shop.prizes[prize.id];
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="flex min-h-[92px] w-full items-center gap-3.5 rounded-card bg-white p-2.5 text-start"
-    >
+    <CardButton onClick={onOpen}>
       {prize.image && (
         <img
           src={prize.image}
@@ -41,7 +37,7 @@ function PrizeRow({ prize, onOpen }: { prize: ShopPrize; onOpen: () => void }) {
       <span className="pe-1 text-18">
         <ShopPrice value={prize.price} />
       </span>
-    </button>
+    </CardButton>
   );
 }
 

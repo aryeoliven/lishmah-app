@@ -1,4 +1,4 @@
-import { HE } from '../i18n/he';
+import { HE } from '../../i18n/he';
 
 interface BrandLogoProps {
   /** Bigger logo, for the sign-in screen */

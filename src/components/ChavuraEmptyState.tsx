@@ -1,9 +1,9 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { HE } from '../i18n/he';
 import { createChavuraInCloud, joinChavuraByCode, sanitizeInviteCode } from '../services/chavuraService';
 import type { ChavuraInfo } from '../types';
 import { playClick, playLocked, playVictoryFanfare } from '../utils/sound';
-import { Button, Character, Field, FormError, Tabs } from './ui';
+import { Button, Character, CodeField, Field, Tabs } from './ui';
 
 const CODE_LENGTH = 6;
 
@@ -95,11 +95,13 @@ export function ChavuraEmptyState({ isLocalMode = false, onGroupEntered }: Chavu
 
           {tab === 'join' ? (
             <form onSubmit={(event) => void handleJoin(event)}>
-              <CodeInput
+              <CodeField
+                label={HE.chavura.codeLabel}
+                length={CODE_LENGTH}
                 value={code}
                 error={error}
                 onChange={(next) => {
-                  setCode(next);
+                  setCode(sanitizeInviteCode(next).slice(0, CODE_LENGTH));
                   setError(null);
                 }}
               />
@@ -144,61 +146,5 @@ export function ChavuraEmptyState({ isLocalMode = false, onGroupEntered }: Chavu
         </>
       )}
     </main>
-  );
-}
-
-/** Six boxes over one real input, so pasting and phone keyboards simply work */
-function CodeInput({
-  value,
-  error,
-  onChange,
-}: {
-  value: string;
-  error: string | null;
-  onChange: (value: string) => void;
-}) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [focused, setFocused] = useState(false);
-  return (
-    <div>
-      <label htmlFor="chavura-join-code" className="mb-2 block text-16 leading-snug">
-        {HE.chavura.codeLabel}
-      </label>
-      <div dir="ltr" className="relative flex gap-2">
-        {Array.from({ length: CODE_LENGTH }, (_, i) => {
-          const active = focused && i === Math.min(value.length, CODE_LENGTH - 1);
-          return (
-            <span
-              key={i}
-              aria-hidden="true"
-              className={`flex h-[52px] flex-1 items-center justify-center rounded-control border-2 bg-white text-24 leading-none ${
-                error ? 'border-red' : active ? 'border-blue' : 'border-transparent'
-              }`}
-            >
-              {value[i]}
-            </span>
-          );
-        })}
-        <input
-          ref={inputRef}
-          id="chavura-join-code"
-          type="text"
-          dir="ltr"
-          autoCapitalize="characters"
-          autoComplete="off"
-          spellCheck={false}
-          value={value}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? 'chavura-join-code-error' : undefined}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          onSelect={() => inputRef.current?.setSelectionRange(value.length, value.length)}
-          onChange={(event) => onChange(sanitizeInviteCode(event.target.value).slice(0, CODE_LENGTH))}
-          // Not smaller than 16px, or iPhones zoom in on it
-          className="absolute inset-0 h-full w-full cursor-text border-0 bg-transparent text-16 opacity-0"
-        />
-      </div>
-      {error && <FormError id="chavura-join-code-error">{error}</FormError>}
-    </div>
   );
 }

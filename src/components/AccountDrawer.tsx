@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { HE } from '../i18n/he';
 import {
   getDeferredInstallPrompt,
@@ -19,7 +19,7 @@ import {
   toggleSfxEnabled,
 } from '../utils/sound';
 import { MemberAvatar } from './MemberAvatar';
-import { Drawer, FormError, Icon, Row, ToggleRow } from './ui';
+import { CardButton, Drawer, FileButton, FormError, Icon, LinkButton, Row, ToggleRow } from './ui';
 
 export interface AccountDrawerProps {
   displayName: string;
@@ -37,9 +37,6 @@ export interface AccountDrawerProps {
   onClose: () => void;
 }
 
-const SMALL_LINK =
-  'min-h-[44px] text-15 text-ink-soft underline underline-offset-4 disabled:opacity-45';
-
 /** The main menu: who I am, inviting friends, sounds, and everything about the app */
 export function AccountDrawer({
   displayName,
@@ -55,7 +52,6 @@ export function AccountDrawer({
   onSignOut,
   onClose,
 }: AccountDrawerProps) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [savingAvatar, setSavingAvatar] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [music, setMusic] = useState(isMusicEnabled);
@@ -102,36 +98,18 @@ export function AccountDrawer({
             <p className="text-15 text-ink-soft">{HE.account.localModeTag}</p>
           ) : (
             <div className="-mb-2 flex flex-wrap gap-x-4">
-              <input
-                ref={fileInputRef}
-                type="file"
+              <FileButton
                 accept="image/*"
-                hidden
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = '';
-                  if (file) void saveAvatar(() => onUploadAvatar(file));
-                }}
-              />
-              <button
-                type="button"
                 disabled={savingAvatar}
-                onClick={() => {
-                  playClick();
-                  fileInputRef.current?.click();
-                }}
-                className={SMALL_LINK}
+                onOpen={playClick}
+                onFile={(file) => void saveAvatar(() => onUploadAvatar(file))}
               >
                 {savingAvatar ? HE.account.uploadingAvatarBtn : HE.account.changeAvatarBtn}
-              </button>
+              </FileButton>
               {avatarUrl && !savingAvatar && (
-                <button
-                  type="button"
-                  onClick={() => void saveAvatar(onRemoveAvatar)}
-                  className={SMALL_LINK}
-                >
+                <LinkButton tone="quiet" onClick={() => void saveAvatar(onRemoveAvatar)}>
                   {HE.account.removeAvatarBtn}
-                </button>
+                </LinkButton>
               )}
             </div>
           )}
@@ -140,11 +118,7 @@ export function AccountDrawer({
       {avatarFailed && <FormError>{HE.account.avatarUploadError}</FormError>}
 
       {onOpenInvite && (
-        <button
-          type="button"
-          onClick={leaveTo(onOpenInvite)}
-          className="blue-grain mb-3.5 mt-1 flex min-h-[84px] w-full items-center gap-3.5 rounded-card px-4 py-3 text-start"
-        >
+        <CardButton tone="blue" className="mb-3.5 mt-1" onClick={leaveTo(onOpenInvite)}>
           <span className="flex-1">
             <span className="block text-22">{HE.invite.bannerTitle}</span>
             <span className="mt-1 block text-16 leading-snug">
@@ -157,7 +131,7 @@ export function AccountDrawer({
             <Icon name="gem" size={26} />
           </span>
           <Icon name="chevron-left" size={22} />
-        </button>
+        </CardButton>
       )}
 
       <ToggleRow

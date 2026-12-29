@@ -14,7 +14,7 @@ import type {
 } from '../types';
 import { playClick } from '../utils/sound';
 import { formatHebrewTorahRef } from '../utils/hebrewRef';
-import { Character, Drawer, Icon, Kicker, LinkButton } from './ui';
+import { Character, Drawer, Icon, Kicker, LinkButton, Row } from './ui';
 
 interface ParashaArchiveDrawerProps {
   currentWeekParasha: ParashaCalendarData;
@@ -128,18 +128,15 @@ export function ParashaArchiveDrawer({
   const renderRow = (item: ParashaCalendarData, isCurrentWeek: boolean) => {
     const itemKey = normalizeParashaKey(item.englishName);
     return (
-      <button
+      <Row
         key={itemKey}
-        type="button"
         aria-current={itemKey === activeParashaId || undefined}
         onClick={() => {
           playClick();
           onSelectParasha(item, isCurrentWeek);
         }}
-        className="flex min-h-[68px] w-full items-center justify-between gap-3 border-t border-line py-2 text-start"
-      >
-        <span className="min-w-0">
-          <span className="flex flex-wrap items-center gap-2.5 text-20 leading-snug">
+        label={
+          <span className="flex flex-wrap items-center gap-2.5">
             {`${HE.banner.parashaPrefix} ${item.hebrewName}`}
             {isCurrentWeek && (
               <span className="rounded-control bg-blue px-2 py-1 text-14 leading-none text-white">
@@ -147,18 +144,18 @@ export function ParashaArchiveDrawer({
               </span>
             )}
           </span>
-          <span className="mt-1 block text-15 leading-snug text-ink-soft">
-            {formatHebrewTorahRef(item.fullRef)}
-          </span>
-        </span>
-        {summaries[itemKey]?.chestClaimed ? (
-          <span role="img" aria-label={HE.archive.chestClaimedAria}>
-            <Character name="chest" width={58} />
-          </span>
-        ) : (
-          <Icon name={itemKey === activeParashaId ? 'check' : 'chevron-left'} size={22} />
-        )}
-      </button>
+        }
+        note={formatHebrewTorahRef(item.fullRef)}
+        end={
+          summaries[itemKey]?.chestClaimed ? (
+            <span role="img" aria-label={HE.archive.chestClaimedAria}>
+              <Character name="chest" width={58} />
+            </span>
+          ) : (
+            <Icon name={itemKey === activeParashaId ? 'check' : 'chevron-left'} size={22} />
+          )
+        }
+      />
     );
   };
 

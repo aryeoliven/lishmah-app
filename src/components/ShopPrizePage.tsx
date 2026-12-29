@@ -1,10 +1,7 @@
-import { useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import type { ShopPrize } from '../data/shopPrizes';
 import { HE } from '../i18n/he';
 import { ShopPrice } from './ShopPrice';
-import { Button, IconButton } from './ui';
-import { useDialog } from './ui/useDialog';
+import { Button, FullPage, IconButton } from './ui';
 
 interface ShopPrizePageProps {
   prize: ShopPrize;
@@ -16,25 +13,9 @@ interface ShopPrizePageProps {
 /** One prize, over the whole screen. There is no way to buy yet. */
 export function ShopPrizePage({ prize, pearls, onClose, onCollectPearls }: ShopPrizePageProps) {
   const copy = HE.shop.prizes[prize.id];
-  const ref = useDialog<HTMLDivElement>(onClose);
 
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, []);
-
-  return createPortal(
-    <div
-      ref={ref}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="shop-prize-name"
-      tabIndex={-1}
-      className="paper fixed inset-0 z-50 mx-auto flex w-full max-w-[430px] animate-fade-in flex-col outline-none"
-    >
+  return (
+    <FullPage onClose={onClose} labelledBy="shop-prize-name">
       <header className="pt-safe-2 flex shrink-0 items-center justify-between ps-3 pe-6">
         <IconButton
           name="chevron-right"
@@ -83,7 +64,6 @@ export function ShopPrizePage({ prize, pearls, onClose, onCollectPearls }: ShopP
         <p className="mb-3.5 text-balance text-16">{HE.shop.notOpenNote}</p>
         <Button onClick={onCollectPearls}>{HE.shop.collectBtn}</Button>
       </footer>
-    </div>,
-    document.body
+    </FullPage>
   );
 }

@@ -11,7 +11,7 @@ import {
   getBestQuizPearls,
   getLockedAliyahToast,
 } from '../utils/storage';
-import { Button, Icon, Kicker, Modal, Toast } from './ui';
+import { Button, HitArea, Icon, Kicker, Modal, Toast } from './ui';
 
 interface SteppingPathProps {
   /** The parasha title, over the sky */
@@ -223,12 +223,11 @@ export function SteppingPath({
           return (
             // On the 3D scene the stones themselves take the taps, and this serves keyboards and
             // screen readers
-            <button
+            <HitArea
               key={stepNumber}
               ref={(element) => {
                 buttonRefs.current[i] = element;
               }}
-              type="button"
               dir="rtl"
               aria-label={stoneName(stepNumber, isActive)}
               aria-disabled={isStepLocked(stepNumber)}
@@ -236,7 +235,7 @@ export function SteppingPath({
               onFocus={() => sceneRef.current?.resetView()}
               onClick={() => handleStoneTap(stepNumber)}
               style={isLive ? undefined : restingPlace(stoneCenter(i))}
-              className={`absolute z-10 rounded-control ${
+              className={`absolute z-10 ${
                 isLive
                   ? 'pointer-events-none left-0 top-0 h-8 w-16'
                   : mode === 'still'
@@ -253,7 +252,7 @@ export function SteppingPath({
                   {HE.steps.aliyot[stepNumber].label}
                 </>
               )}
-            </button>
+            </HitArea>
           );
         })}
 
@@ -265,13 +264,12 @@ export function SteppingPath({
             mode === 'loading' ? 'invisible' : ''
           }`}
         >
-          <button
-            type="button"
+          <HitArea
             dir="rtl"
             aria-label={isChestReady ? HE.steps.treasureTapCallout : HE.steps.treasureTitle}
             onFocus={() => sceneRef.current?.resetView()}
             onClick={handleSummitTap}
-            className={`flex h-16 w-20 items-center justify-center rounded-control ${
+            className={`flex h-16 w-20 items-center justify-center ${
               isChestReady ? 'pointer-events-auto' : ''
             }`}
           >
@@ -281,7 +279,7 @@ export function SteppingPath({
                 {HE.steps.treasureTapCallout}
               </span>
             )}
-          </button>
+          </HitArea>
         </div>
       </div>
 

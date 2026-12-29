@@ -36,11 +36,14 @@ import {
   Character,
   Field,
   FormError,
+  HitArea,
   Icon,
+  InlineLink,
   Kicker,
   LinkButton,
   Modal,
   ProgressBar,
+  TextArea,
   Toast,
 } from './ui';
 
@@ -453,15 +456,14 @@ export function ChavuraScreen({
 
       {/* The shared treasure */}
       <section aria-label={treasureTitle}>
-        <button
-          type="button"
+        <HitArea
           disabled={claimingChest}
           onClick={() => handleTapTreasure(canClaim)}
           aria-label={HE.chavura.treasureChestTapAria}
           className="mx-auto mb-2 mt-2.5 block"
         >
           <Character name={canClaim ? 'chest' : 'campfire'} width={canClaim ? 220 : 240} />
-        </button>
+        </HitArea>
         <div className="mb-2 flex items-baseline justify-between gap-3">
           <h2 className="text-17">{treasureTitle}</h2>
           <span className="text-14 text-ink-soft">{treasureProgress}</span>
@@ -511,17 +513,16 @@ export function ChavuraScreen({
                 <div className="flex min-w-0 items-center gap-2 text-20 leading-snug">
                   <span className="truncate">{member.displayName}</span>
                   {!isMe && studyingUserIds.has(member.userId) && (
-                    <button
-                      type="button"
+                    <InlineLink
                       onClick={() => {
                         playClick();
                         showToast(HE.chavura.studyingCallTooltip);
                       }}
                       aria-label={HE.chavura.studyingCallAria(member.displayName)}
-                      className="shrink-0 py-1 text-14 leading-none text-blue"
+                      className="shrink-0 py-1 text-14 leading-none"
                     >
                       {HE.chavura.studyingNowTooltip}
-                    </button>
+                    </InlineLink>
                   )}
                 </div>
                 <div
@@ -685,20 +686,14 @@ export function ChavuraScreen({
                 setEditError(null);
               }}
             />
-            <div>
-              <label htmlFor="edit-chavura-dedication" className="mb-2 block text-16 leading-snug">
-                {HE.chavura.dedicationLabel}
-              </label>
-              <textarea
-                id="edit-chavura-dedication"
-                rows={3}
-                maxLength={140}
-                value={editDedication}
-                onChange={(event) => setEditDedication(event.target.value)}
-                placeholder={HE.chavura.dedicationPlaceholder}
-                className="field block"
-              />
-            </div>
+            <TextArea
+              label={HE.chavura.dedicationLabel}
+              rows={3}
+              maxLength={140}
+              value={editDedication}
+              onChange={(event) => setEditDedication(event.target.value)}
+              placeholder={HE.chavura.dedicationPlaceholder}
+            />
             {editError && <FormError>{editError}</FormError>}
             <Button type="submit" disabled={savingGroup}>
               {savingGroup ? HE.chavura.savingGroupBtn : HE.chavura.saveGroupBtn}

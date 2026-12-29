@@ -18,10 +18,6 @@ export async function releaseProblems(root = ROOT) {
   const { violations, components } = await scanApp(root, tokens);
   return [
     ...componentProblems(components, tokens).map((p) => `${p.file}:${p.line} ${p.text}`),
-    // Controls drawn by hand before this rule are not a reason to stop a release. A PR
-    // cannot add new ones.
-    ...violations
-      .filter((v) => v.kind !== 'רכיב')
-      .map((v) => `${v.file}:${v.line} ${v.kind} ${v.value} לא מופיע במסמך העיצוב (${v.source})`),
+    ...violations.map((v) => `${v.file}:${v.line} ${v.kind} ${v.value} לא מופיע במסמך העיצוב (${v.source})`),
   ];
 }

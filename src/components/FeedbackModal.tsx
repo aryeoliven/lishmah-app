@@ -8,7 +8,7 @@ import {
 } from '../services/feedbackService';
 import type { FeedbackScreen } from '../types';
 import { playClick, playLocked, playStamp } from '../utils/sound';
-import { Button, Chip, FormError, Kicker, Modal } from './ui';
+import { Button, Chip, FormError, Kicker, Modal, TextArea } from './ui';
 
 interface FeedbackModalProps {
   userId: string;
@@ -100,7 +100,7 @@ export function FeedbackModal({ userId, screen, onClose }: FeedbackModalProps) {
             </Chip>
           ))}
         </div>
-        <textarea
+        <TextArea
           rows={4}
           maxLength={FEEDBACK_MAX_CHARS - 10}
           value={message}
@@ -109,9 +109,9 @@ export function FeedbackModal({ userId, screen, onClose }: FeedbackModalProps) {
             setMessage(event.target.value);
             if (status === 'error') setStatus('idle');
           }}
-          aria-label={HE.feedback.messageLabel}
+          label={HE.feedback.messageLabel}
+          hideLabel
           placeholder={HE.feedback.placeholder}
-          className="field block"
         />
         {status === 'error' && <FormError>{HE.feedback.errorBody}</FormError>}
         <Button type="submit" icon="message" disabled={!canSend} className="mt-4">

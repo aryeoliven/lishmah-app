@@ -228,14 +228,16 @@ test('reports what was added, and nothing when nothing was', () => {
   assert.equal(lookReport({ components: [], values: [], exceptions: [] }, 'x'), '');
 });
 
-test('a release fails on a value, not on an old handmade control', async () => {
+test('a release fails on a value and on a handmade control', async () => {
   const root = (code) => ({
     ...jsx(code),
     'docs/design.md': DOC,
     'src/components/ui/all.tsx': 'export const Button = 1, Modal = 1, Icon = 1;',
   });
-  await scan(root('export const A = () => <button />;'));
+  await scan(root('export const A = () => <Button />;'));
   assert.deepEqual(await releaseProblems(made.at(-1)), []);
+  await scan(root('export const A = () => <button />;'));
+  assert.match((await releaseProblems(made.at(-1)))[0], /button/);
   await scan(root('export const A = () => <p className="p-[7px]" />;'));
   assert.match((await releaseProblems(made.at(-1)))[0], /7px/);
 });
