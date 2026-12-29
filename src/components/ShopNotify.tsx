@@ -11,7 +11,7 @@ import { Icon } from './ui';
 const T = HE.shop.notify;
 
 /**
- * "Only the beginning": the shop is not open yet, and whoever wants gets an email when it is.
+ * The shop is not open yet, and whoever wants gets an email when it is.
  * Always in view, right above the bottom menu, so nobody thinks the shop is already open.
  * On a very low screen (a phone on its side) it stays at the end of the page.
  */
