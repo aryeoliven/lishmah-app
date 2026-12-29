@@ -18,8 +18,8 @@ const SOURCES: UsageSource[] = ['invite', 'link', 'direct', 'unknown'];
 
 export function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="clean-chrome-card p-3.5 flex flex-col gap-3 text-start">
-      <h3 className="text-xs font-bold text-ink-secondary">{title}</h3>
+    <section className="bg-white border border-line rounded-card p-3.5 flex flex-col gap-3 text-start">
+      <h3 className="text-14 text-ink-soft">{title}</h3>
       {children}
     </section>
   );
@@ -35,13 +35,13 @@ function StatTile({
   notes: string[];
 }) {
   return (
-    <div className="clean-chrome-card p-3.5 text-start">
-      <p className="text-xs font-bold text-ink-secondary">{label}</p>
-      <p className="mt-1 text-2xl font-medium leading-tight text-ink">
+    <div className="bg-white border border-line rounded-card p-3.5 text-start">
+      <p className="text-14 text-ink-soft">{label}</p>
+      <p className="mt-1 text-24 leading-tight text-ink">
         {value}
       </p>
       {notes.map((note) => (
-        <p key={note} className="mt-0.5 text-[11px] text-ink-secondary">
+        <p key={note} className="mt-0.5 text-14 text-ink-soft">
           {note}
         </p>
       ))}
@@ -65,10 +65,10 @@ function ColumnChart({
   return (
     <Card title={title}>
       <div onMouseLeave={() => setPicked(null)}>
-        <p className="h-5 text-xs font-bold text-ink" aria-live="polite">
+        <p className="h-5 text-14 text-ink" aria-live="polite">
           {current && `${current.label}: ${current.value}`}
         </p>
-        <div className="flex items-end gap-0.5 h-24 border-b border-border-subtle">
+        <div className="flex items-end gap-0.5 h-24 border-b border-line">
           {points.map((point, idx) => (
             <button
               key={point.label}
@@ -81,14 +81,14 @@ function ColumnChart({
             >
               <span
                 style={{ height: `${(point.value / max) * 100}%` }}
-                className={`block w-full max-w-[24px] rounded-t transition-colors ${
-                  picked === idx ? 'bg-ink' : 'bg-kviyus-success'
+                className={`block w-full max-w-[24px] rounded-t-segment transition-colors ${
+                  picked === idx ? 'bg-ink' : 'bg-blue'
                 }`}
               />
             </button>
           ))}
         </div>
-        <div className="mt-1 flex justify-between text-[11px] text-ink-secondary">
+        <div className="mt-1 flex justify-between text-14 text-ink-soft">
           <span>{points[0]?.label}</span>
           {points.length > 1 && <span>{last.label}</span>}
         </div>
@@ -106,15 +106,15 @@ export function BarList({
   return (
     <ul className="flex flex-col gap-2">
       {rows.map((row) => (
-        <li key={row.id ?? row.label} className="flex items-center gap-2 text-xs">
+        <li key={row.id ?? row.label} className="flex items-center gap-2 text-14">
           <span className="w-[104px] shrink-0 text-ink">{row.label}</span>
           <span className="flex-1 h-2.5" aria-hidden="true">
             <span
               style={{ width: `${(row.value / max) * 100}%` }}
-              className="block h-full rounded-e bg-kviyus-success"
+              className="block h-full rounded-e-segment bg-blue"
             />
           </span>
-          <span className="w-7 shrink-0 text-end font-bold text-ink tabular-nums">
+          <span className="w-7 shrink-0 text-end text-ink tabular-nums">
             {row.value}
           </span>
         </li>
@@ -125,11 +125,11 @@ export function BarList({
 
 function NumberList({ rows }: { rows: [string, string | number][] }) {
   return (
-    <dl className="flex flex-col gap-2 text-xs">
+    <dl className="flex flex-col gap-2 text-14">
       {rows.map(([label, value]) => (
         <div key={label} className="flex justify-between gap-3">
           <dt className="text-ink">{label}</dt>
-          <dd className="font-bold text-ink tabular-nums">{value}</dd>
+          <dd className=" text-ink tabular-nums">{value}</dd>
         </div>
       ))}
     </dl>
@@ -199,7 +199,7 @@ export function AdminUsageView({ usage }: { usage: AdminUsage }) {
           notes={visitsComparable ? change('visits') : []}
         />
       </div>
-      <p className="text-[11px] leading-relaxed text-ink-secondary text-start">
+      <p className="text-14 leading-normal text-ink-soft text-start">
         {usage.trackingSince
           ? T.trackingNote(formatDateKey(usage.trackingSince))
           : T.trackingNotStarted}
@@ -251,12 +251,12 @@ export function AdminUsageView({ usage }: { usage: AdminUsage }) {
       </Card>
       <Card title={T.invitesTitle}>
         <NumberList rows={invites} />
-        <p className="text-[11px] leading-relaxed text-ink-secondary">
+        <p className="text-14 leading-normal text-ink-soft">
           {T.invitesNote}
         </p>
         {inviters.length > 0 && (
           <>
-            <h4 className="text-xs font-bold text-ink-secondary">
+            <h4 className="text-14 text-ink-soft">
               {T.invitesByUserTitle}
             </h4>
             <BarList rows={inviters} />

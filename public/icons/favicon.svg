@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Lishmah</title>
+  <defs>
+    <linearGradient id="blue" x1="0" y1="0" x2="64" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0021C5"/>
+      <stop offset=".51" stop-color="#0028F3"/>
+      <stop offset="1" stop-color="#0128F8"/>
+    </linearGradient>
+    <clipPath id="left"><path d="M10.7 9.5H28.7Q31 9.5 31 12V52.3Q31 55 28.3 55H10.7Q8 55 8 52.3V12.2Q8 9.5 10.7 9.5Z"/></clipPath>
+    <clipPath id="right"><path d="M35.3 9.5H53.3Q56 9.5 56 12.2V52.3Q56 55 53.3 55H35.3Q32.6 55 32.6 52.3V12.2Q32.6 9.5 35.3 9.5Z"/></clipPath>
+  </defs>
+  <rect width="64" height="64" rx="11" fill="url(#blue)"/>
+  <g transform="rotate(-10 32 32)">
+    <g fill="#103099" opacity=".65" transform="translate(.6 1.5)">
+      <path d="M10.7 9.5H28.7Q31 9.5 31 12V52.3Q31 55 28.3 55H10.7Q8 55 8 52.3V12.2Q8 9.5 10.7 9.5Z"/>
+      <path d="M35.3 9.5H53.3Q56 9.5 56 12.2V52.3Q56 55 53.3 55H35.3Q32.6 55 32.6 52.3V12.2Q32.6 9.5 35.3 9.5Z"/>
+    </g>
+    <!-- Flat-topped, gently bevelled silhouettes -->
+    <path fill="#E8BC83" d="M10.7 9.5H28.7Q31 9.5 31 12V52.3Q31 55 28.3 55H10.7Q8 55 8 52.3V12.2Q8 9.5 10.7 9.5Z"/>
+    <path fill="#E2B887" d="M35.3 9.5H53.3Q56 9.5 56 12.2V52.3Q56 55 53.3 55H35.3Q32.6 55 32.6 52.3V12.2Q32.6 9.5 35.3 9.5Z"/>
+    <g clip-path="url(#left)">
+      <path fill="#F6D39E" d="M8 9H31L27.5 13H17L8 24Z"/>
+      <path fill="#BD946C" d="M31 10L27.8 14V50.2L24.5 55H31Z"/>
+      <path fill="#CAA171" d="M8 51l4 4h16l3-4-11 1Z"/>
+    </g>
+    <g clip-path="url(#right)">
+      <path fill="#F6D6A7" d="M32.6 9H56L51 13H42l-9.4 11Z"/>
+      <path fill="#8E94A0" d="M56 10L51 14V49.8L47 55H56Z"/>
+      <path fill="#C29B78" d="M32.6 51l4 4H49l3-4-10 1Z"/>
+    </g>
+    <g fill="#49321E" stroke="#49321E" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="22" cy="27.5" rx="2.6" ry="3.4" stroke="none"/>
+      <path d="M39 28.8q3.4-5.1 7 0" fill="none" stroke-width="3.5"/>
+      <path d="M25.2 34.9q6.8 8 13.6 0" fill="none" stroke-width="3.6"/>
+    </g>
+  </g>
+</svg>

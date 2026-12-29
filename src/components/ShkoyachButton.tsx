@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ThumbsUp } from 'lucide-react';
 import { HE } from '../i18n/he';
 import { playShkoyach, playVictory } from '../utils/sound';
+import { Character, Icon } from './ui';
 
 /** Taps closer together than this count as one streak */
 const COMBO_WINDOW_MS = 2500;
@@ -110,18 +110,13 @@ function FlyingThumb({ item, onDone }: { item: Throw; onDone: () => void }) {
         style={{ left: item.from.x - 13, top: item.from.y - 13 }}
         className="fixed"
       >
-        <ThumbsUp
-          className="w-[26px] h-[26px] text-kviyus-fg fill-kviyus-today"
-          strokeWidth={1.75}
-        />
+        <Icon name="thumbs-up" size={26} />
       </span>
       <span ref={crumbsRef} style={{ left: to.x - 4, top: to.y - 4 }} className="fixed">
         {CRUMB_ANGLES.map((angle, idx) => (
           <span
             key={angle}
-            className={`absolute w-2 h-2 rounded-full opacity-0 ${
-              ['bg-kviyus-today', 'bg-kviyus-success', 'bg-kviyus-coral'][idx % 3]
-            }`}
+            className={`absolute h-2 w-2 opacity-0 ${idx % 2 ? 'bg-ink' : 'bg-blue'}`}
           />
         ))}
       </span>
@@ -129,7 +124,7 @@ function FlyingThumb({ item, onDone }: { item: Throw; onDone: () => void }) {
   );
 }
 
-/** Every fifth shkoyach in a row: a proud cloud and a rain of thumbs. */
+/** Every fifth shkoyach in a row: the tablets approve, under a rain of thumbs. */
 function ShkoyachParty() {
   const reduced = prefersReducedMotion();
   return (
@@ -144,30 +139,19 @@ function ShkoyachParty() {
             }}
             className="fixed -top-10 animate-shkoyach-rain"
           >
-            <ThumbsUp
-              className={`text-kviyus-fg ${
-                ['fill-kviyus-today', 'fill-kviyus-success-soft', 'fill-kviyus-coral'][
-                  idx % 3
-                ]
-              } ${idx % 2 ? 'w-6 h-6' : 'w-8 h-8'}`}
-              strokeWidth={1.75}
+            <Icon
+              name="thumbs-up"
+              size={idx % 2 ? 24 : 32}
+              className={idx % 3 ? 'text-ink' : 'text-blue'}
             />
           </span>
         ))}
-      <div className="fixed inset-x-0 top-[26%] flex justify-center px-6">
-        <div
-          className={`flex flex-col items-center ${
-            reduced ? '' : 'animate-shkoyach-party'
-          }`}
-        >
-          <p className="rounded-2xl bg-kviyus-surface px-5 py-3 text-center text-[1.0625rem] font-medium text-kviyus-fg shadow-soft-card">
+      <div className="fixed inset-x-0 top-[24%] flex justify-center px-7">
+        <div className={`flex flex-col items-center ${reduced ? '' : 'animate-shkoyach-party'}`}>
+          <Character name="thumbs-up" width={150} className="relative z-10 -mb-6" />
+          <p className="rounded-card bg-white px-6 pb-5 pt-9 text-center text-20 shadow-soft">
             {HE.chavura.shkoyachPartyLine}
           </p>
-          <img
-            src="/illustrations/cloud-success.png"
-            alt=""
-            className="w-40 h-40 object-contain"
-          />
         </div>
       </div>
     </>
@@ -243,17 +227,18 @@ export function ShkoyachButton({ memberName, onSend }: ShkoyachButtonProps) {
         type="button"
         onClick={handleTap}
         aria-label={HE.chavura.sendShkoyachAria(memberName)}
-        className="kviyus-shkoyach-btn h-11 px-3 min-[360px]:px-3.5 inline-flex items-center justify-center gap-1.5 min-[360px]:gap-2 text-[1.0625rem] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-kviyus-fg"
+        className={`flex h-11 w-11 items-center justify-center rounded-control transition-colors ${
+          combo > 0 ? 'bg-blue text-white' : 'bg-white text-ink'
+        }`}
       >
-        <ThumbsUp aria-hidden="true" className="w-5 h-5 shrink-0" strokeWidth={1.75} />
-        <span>{HE.chavura.encourageBtn}</span>
+        <Icon name="thumbs-up" />
       </button>
 
       {combo > 1 && (
         <span
           key={combo}
           aria-hidden="true"
-          className="pointer-events-none absolute -top-3 -end-2 min-w-[28px] h-7 px-1.5 rounded-full bg-kviyus-today text-kviyus-fg text-sm font-medium tabular-nums inline-flex items-center justify-center animate-stamp-pop"
+          className="pointer-events-none absolute -end-2 -top-3 flex h-6 min-w-[28px] animate-pop items-center justify-center rounded-control bg-ink px-1.5 text-14 leading-none text-white"
         >
           {HE.chavura.shkoyachCount(combo)}
         </span>

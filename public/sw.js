@@ -1,9 +1,15 @@
-const CACHE_NAME = 'lishmah-shell-v2';
+const CACHE_NAME = 'lishmah-shell-v3';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
   '/icons/favicon-32.png',
+  '/fonts/SecularOne-Hebrew.woff2',
+  '/fonts/SecularOne-Latin.woff2',
+  '/fonts/NotoSerifHebrew-Black.woff2',
+  '/illustrations/paper.webp',
+  '/illustrations/paper-horizon.webp',
+  '/illustrations/characters/thanks.webp',
 ];
 
 self.addEventListener('install', (event) => {

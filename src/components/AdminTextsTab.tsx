@@ -9,7 +9,7 @@ const T = HE.admin.textsTab;
 const MAX_LENGTH = 1000;
 
 const FIELD_CLASS =
-  'w-full rounded-lg bg-surface border border-border-subtle px-3 py-2 text-sm text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink';
+  'w-full rounded-control bg-white border border-line px-3 py-2 text-15 text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink';
 
 const showTokens = (tokens: string[]) =>
   tokens.map((token) => `{${token}}`).join(' ');
@@ -62,16 +62,16 @@ function TextCard({
   };
 
   return (
-    <li className="clean-chrome-card p-3.5 flex flex-col gap-2">
+    <li className="bg-white border border-line rounded-card p-3.5 flex flex-col gap-2">
       <div className="flex items-center gap-2">
         <label
           htmlFor={`text-${text.path}`}
-          className="text-xs font-semibold text-ink-secondary"
+          className="text-14 text-ink-soft"
         >
           {text.where}
         </label>
         {edit !== undefined && (
-          <span className="ms-auto px-2 rounded-md bg-surface border border-border-subtle text-[11px] font-semibold text-ink">
+          <span className="ms-auto px-2 rounded-control bg-white border border-line text-14 text-ink">
             {T.editedTag}
           </span>
         )}
@@ -92,12 +92,12 @@ function TextCard({
       />
 
       {text.tokens.length > 0 && (
-        <p className="text-[11px] text-ink-secondary">
+        <p className="text-14 text-ink-soft">
           {T.tokensHint(showTokens(text.tokens))}
         </p>
       )}
       {edit !== undefined && (
-        <p className="text-[11px] text-ink-secondary whitespace-pre-line break-words">
+        <p className="text-14 text-ink-soft whitespace-pre-line break-words">
           {T.originalLabel} {original}
         </p>
       )}
@@ -110,7 +110,7 @@ function TextCard({
                 type="button"
                 disabled={saving}
                 onClick={handleSave}
-                className="px-4 py-2 rounded-lg bg-ink text-surface text-xs font-bold disabled:opacity-60"
+                className="px-4 py-2 rounded-control bg-ink text-white text-14 disabled:opacity-60"
               >
                 {saving ? T.savingBtn : T.saveBtn}
               </button>
@@ -122,7 +122,7 @@ function TextCard({
                   setMessage(null);
                   onDraft(undefined);
                 }}
-                className="px-3 py-2 text-xs font-semibold text-ink-secondary hover:text-ink"
+                className="px-3 py-2 text-14 text-ink-soft hover:text-ink"
               >
                 {T.cancelBtn}
               </button>
@@ -133,7 +133,7 @@ function TextCard({
               type="button"
               disabled={saving}
               onClick={() => void store(null)}
-              className="py-1 text-xs font-semibold text-ink underline underline-offset-2 disabled:opacity-60"
+              className="py-1 text-14 text-ink underline underline-offset-2 disabled:opacity-60"
             >
               {saving ? T.savingBtn : T.restoreBtn}
             </button>
@@ -144,7 +144,7 @@ function TextCard({
       {message && (
         <p
           role={message.isError ? 'alert' : 'status'}
-          className="text-xs font-semibold text-ink"
+          className="text-14 text-ink"
         >
           {message.text}
         </p>
@@ -173,13 +173,13 @@ export function AdminTextsTab() {
 
   if (status !== 'ready') {
     return (
-      <div className="py-6 flex flex-col items-center gap-3 text-xs text-ink-secondary">
+      <div className="py-6 flex flex-col items-center gap-3 text-14 text-ink-soft">
         <p role="status">{status === 'loading' ? T.loading : T.loadError}</p>
         {status === 'error' && (
           <button
             type="button"
             onClick={() => void load()}
-            className="font-semibold text-ink underline underline-offset-2"
+            className=" text-ink underline underline-offset-2"
           >
             {T.retryBtn}
           </button>
@@ -209,8 +209,8 @@ export function AdminTextsTab() {
   );
 
   return (
-    <div className="flex flex-col gap-3 text-start animate-card-spring-enter">
-      <p className="text-xs text-ink-secondary leading-relaxed">{T.intro}</p>
+    <div className="flex flex-col gap-3 text-start animate-rise-in">
+      <p className="text-14 text-ink-soft leading-normal">{T.intro}</p>
 
       <input
         type="search"
@@ -234,7 +234,7 @@ export function AdminTextsTab() {
           </option>
         ))}
       </select>
-      <label className="flex items-center gap-1.5 text-xs text-ink">
+      <label className="flex items-center gap-1.5 text-14 text-ink">
         <input
           type="checkbox"
           checked={onlyEdited}
@@ -245,11 +245,11 @@ export function AdminTextsTab() {
       </label>
 
       {sections.length === 0 && (
-        <p className="py-6 text-center text-xs text-ink-secondary">{T.empty}</p>
+        <p className="py-6 text-center text-14 text-ink-soft">{T.empty}</p>
       )}
       {sections.map((section) => (
         <section key={section.title} className="flex flex-col gap-2.5">
-          <h3 className="mt-2 text-sm font-bold text-ink">{section.title}</h3>
+          <h3 className="mt-2 text-15 text-ink">{section.title}</h3>
           <ul className="flex flex-col gap-2.5">
             {section.texts.map((text) => (
               <TextCard

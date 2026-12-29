@@ -52,20 +52,20 @@ export function AdminUserContext({
   ];
 
   return (
-    <details className="text-xs text-ink-secondary">
-      <summary className="cursor-pointer leading-relaxed">
+    <details className="text-14 text-ink-soft">
+      <summary className="cursor-pointer leading-normal">
         <span>{T.summary(c.daysSinceJoined, c.aliyot, c.streak)}</span>
-        <span className="block font-bold text-ink">{T.moreDetails}</span>
+        <span className="block text-ink">{T.moreDetails}</span>
       </summary>
       <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
         {details.map(([label, value]) => (
           <div key={label} className="min-w-0">
-            <dt className="text-[11px]">{label}</dt>
-            <dd className="font-medium text-ink break-words">{value}</dd>
+            <dt className="text-14">{label}</dt>
+            <dd className=" text-ink break-words">{value}</dd>
           </div>
         ))}
       </dl>
-      {note && <p className="mt-2 text-[11px]">{note}</p>}
+      {note && <p className="mt-2 text-14">{note}</p>}
     </details>
   );
 }

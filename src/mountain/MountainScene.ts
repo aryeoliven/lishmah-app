@@ -1,32 +1,35 @@
 import * as THREE from 'three';
 import { carvedWord } from './carvedLetters';
-import {
-  cameraDistance,
-  FRAME,
-  pearlAnchor,
-  PRESS_DEPTH,
-  SUMMIT,
-  type Point,
-} from './framing';
+import { Celebration } from './celebration';
+import { Climber } from './climber';
+import { cameraDistance, FRAME, PRESS_DEPTH, stoneCenter, SUMMIT, type Point } from './framing';
 import manifest from './manifest.json';
 import {
+  CLOUD_VERTEX,
   FIGURE_VERTEX,
   FLAT_FRAGMENT,
-  GROUND_FRAGMENT,
   GROUND_VERTEX,
+  groundFragment,
   MOUNTAIN_FRAGMENT,
   MOUNTAIN_VERTEX,
   PAINTED_VERTEX,
   ROCK_FRAGMENT,
   ROCK_VERTEX,
+  SKY_FRAGMENT,
+  SKY_VERTEX,
 } from './shaders';
 
 const ASSETS = '/illustrations/mountain/';
 const STONES = manifest.stones.length;
 const TURN = Math.PI * 2;
+const MIN_ZOOM = 0.75;
 const MAX_ZOOM = 4;
+/** From here on the title and the menu give way to the mountain. */
+const CLOSE_UP = 1.15;
 /** Seconds without a touch before the mountain turns back to its front. */
 const REST_AFTER = 5;
+/** Seconds without a touch before a close-up ends, so the menu always comes back. */
+const CLOSE_UP_ENDS_AFTER = 8;
 /** Frames per second while nothing but the clouds moves. */
 const IDLE_FPS = 30;
 /** Height of the carved letters on the 512 by 160 label. */
@@ -53,15 +56,17 @@ export interface Week {
 export interface Anchor {
   x: number;
   y: number;
-  scale: number;
-  visible: boolean;
 }
+
+/** What the title and the menu, which lie over the scene, answer to. */
+export type Mood = 'calm' | 'close-up' | 'storm';
 
 export interface MountainHandlers {
   onTapStone: (index: number) => void;
   onTapSummit: () => void;
   /** After every drawn frame, for the HTML that rides on the scene. */
   onFrame: (stones: Anchor[], summit: Anchor) => void;
+  onMood: (mood: Mood) => void;
 }
 
 interface Stone {
@@ -69,10 +74,10 @@ interface Stone {
   body: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   label: THREE.CanvasTexture;
   labelKey: string;
-  facing: THREE.Vector3;
   sunk: number;
   speed: number;
   tint: number;
+  active: number;
 }
 
 const clamp = (value: number, low: number, high: number) =>
@@ -114,6 +119,28 @@ function faceted(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
   return flat;
 }
 
+/** Gives every corner of a lump of cloud the middle of its lump, which it grows from. */
+function withMiddles(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
+  const at = geometry.attributes.position;
+  const lump = geometry.attributes.lump;
+  const sums = new Map<number, [number, number, number, number]>();
+  for (let i = 0; i < at.count; i++) {
+    const sum = sums.get(lump.getX(i)) ?? [0, 0, 0, 0];
+    sum[0] += at.getX(i);
+    sum[1] += at.getY(i);
+    sum[2] += at.getZ(i);
+    sum[3] += 1;
+    sums.set(lump.getX(i), sum);
+  }
+  const middles = new Float32Array(at.count * 3);
+  for (let i = 0; i < at.count; i++) {
+    const [x, y, z, count] = sums.get(lump.getX(i))!;
+    middles.set([x / count, y / count, z / count], i * 3);
+  }
+  geometry.setAttribute('middle', new THREE.BufferAttribute(middles, 3));
+  return geometry;
+}
+
 /**
  * Mount Sinai: the live scene behind the path screen. One scene serves the whole session.
  * The screen attaches it on entry and detaches it on exit, and nothing is drawn in between.
@@ -127,7 +154,10 @@ export class MountainScene {
   private readonly raycaster = new THREE.Raycaster();
   private readonly mountain: THREE.Mesh;
   private readonly summit: THREE.Mesh[];
-  private readonly clouds: THREE.Mesh;
+  private readonly climber: Climber;
+  private readonly celebration = new Celebration();
+  private readonly cloudUniforms = { time: { value: 6 }, gust: { value: 0 } };
+  private readonly resolution = { value: new THREE.Vector2(1, 1) };
   private readonly stones: Stone[];
   private readonly turnUniform = { value: 0 };
   private readonly pressedUniform = { value: new Array<number>(STONES).fill(0) };
@@ -141,6 +171,7 @@ export class MountainScene {
   private lastFrame = 0;
   private weekTimer = 0;
   private hasWeek = false;
+  private mood: Mood = 'calm';
   private week: Week = { completed: new Array(STONES).fill(false), todayIndex: null, labels: [] };
 
   private width = 1;
@@ -167,36 +198,60 @@ export class MountainScene {
       map.anisotropy = 8;
       return map;
     };
-    const [response, rocks, lightOut, lightIn, ground] = await Promise.all([
+    const [response, rocks, lightOut, lightIn, ground, sky] = await Promise.all([
       fetch(`${ASSETS}mountain.bin`),
       texture('rocks'),
       texture('light-out'),
       texture('light-in'),
       texture('ground'),
-      document.fonts?.load('500 40px Heebo', 'שלישי').catch(() => undefined),
+      texture('sky'),
+      document.fonts?.load('40px "Secular One"', 'שלישי').catch(() => undefined),
     ]);
     if (!response.ok) throw new Error(`Mountain mesh: ${response.status}`);
-    return new MountainScene(await response.arrayBuffer(), { rocks, lightOut, lightIn, ground });
+    return new MountainScene(await response.arrayBuffer(), {
+      rocks,
+      lightOut,
+      lightIn,
+      ground,
+      sky,
+    });
   }
 
   private constructor(
     buffer: ArrayBuffer,
-    maps: Record<'rocks' | 'lightOut' | 'lightIn' | 'ground', THREE.Texture>
+    maps: Record<'rocks' | 'lightOut' | 'lightIn' | 'ground' | 'sky', THREE.Texture>
   ) {
     const mesh = (info: unknown) => readGeometry(buffer, info as MeshInfo);
-    const page = new THREE.Color(token('--kviyus-surface'));
+    const { storm, flash, source, seed, fear } = this.celebration;
+    const light = { storm, flash };
+    maps.sky.minFilter = THREE.LinearFilter;
+    maps.sky.generateMipmaps = false;
+    const sky = { ...light, source, seed, paperMap: { value: maps.sky }, res: this.resolution };
 
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true });
-    this.scene.background = page;
-    this.canvas.className = 'absolute inset-0 w-full h-full touch-none cursor-grab active:cursor-grabbing';
+    this.canvas.className =
+      'absolute inset-0 w-full h-full touch-none cursor-grab active:cursor-grabbing';
     this.canvas.setAttribute('aria-hidden', 'true');
+
+    const backdrop = new THREE.Mesh(
+      new THREE.PlaneGeometry(2, 2),
+      new THREE.ShaderMaterial({
+        uniforms: sky,
+        depthTest: false,
+        depthWrite: false,
+        vertexShader: SKY_VERTEX,
+        fragmentShader: SKY_FRAGMENT,
+      })
+    );
+    backdrop.frustumCulled = false;
+    backdrop.renderOrder = -9;
 
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(manifest.groundSize, manifest.groundSize),
       new THREE.ShaderMaterial({
-        uniforms: { map: { value: maps.ground }, page: { value: page } },
+        uniforms: { ...sky, map: { value: maps.ground } },
         vertexShader: GROUND_VERTEX,
-        fragmentShader: GROUND_FRAGMENT,
+        fragmentShader: groundFragment(manifest.groundSize),
       })
     );
     ground.rotation.x = -Math.PI / 2;
@@ -207,6 +262,7 @@ export class MountainScene {
         side: THREE.DoubleSide,
         vertexColors: true,
         uniforms: {
+          ...light,
           lightOut: { value: maps.lightOut },
           lightIn: { value: maps.lightIn },
           turn: this.turnUniform,
@@ -220,17 +276,17 @@ export class MountainScene {
     );
 
     // The first seven rocks are the stones; then the two tablets and the summit slab
-    const warm = new THREE.Color(token('--kviyus-today'));
     const rocks = manifest.rocks.map(
       (info, i) =>
         new THREE.Mesh(
           mesh(info),
           new THREE.ShaderMaterial({
             uniforms: {
+              ...light,
               map: { value: maps.rocks },
               done: { value: 0 },
+              today: { value: 0 },
               glow: { value: 0 },
-              warm: { value: warm },
               offset: { value: i * 1.7 },
               turn: this.turnUniform,
             },
@@ -243,18 +299,25 @@ export class MountainScene {
     this.summit[2].scale.set(0.955, 1, 0.955);
     this.stones = rocks.slice(0, STONES).map((body, i) => this.makeStone(body, i));
 
-    const painted = () =>
+    const painted = (vertexShader: string, extra = {}) =>
       new THREE.ShaderMaterial({
         vertexColors: true,
         side: THREE.DoubleSide,
-        vertexShader: PAINTED_VERTEX,
+        uniforms: { ...light, ...extra },
+        vertexShader,
         fragmentShader: FLAT_FRAGMENT,
       });
-    this.clouds = new THREE.Mesh(mesh(manifest.clouds), painted());
-    const fence = new THREE.Mesh(mesh(manifest.fence), painted());
+    const clouds = new THREE.Mesh(
+      withMiddles(mesh(manifest.clouds)),
+      painted(CLOUD_VERTEX, this.cloudUniforms)
+    );
+    clouds.frustumCulled = false;
+    const fence = new THREE.Mesh(mesh(manifest.fence), painted(PAINTED_VERTEX));
 
-    this.scene.add(ground, this.mountain, ...this.summit, this.clouds, fence);
-    this.scene.add(...this.stones.map((s) => s.group), ...this.makeCrowd(buffer, mesh));
+    this.climber = new Climber(this.stones.map((s) => s.body), light);
+    this.scene.add(backdrop, ground, this.mountain, ...this.summit, clouds, fence);
+    this.scene.add(...this.stones.map((s) => s.group), this.climber.figure);
+    this.scene.add(...this.makeCrowd(buffer, mesh, { ...light, fear }), ...this.celebration.objects);
 
     this.canvas.addEventListener('pointerdown', this.onPointerDown);
     this.canvas.addEventListener('pointermove', this.onPointerMove);
@@ -306,7 +369,7 @@ export class MountainScene {
 
     const group = new THREE.Group();
     group.add(body, name);
-    return { group, body, label, labelKey: '', facing, sunk: 0, speed: 0, tint: 0 };
+    return { group, body, label, labelKey: '', sunk: 0, speed: 0, tint: 0, active: 0 };
   }
 
   private drawLabel(stone: Stone, text: string, done: boolean) {
@@ -323,7 +386,7 @@ export class MountainScene {
     // A name with letters that were never carved is written in the app's font
     pen.textAlign = 'center';
     pen.direction = 'rtl';
-    pen.font = '500 92px Heebo, sans-serif';
+    pen.font = `92px ${token('--font-ui')}`;
     const base = middle + pen.measureText('ח').actualBoundingBoxAscent / 2;
     const write = (drop: number) => {
       if (!word) {
@@ -338,22 +401,27 @@ export class MountainScene {
     if (!done) {
       // A lit lower edge makes the name look carved
       pen.globalAlpha = 0.55;
-      pen.fillStyle = token('--kviyus-surface');
+      pen.fillStyle = token('--color-white');
       write(3);
       pen.globalAlpha = 1;
     }
-    pen.fillStyle = token(done ? '--kviyus-surface' : '--kviyus-reading');
+    pen.fillStyle = token(done ? '--color-white' : '--color-ink');
     write(0);
     stone.label.needsUpdate = true;
   }
 
-  private makeCrowd(buffer: ArrayBuffer, mesh: (info: unknown) => THREE.BufferGeometry) {
+  private makeCrowd(
+    buffer: ArrayBuffer,
+    mesh: (info: unknown) => THREE.BufferGeometry,
+    uniforms: Record<string, THREE.IUniform>
+  ) {
     const { offset, count, stride } = manifest.people;
     const people = new Float32Array(buffer, offset, count * stride);
     const matrix = new THREE.Matrix4();
     const turn = new THREE.Quaternion();
     const up = new THREE.Vector3(0, 1, 0);
     const material = new THREE.ShaderMaterial({
+      uniforms,
       vertexShader: FIGURE_VERTEX,
       fragmentShader: FLAT_FRAGMENT,
     });
@@ -404,34 +472,52 @@ export class MountainScene {
       this.weekTimer = 0;
       this.hasWeek = false;
     }
+    this.setMood('calm');
     this.pointers.clear();
     this.canvas.remove();
     this.host = null;
     this.handlers = null;
   }
 
-  /** `celebrate` is the stone that was just completed: it sinks after `delay` ms, with a wave of light. */
+  /** `celebrate` is the stone that was just completed: it sinks after `delay` ms, with a storm above the mountain,
+   *  and the climber goes on to the next one. */
   setWeek(next: Week, celebrate: number | null = null, delay = 0) {
     window.clearTimeout(this.weekTimer);
     this.weekTimer = 0;
     const alreadyIn = this.hasWeek && celebrate !== null && this.week.completed[celebrate];
-    if (celebrate === null || alreadyIn || this.reducedMotion.matches) {
+    if (celebrate === null || alreadyIn) {
       const jump = !this.hasWeek || this.reducedMotion.matches;
       this.week = next;
       this.hasWeek = true;
+      this.placeClimber(false);
       if (jump) this.settle();
       return;
     }
     if (!this.hasWeek) {
       this.week = { ...next, completed: next.completed.map((c, i) => c && i !== celebrate) };
       this.hasWeek = true;
+      // It begins on the stone that is about to sink
+      this.climber.setGoal(celebrate, false, false);
       this.settle();
     }
     this.weekTimer = window.setTimeout(() => {
       this.weekTimer = 0;
       this.week = next;
-      this.stones[celebrate].speed += 3.2;
-      this.pulseUniform.value.set(...(manifest.stones[celebrate].center as Point), 0);
+      const still = this.reducedMotion.matches;
+      const center = new THREE.Vector3(...(manifest.stones[celebrate].center as Point));
+      if (still) this.settle();
+      else {
+        this.stones[celebrate].speed += 3.2;
+        this.pulseUniform.value.set(center.x, center.y, center.z, 0);
+      }
+      this.celebration.start(center, {
+        last: next.completed.every(Boolean),
+        turn: this.turn,
+        aspect: this.width / this.height,
+        distance: this.distance,
+        still,
+      });
+      this.placeClimber(!still);
     }, delay);
   }
 
@@ -447,10 +533,24 @@ export class MountainScene {
     this.idle = REST_AFTER;
   };
 
+  /** On the stone of today. When it is completed, on the next one, waiting for tomorrow. */
+  private placeClimber(climb: boolean) {
+    const { completed, todayIndex } = this.week;
+    const stone = todayIndex ?? completed.lastIndexOf(true) + 1;
+    this.climber.setGoal(stone, climb, completed.every(Boolean));
+  }
+
+  private setMood(mood: Mood) {
+    if (mood === this.mood) return;
+    this.mood = mood;
+    this.handlers?.onMood(mood);
+  }
+
   private settle() {
     this.stones.forEach((stone, i) => {
       stone.sunk = this.week.completed[i] ? PRESS_DEPTH : 0;
       stone.tint = this.week.completed[i] ? 1 : 0;
+      stone.active = i === this.week.todayIndex ? 1 : 0;
       stone.speed = 0;
     });
   }
@@ -482,7 +582,7 @@ export class MountainScene {
 
   /** Zooms while the point under the fingers stays under the fingers. */
   private zoomAt(factor: number, at: THREE.Vector2) {
-    const next = clamp(this.zoomTarget * factor, 1, MAX_ZOOM);
+    const next = clamp(this.zoomTarget * factor, MIN_ZOOM, MAX_ZOOM);
     const ratio = next / this.zoomTarget;
     this.panTarget.add(at).multiplyScalar(ratio).sub(at);
     this.zoomTarget = next;
@@ -514,7 +614,7 @@ export class MountainScene {
     this.idle = 0;
 
     if (this.pointers.size === 1) {
-      const step = (dx * Math.PI * 1.15) / this.width / Math.sqrt(this.zoom);
+      const step = (dx * Math.PI * 1.15) / Math.min(this.width, 560) / Math.sqrt(this.zoom);
       this.turn -= step;
       this.turnSpeed = -step * 60;
       if (this.zoomTarget > 1.02) this.panTarget.y += (dy / this.height) * 2;
@@ -556,6 +656,7 @@ export class MountainScene {
     this.height = height;
     this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     this.renderer.setSize(width, height, false);
+    this.renderer.getDrawingBufferSize(this.resolution.value);
     this.camera.aspect = width / height;
     this.distance = cameraDistance(this.camera.aspect);
     this.draw(0);
@@ -568,6 +669,8 @@ export class MountainScene {
       this.pointers.size > 0 ||
       this.idle < 1.5 ||
       this.pulseUniform.value.w < 2.4 ||
+      this.celebration.isOn ||
+      this.climber.isClimbing ||
       Math.abs(this.zoomTarget - this.zoom) > 0.002 ||
       this.stones.some((s) => Math.abs(s.speed) > 0.05);
     if (!busy && elapsed < 1000 / IDLE_FPS - 2) return;
@@ -587,6 +690,7 @@ export class MountainScene {
         const front = Math.round(this.turn / TURN) * TURN;
         this.turn += (front - this.turn) * (still ? 1 : 1 - Math.exp(-dt * 1.6));
       }
+      if (this.idle > CLOSE_UP_ENDS_AFTER && this.zoomTarget !== 1) this.resetView();
     }
     const ease = still ? 1 : 1 - Math.exp(-dt * 12);
     this.zoom += (this.zoomTarget - this.zoom) * ease;
@@ -595,11 +699,19 @@ export class MountainScene {
 
     this.turnUniform.value = this.turn;
     this.pulseUniform.value.w += dt;
-    if (!still) {
-      this.clouds.rotation.y = Math.sin(this.time * 0.1) * 0.1;
-      this.clouds.position.y = Math.sin(this.time * 0.5) * 0.025;
-    }
+    this.celebration.update(dt, this.camera, still);
+    const { time, gust } = this.cloudUniforms;
+    if (!still) time.value += dt;
+    gust.value += ((still ? 0 : this.celebration.storm.value) - gust.value) * (1 - Math.exp(-dt * 1.1));
     this.stones.forEach((stone, i) => this.moveStone(stone, i, dt, still));
+    this.climber.update(dt, this.stones, still);
+    this.setMood(
+      this.celebration.storm.value > 0.35
+        ? 'storm'
+        : this.zoomTarget > CLOSE_UP
+        ? 'close-up'
+        : 'calm'
+    );
 
     this.renderer.render(this.scene, this.camera);
     this.reportAnchors();
@@ -614,6 +726,11 @@ export class MountainScene {
       Math.cos(turn) * Math.cos(pitch) * distance
     );
     camera.lookAt(0, FRAME.lookY, 0);
+    const { quake } = this.celebration;
+    if (quake > 0.01) {
+      camera.position.x += Math.sin(this.time * 71) * 0.02 * quake;
+      camera.position.y += Math.sin(this.time * 57 + 1) * 0.026 * quake;
+    }
     camera.zoom = this.zoom;
     camera.updateProjectionMatrix();
     camera.projectionMatrix.premultiply(
@@ -626,8 +743,8 @@ export class MountainScene {
   private moveStone(stone: Stone, index: number, dt: number, still: boolean) {
     const done = this.week.completed[index];
     const today = index === this.week.todayIndex;
-    const breath = still ? 0 : Math.sin(this.time * 2.4);
-    const rest = done ? PRESS_DEPTH : today ? -0.018 - 0.018 * breath : 0;
+    const beat = still ? 0 : Math.max(0, Math.sin(this.time * 2.6)) ** 2;
+    const rest = done ? PRESS_DEPTH : today ? -0.03 - 0.1 * beat : 0;
 
     // A spring: pressed in, a small bounce back, and locked in place
     const steps = Math.max(1, Math.ceil(dt / 0.008));
@@ -636,33 +753,29 @@ export class MountainScene {
       stone.speed += ((rest - stone.sunk) * 170 - stone.speed * 15) * h;
       stone.sunk += stone.speed * h;
     }
-    stone.sunk = Math.min(stone.sunk, PRESS_DEPTH * 1.3);
+    stone.sunk = Math.min(stone.sunk, PRESS_DEPTH * 2);
     stone.tint += ((done ? 1 : 0) - stone.tint) * (1 - Math.exp(-dt * 3));
 
-    stone.group.position.z = -stone.sunk;
+    stone.active += ((today ? 1 : 0) - stone.active) * (1 - Math.exp(-dt * 5));
+
+    stone.group.position.set(0, -0.05 * stone.tint, -stone.sunk);
     const { uniforms } = stone.body.material;
     uniforms.done.value = stone.tint;
-    uniforms.glow.value = today ? 0.55 + 0.2 * breath : 0;
+    uniforms.today.value = stone.active;
+    uniforms.glow.value = today ? 0.22 * beat : 0;
     this.pressedUniform.value[index] = clamp(stone.sunk / PRESS_DEPTH, 0, 1);
     this.drawLabel(stone, this.week.labels[index] ?? '', done);
   }
 
-  private anchor(point: Point, facing?: THREE.Vector3): Anchor {
-    const at = new THREE.Vector3(...point);
-    const toCamera = this.camera.position.clone().sub(at).setY(0).normalize();
-    at.project(this.camera);
-    return {
-      x: ((at.x + 1) / 2) * this.width,
-      y: ((1 - at.y) / 2) * this.height,
-      scale: this.zoom,
-      visible: !facing || facing.dot(toCamera) > 0.45,
-    };
+  private anchor(point: Point): Anchor {
+    const at = new THREE.Vector3(...point).project(this.camera);
+    return { x: ((at.x + 1) / 2) * this.width, y: ((1 - at.y) / 2) * this.height };
   }
 
   private reportAnchors() {
     if (!this.handlers) return;
     this.handlers.onFrame(
-      this.stones.map((s, i) => this.anchor(pearlAnchor(i, s.sunk), s.facing)),
+      this.stones.map((_, i) => this.anchor(stoneCenter(i))),
       this.anchor(SUMMIT)
     );
   }

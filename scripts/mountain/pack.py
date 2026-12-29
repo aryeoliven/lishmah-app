@@ -14,7 +14,9 @@ MANIFEST = os.path.join(ROOT, 'src/mountain/manifest.json')
 # Muted cloth colors of the crowd
 CLOTH = ['4a4f58', '2f333b', '7d7568', '5f6b7d', '8d7a66', '3d3a3e', '6c6258', '93897b', '46536a', '5b4a43', 'a1937f', '383f4b']
 
-scene = json.load(open(os.path.join(SRC, 'scene.json')))
+# build.py writes `window.SINAI_DATA={...}`
+text = open(os.path.join(SRC, 'sinai-data.js')).read()
+scene = json.loads(text[text.index('{'):text.rindex('}') + 1])
 blob = bytearray()
 
 
@@ -37,7 +39,7 @@ def quantize(values):
 
 
 # How each attribute is stored: source type, components, name in the manifest
-KINDS = {'p': ('<f4', 3, 'position'), 'u': ('<f4', 2, 'uv'), 'c': ('u1', 3, 'color'), 't': ('<f4', 1, 'hue'), 'l': ('<f4', 1, 'line'), 'k': ('u1', 1, 'part')}
+KINDS = {'p': ('<f4', 3, 'position'), 'u': ('<f4', 2, 'uv'), 'c': ('u1', 3, 'color'), 't': ('<f4', 1, 'hue'), 'l': ('<f4', 1, 'line'), 'k': ('u1', 1, 'part'), 'i': ('u1', 1, 'lump')}
 
 
 def mesh(source):
@@ -63,6 +65,16 @@ def mesh(source):
     return result
 
 
+def lumps(clouds):
+    """Which lump of cloud each corner belongs to: on each side one body, then its small torn pieces."""
+    count = len(read(clouds['p'], '<f4', 3))
+    side, body, piece = count // 2, 196 * 3, 60
+    at = np.arange(count) % side
+    lump = np.where(at < body, 0, 1 + (at - body) // piece) + 4 * (np.arange(count) // side)
+    return base64.b64encode(lump.astype(np.uint8).tobytes())
+
+
+scene['clouds']['i'] = lumps(scene['clouds'])
 manifest = {
     'height': scene['H'],
     'groundSize': scene['GS'],
@@ -81,6 +93,6 @@ manifest['people'] = {'offset': put(people), 'count': len(people), 'stride': peo
 os.makedirs(OUT, exist_ok=True)
 open(os.path.join(OUT, 'mountain.bin'), 'wb').write(blob)
 json.dump(manifest, open(MANIFEST, 'w'), separators=(',', ':'))
-for source, target, quality in (('rocks', 'rocks', 86), ('light0', 'light-out', 84), ('light1', 'light-in', 84), ('ground', 'ground', 84)):
+for source, target, quality in (('rocks', 'rocks', 86), ('light0', 'light-out', 84), ('light1', 'light-in', 84), ('ground', 'ground', 84), ('bg', 'sky', 84)):
     Image.open(os.path.join(SRC, source + '.jpg')).save(os.path.join(OUT, target + '.webp'), quality=quality, method=6)
 print({f: os.path.getsize(os.path.join(OUT, f)) // 1024 for f in sorted(os.listdir(OUT))}, os.path.getsize(MANIFEST) // 1024)

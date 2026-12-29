@@ -29,7 +29,7 @@ const timeFormat = new Intl.DateTimeFormat('he-IL', {
 });
 
 const FIELD_CLASS =
-  'rounded-lg bg-surface border border-border-subtle px-2 py-1.5 text-xs text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink';
+  'rounded-control bg-white border border-line px-2 py-1.5 text-14 text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink';
 
 function Choices<K extends string>({
   options,
@@ -43,7 +43,7 @@ function Choices<K extends string>({
   onChange: (next: K) => void;
 }) {
   return (
-    <div className="flex gap-1 bg-surface-subtle p-1 rounded-xl border border-border-subtle">
+    <div className="flex gap-1 bg-field p-1 rounded-control border border-line">
       {options.map((option) => (
         <button
           key={option}
@@ -53,10 +53,10 @@ function Choices<K extends string>({
             playClick();
             onChange(option);
           }}
-          className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+          className={`flex-1 py-1.5 rounded-control text-14  transition-colors ${
             value === option
-              ? 'bg-surface text-ink border border-border-subtle shadow-soft-card'
-              : 'text-ink-secondary hover:text-ink'
+              ? 'bg-white text-ink border border-line'
+              : 'text-ink-soft hover:text-ink'
           }`}
         >
           {labels[option]}
@@ -68,7 +68,7 @@ function Choices<K extends string>({
 
 function Tag({ children }: { children: string }) {
   return (
-    <span className="px-2 rounded-md bg-surface border border-border-subtle text-[11px] font-semibold text-ink-secondary">
+    <span className="px-2 rounded-control bg-white border border-line text-14 text-ink-soft">
       {children}
     </span>
   );
@@ -121,7 +121,7 @@ export function AdminFeedbackTab() {
   );
 
   return (
-    <div className="flex flex-col gap-3 text-start animate-card-spring-enter">
+    <div className="flex flex-col gap-3 text-start animate-rise-in">
       <Choices
         options={VIEWS}
         labels={T.views}
@@ -139,7 +139,7 @@ export function AdminFeedbackTab() {
 
         {range === 'custom' && (
           <div className="grid grid-cols-2 gap-2">
-            <label className="flex flex-col gap-1 text-[11px] text-ink-secondary">
+            <label className="flex flex-col gap-1 text-14 text-ink-soft">
               {T.fromLabel}
               <input
                 type="date"
@@ -149,7 +149,7 @@ export function AdminFeedbackTab() {
                 className={FIELD_CLASS}
               />
             </label>
-            <label className="flex flex-col gap-1 text-[11px] text-ink-secondary">
+            <label className="flex flex-col gap-1 text-14 text-ink-soft">
               {T.toLabel}
               <input
                 type="date"
@@ -163,7 +163,7 @@ export function AdminFeedbackTab() {
         )}
 
         <div className="flex items-center gap-2 flex-wrap">
-          <label className="flex items-center gap-1.5 text-xs text-ink">
+          <label className="flex items-center gap-1.5 text-14 text-ink">
             <input
               type="checkbox"
               checked={includeAdmins}
@@ -197,7 +197,7 @@ export function AdminFeedbackTab() {
               playClick();
               void load();
             }}
-            className="ms-auto w-8 h-8 rounded-lg bg-surface border border-border-subtle text-ink flex items-center justify-center"
+            className="ms-auto w-8 h-8 rounded-control bg-white border border-line text-ink flex items-center justify-center"
           >
             <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
@@ -205,7 +205,7 @@ export function AdminFeedbackTab() {
       </div>
 
       {status === 'error' || !usage ? (
-        <p role="status" className="py-6 text-center text-xs text-ink-secondary">
+        <p role="status" className="py-6 text-center text-14 text-ink-soft">
           {status === 'error' ? T.loadError : T.loading}
         </p>
       ) : (
@@ -223,29 +223,29 @@ export function AdminFeedbackTab() {
           {view === 'feedback' && (
             <ul className="flex flex-col gap-2.5">
               {feedback.length === 0 && (
-                <li className="py-6 text-center text-xs text-ink-secondary">
+                <li className="py-6 text-center text-14 text-ink-soft">
                   {T.emptyFeedback}
                 </li>
               )}
               {feedback.map((item) => (
                 <li
                   key={item.id}
-                  className="clean-chrome-card p-3.5 flex flex-col gap-2"
+                  className="bg-white border border-line rounded-card p-3.5 flex flex-col gap-2"
                 >
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-sm font-bold text-ink">
+                    <span className="text-15 text-ink">
                       {item.name}
                     </span>
                     <Tag>{T.userFrequency[item.context.frequency]}</Tag>
                     <Tag>{T.screens[item.screen]}</Tag>
                     <time
                       dateTime={item.createdAt}
-                      className="ms-auto text-[11px] text-ink-secondary tabular-nums"
+                      className="ms-auto text-14 text-ink-soft tabular-nums"
                     >
                       {timeFormat.format(new Date(item.createdAt))}
                     </time>
                   </div>
-                  <p className="text-sm font-normal text-ink leading-relaxed whitespace-pre-line break-words">
+                  <p className="text-15 font-normal text-ink leading-normal whitespace-pre-line break-words">
                     {item.message}
                   </p>
                   <AdminUserContext
@@ -260,17 +260,17 @@ export function AdminFeedbackTab() {
           {view === 'users' && (
             <ul className="flex flex-col gap-2.5">
               {users.length === 0 && (
-                <li className="py-6 text-center text-xs text-ink-secondary">
+                <li className="py-6 text-center text-14 text-ink-soft">
                   {T.emptyUsers}
                 </li>
               )}
               {users.map((user) => (
                 <li
                   key={user.id}
-                  className="clean-chrome-card p-3.5 flex flex-col gap-2"
+                  className="bg-white border border-line rounded-card p-3.5 flex flex-col gap-2"
                 >
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-sm font-bold text-ink">
+                    <span className="text-15 text-ink">
                       {user.name}
                     </span>
                     <Tag>{T.userFrequency[user.context.frequency]}</Tag>

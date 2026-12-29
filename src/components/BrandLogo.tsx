@@ -1,7 +1,6 @@
 import { HE } from '../i18n/he';
 
 interface BrandLogoProps {
-  lightText?: boolean;
   /** Bigger logo, for the sign-in screen */
   large?: boolean;
   className?: string;
@@ -51,14 +50,11 @@ function LogoMark({ className }: { className: string }) {
 }
 
 export function BrandLogo({
-  lightText = false,
   large = false,
   className = '',
   onClick,
 }: BrandLogoProps) {
-  const markClass = `${large ? 'h-14' : 'h-8'} w-auto shrink-0 select-none ${
-    lightText ? 'text-kviyus-surface' : 'text-kviyus-fg'
-  }`;
+  const markClass = `${large ? 'h-[51px]' : 'h-[34px]'} w-auto shrink-0 select-none`;
 
   if (onClick) {
     return (
@@ -66,7 +62,7 @@ export function BrandLogo({
         type="button"
         onClick={onClick}
         aria-label={`${HE.brand}, ${HE.brandHomeAria}`}
-        className={`inline-flex items-center -mx-2 -my-1.5 px-2 py-1.5 rounded-xl transition-transform duration-150 active:scale-[0.96] focus:outline-none focus-visible:ring-2 focus-visible:ring-kviyus-fg/50 ${className}`}
+        className={`inline-flex h-11 items-center rounded-control px-1 transition-opacity active:opacity-60 ${className}`}
       >
         <LogoMark className={markClass} />
       </button>

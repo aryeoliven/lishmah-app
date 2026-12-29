@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
+import { createPortal } from 'react-dom';
+import { Icon } from './ui';
 
 export interface ViewportPoint {
   x: number;
@@ -19,8 +21,7 @@ interface FlyingPearlsProps {
 }
 
 /**
- * Launches individual glossy 3D SVG pearls along smooth quadratic-Bezier
- * curved arc trajectories straight into the live bounding box of the top-bar Pearl counter.
+ * Sends pearls one by one, in an arc, from where they were won to the counter.
  */
 export function FlyingPearls({
   active,
@@ -151,7 +152,7 @@ export function FlyingPearls({
 
   if (!active || count <= 0) return null;
 
-  return (
+  return createPortal(
     <div
       dir="ltr"
       aria-hidden="true"
@@ -166,15 +167,10 @@ export function FlyingPearls({
           style={{ opacity: 0 }}
           className="absolute start-0 top-0 will-change-transform"
         >
-          <img
-            src="/illustrations/gem.png"
-            alt=""
-            loading="eager"
-            decoding="async"
-            className="w-[36px] h-[36px] object-contain drop-shadow-[0_6px_14px_rgba(239,164,140,0.62)]"
-          />
+          <Icon name="gem" size={34} />
         </div>
       ))}
-    </div>
+    </div>,
+    document.body
   );
 }

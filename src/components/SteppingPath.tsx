@@ -1,14 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Lock, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { HE } from '../i18n/he';
-import {
-  pearlAnchor,
-  projectAtRest,
-  stoneCenter,
-  SUMMIT,
-} from '../mountain/framing';
+import { projectAtRest, SCENE_HEIGHT, stoneCenter, SUMMIT, FRAME } from '../mountain/framing';
 import { loadMountain } from '../mountain/loadMountain';
-import type { Anchor, MountainScene, Week } from '../mountain/MountainScene';
+import type { Anchor, Mood, MountainScene, Week } from '../mountain/MountainScene';
 import type { StepCompletionRecord, StepNumber } from '../types';
 import { playChestRattle, playClick, playLocked, playNavigate } from '../utils/sound';
 import {
@@ -17,8 +11,11 @@ import {
   getBestQuizPearls,
   getLockedAliyahToast,
 } from '../utils/storage';
+import { Button, Icon, Kicker, Modal, Toast } from './ui';
 
 interface SteppingPathProps {
+  /** The parasha title, over the sky */
+  header: ReactNode;
   stepRecords: Record<number, StepCompletionRecord>;
   maxUnlockedStep: StepNumber;
   primaryActiveStep: StepNumber;
@@ -35,25 +32,34 @@ interface SteppingPathProps {
 /** `loading` and `still` show the picture of the mountain; `live` shows the 3D scene. */
 type StageMode = 'loading' | 'live' | 'still';
 
-/** The clouds of the screen change part first, and only then the stone sinks. */
+/** The mountain is seen first, and only then the stone sinks. */
 const PRESS_DELAY_MS = 500;
+/** The picture shows a little more than the stage, to fill phones of every length. */
+const POSTER_HEIGHT = 17;
 
-/** Where something sits on the still picture: the picture always fills the stage's width. */
+/** Pixels for one unit of the scene, the same as the camera of `framing.ts` gives */
+const UNIT = `min(100dvh / ${SCENE_HEIGHT.toFixed(3)}, min(100vw, 430px) / ${FRAME.width})`;
+
+/** Where something sits on the still picture */
 function restingPlace(point: [number, number, number]) {
   const { x, y } = projectAtRest(point);
   return {
-    left: `${50 + x * 100}%`,
-    top: '50%',
-    marginTop: `${y < 0 ? 'max' : 'min'}(${y * 100}vw, ${y * 430}px)`,
+    left: `calc(50% + ${UNIT} * ${x.toFixed(3)})`,
+    top: `calc(50% + ${UNIT} * ${y.toFixed(3)})`,
     transform: 'translate(-50%, -50%)',
   };
 }
 
 function follow(element: HTMLElement | null, anchor: Anchor) {
-  if (!element) return;
-  element.style.transform = `translate(${anchor.x}px, ${anchor.y}px) translate(-50%, -50%)`;
-  element.style.setProperty('--zoom', String(anchor.scale));
-  element.style.visibility = anchor.visible ? 'visible' : 'hidden';
+  if (element) {
+    element.style.transform = `translate(${anchor.x}px, ${anchor.y}px) translate(-50%, -50%)`;
+  }
+}
+
+/** The logo, title and menu lie over the scene: `[data-mountain]` in theme.css hides or tints them */
+function showMood(mood: Mood) {
+  if (mood === 'calm') delete document.documentElement.dataset.mountain;
+  else document.documentElement.dataset.mountain = mood;
 }
 
 /**
@@ -61,6 +67,7 @@ function follow(element: HTMLElement | null, anchor: Anchor) {
  * and a completed one sinks into the mountain. The 3D scene lives in `src/mountain/`.
  */
 export function SteppingPath({
+  header,
   stepRecords,
   maxUnlockedStep,
   primaryActiveStep,
@@ -75,58 +82,38 @@ export function SteppingPath({
 }: SteppingPathProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<MountainScene | null>(null);
-  const markRefs = useRef<(HTMLDivElement | null)[]>([]);
   const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const summitRef = useRef<HTMLDivElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
   const [mode, setMode] = useState<StageMode>('loading');
-  const [toastText, setToastText] = useState<string | null>(null);
-  const [lockedChestPopoverOpen, setLockedChestPopoverOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const [treasureOpen, setTreasureOpen] = useState(false);
 
-  const allSevenCompleted = areAllSevenAliyotCompleted(stepRecords);
-  const isChestReadyToClaim = allSevenCompleted && !isChestClaimed;
-  const isTodayOpen = !stepRecords[primaryActiveStep]?.completed;
+  const isChestReady = areAllSevenAliyotCompleted(stepRecords) && !isChestClaimed;
+  const isActiveOpen = !stepRecords[primaryActiveStep]?.completed;
 
-  useEffect(() => {
-    if (!lockedChestPopoverOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setLockedChestPopoverOpen(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [lockedChestPopoverOpen]);
+  useEffect(
+    () => () => {
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    },
+    []
+  );
 
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
-      }
-    };
-  }, []);
-
-  const showLockedToast = (message: string) => {
-    setToastText(message);
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = window.setTimeout(() => {
-      setToastText(null);
-    }, 2200);
+  const showToast = (message: string) => {
+    setToast(message);
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 2600);
   };
 
   const isStepLocked = (stepNumber: StepNumber) =>
-    stepNumber > maxUnlockedStep &&
-    !stepRecords[stepNumber]?.completed &&
-    !unlockAllSteps;
+    stepNumber > maxUnlockedStep && !stepRecords[stepNumber]?.completed && !unlockAllSteps;
 
   const handleStoneTap = (stepNumber: StepNumber) => {
     if (isStepLocked(stepNumber)) {
       playLocked();
       sceneRef.current?.nudge(stepNumber - 1);
-      showLockedToast(getLockedAliyahToast(stepNumber));
+      showToast(getLockedAliyahToast(stepNumber));
       return;
     }
     playNavigate();
@@ -134,15 +121,15 @@ export function SteppingPath({
   };
 
   const handleSummitTap = () => {
-    if (isChestReadyToClaim) {
+    if (isChestReady) {
       playClick();
       onOpenParashaChest();
     } else if (isChestClaimed) {
       playClick();
-      showLockedToast(HE.steps.treasureUnlockedStatus);
+      showToast(HE.steps.treasureUnlockedStatus);
     } else {
       playChestRattle();
-      setLockedChestPopoverOpen(true);
+      setTreasureOpen(true);
     }
   };
 
@@ -151,10 +138,7 @@ export function SteppingPath({
   tapRef.current = { stone: handleStoneTap, summit: handleSummitTap };
 
   const handleFrame = useCallback((stones: Anchor[], summit: Anchor) => {
-    stones.forEach((anchor, i) => {
-      follow(markRefs.current[i], anchor);
-      follow(buttonRefs.current[i], { ...anchor, visible: true });
-    });
+    stones.forEach((anchor, i) => follow(buttonRefs.current[i], anchor));
     follow(summitRef.current, summit);
   }, []);
 
@@ -168,6 +152,7 @@ export function SteppingPath({
           onTapStone: (i) => tapRef.current.stone(ALL_SEVEN_STEPS[i]),
           onTapSummit: () => tapRef.current.summit(),
           onFrame: handleFrame,
+          onMood: showMood,
         });
         setMode('live');
       })
@@ -179,20 +164,19 @@ export function SteppingPath({
       left = true;
       sceneRef.current?.detach();
       sceneRef.current = null;
+      showMood('calm');
     };
   }, [handleFrame]);
 
   const labelsKey = ALL_SEVEN_STEPS.map((s) => HE.steps.aliyot[s].label).join('|');
-  const completedKey = ALL_SEVEN_STEPS.map((s) =>
-    stepRecords[s]?.completed ? '1' : '0'
-  ).join('');
+  const completedKey = ALL_SEVEN_STEPS.map((s) => (stepRecords[s]?.completed ? '1' : '0')).join('');
   const week = useMemo<Week>(
     () => ({
       completed: [...completedKey].map((c) => c === '1'),
-      todayIndex: isTodayOpen ? primaryActiveStep - 1 : null,
+      todayIndex: isActiveOpen ? primaryActiveStep - 1 : null,
       labels: labelsKey.split('|'),
     }),
-    [completedKey, isTodayOpen, primaryActiveStep, labelsKey]
+    [completedKey, isActiveOpen, primaryActiveStep, labelsKey]
   );
 
   useEffect(() => {
@@ -211,178 +195,65 @@ export function SteppingPath({
 
   const isLive = mode === 'live';
 
+  const stoneName = (stepNumber: StepNumber, isActive: boolean) => {
+    const { label } = HE.steps.aliyot[stepNumber];
+    const record = stepRecords[stepNumber];
+    if (record?.completed) return HE.steps.completedAria(label, getBestQuizPearls(record));
+    if (isStepLocked(stepNumber)) return `${label}, ${getLockedAliyahToast(stepNumber)}`;
+    return isActive && !isPastParasha ? `${label}, ${HE.steps.todayPointer}` : label;
+  };
+
   return (
-    <section className="relative flex-1 w-full overflow-hidden bg-kviyus-surface">
-      {/* Subtle Airy Toast for Locked Stations or Claimed Status */}
-      {toastText && (
-        <div className="fixed top-[122px] inset-x-0 z-40 flex justify-center pointer-events-none px-4">
-          <div className="bg-kviyus-fg text-kviyus-surface px-4 py-2 rounded-full text-[0.875rem] font-medium shadow-soft-card flex items-center gap-2 animate-stamp-pop">
-            <Lock className="w-3.5 h-3.5 text-kviyus-today" strokeWidth={1.75} />
-            <span>{toastText}</span>
-          </div>
-        </div>
-      )}
-
-      {/* Bespoke Locked Parasha Treasure Modal (matching main-screen-treasure.png) */}
-      {lockedChestPopoverOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center kviyus-modal-scrim px-5 animate-modal-scrim-in"
-          onClick={() => {
-            playClick();
-            setLockedChestPopoverOpen(false);
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={HE.steps.treasureTitle}
-            onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-[342px] kviyus-modal-card px-6 pb-6 pt-3 mt-16 text-center flex flex-col items-center animate-card-spring-enter"
-          >
-            <button
-              type="button"
-              onClick={() => {
-                playClick();
-                setLockedChestPopoverOpen(false);
-              }}
-              aria-label={HE.steps.treasurePopoverCloseAria}
-              className="absolute top-4 end-4 z-20 w-10 h-10 rounded-full bg-kviyus-sky/60 hover:bg-kviyus-sky text-kviyus-fg flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-kviyus-fg/50"
-            >
-              <X className="w-4 h-4" strokeWidth={1.85} />
-            </button>
-
-            <img
-              src="/illustrations/cloud-ark.png"
-              alt=""
-              aria-hidden="true"
-              loading="eager"
-              decoding="async"
-              className="-mt-28 mb-1 w-[264px] max-w-[88%] h-auto object-contain select-none pointer-events-none relative z-10"
-            />
-
-            <h3 className="font-ui font-medium text-[1.5rem] leading-snug text-kviyus-fg">
-              {HE.steps.treasureTitle}
-            </h3>
-
-            <p className="mt-2.5 w-full text-start text-[1rem] font-normal leading-relaxed text-kviyus-fg/85">
-              {HE.steps.treasureLockedPopoverBody(chestBonusPearls)}
-            </p>
-
-            <button
-              type="button"
-              onClick={() => {
-                playClick();
-                setLockedChestPopoverOpen(false);
-              }}
-              className="glow-button mt-6 w-full"
-            >
-              {HE.steps.treasurePopoverCloseBtn}
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div
-        ref={stageRef}
-        dir="ltr"
-        className="relative w-full h-[100dvh] min-h-[560px] select-none overflow-hidden"
-      >
+    <main className="absolute inset-0 h-[100dvh] min-h-[480px] overflow-hidden">
+      <div ref={stageRef} dir="ltr" className="absolute inset-0 select-none overflow-hidden">
         {/* The same mountain as a picture: while the 3D loads, or instead of it */}
         <img
           src="/illustrations/mountain/poster.webp"
           alt=""
-          aria-hidden="true"
-          loading="eager"
-          decoding="async"
-          className={`pointer-events-none absolute top-1/2 left-0 w-full h-auto -translate-y-1/2 ${
+          draggable={false}
+          className={`pointer-events-none absolute left-1/2 top-1/2 w-auto max-w-none -translate-x-1/2 -translate-y-1/2 ${
             isLive ? 'invisible' : ''
           }`}
+          style={{ height: `calc(${UNIT} * ${POSTER_HEIGHT})` }}
         />
 
         {ALL_SEVEN_STEPS.map((stepNumber, i) => {
-          const { label } = HE.steps.aliyot[stepNumber];
+          const isActive = isActiveOpen && stepNumber === primaryActiveStep;
           const isCompleted = Boolean(stepRecords[stepNumber]?.completed);
-          const isLocked = isStepLocked(stepNumber);
-          const isToday = isTodayOpen && stepNumber === primaryActiveStep;
-          const pearlsEarned = getBestQuizPearls(stepRecords[stepNumber]);
           return (
-            <div key={stepNumber}>
-              {/* On the 3D scene the stones themselves take the taps, and this serves keyboards and screen readers */}
-              <button
-                ref={(element) => {
-                  buttonRefs.current[i] = element;
-                }}
-                type="button"
-                dir="rtl"
-                aria-label={label}
-                aria-disabled={isLocked}
-                aria-current={isToday ? 'date' : undefined}
-                onFocus={() => sceneRef.current?.resetView()}
-                onClick={() => handleStoneTap(stepNumber)}
-                style={isLive ? undefined : restingPlace(stoneCenter(i, 0))}
-                className={`absolute z-10 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-kviyus-fg ${
-                  isLive
-                    ? 'top-0 left-0 w-16 h-8 pointer-events-none'
-                    : mode === 'still'
-                    ? 'inline-flex items-center gap-1 px-3 py-1 kviyus-parasha-pill font-ui text-[0.875rem] text-kviyus-fg'
-                    : 'invisible'
-                }`}
-              >
-                {mode === 'still' && (
-                  <>
-                    {isCompleted && <Check className="w-4 h-4" strokeWidth={1.5} />}
-                    {isLocked && <Lock className="w-4 h-4" strokeWidth={1.5} />}
-                    <span>{label}</span>
-                  </>
-                )}
-              </button>
-
-              <div
-                ref={(element) => {
-                  markRefs.current[i] = element;
-                }}
-                style={isLive ? undefined : restingPlace(pearlAnchor(i, 0))}
-                className={`pointer-events-none absolute z-20 ${
-                  isLive ? 'top-0 left-0' : 'invisible'
-                }`}
-              >
-                {isCompleted && (
-                  <div aria-hidden="true" className="flex items-center">
-                    {[0, 1, 2].map((slot) => {
-                      const isEarned = slot < pearlsEarned;
-                      return (
-                        <img
-                          key={slot}
-                          src="/illustrations/gem.png"
-                          alt=""
-                          decoding="async"
-                          className={`w-4 h-4 object-contain ${
-                            isEarned ? '' : 'grayscale opacity-45 brightness-110'
-                          } ${
-                            isEarned && recentlyCompletedStep === stepNumber
-                              ? 'animate-pearl-elastic-snap'
-                              : ''
-                          }`}
-                        />
-                      );
-                    })}
-                  </div>
-                )}
-                {isToday && !isPastParasha && (
-                  // Beside the stone, so it hides no name; it moves away as the stone grows
-                  <span
-                    dir="rtl"
-                    style={{
-                      transform:
-                        'translate(calc(-50% - 36px * var(--zoom, 1)), calc(-10px * var(--zoom, 1)))',
-                    }}
-                    className="block bg-kviyus-surface rounded-full px-2 font-ui text-[0.875rem] text-kviyus-fg whitespace-nowrap"
-                  >
-                    {HE.steps.todayPointer}
-                  </span>
-                )}
-              </div>
-            </div>
+            // On the 3D scene the stones themselves take the taps, and this serves keyboards and
+            // screen readers
+            <button
+              key={stepNumber}
+              ref={(element) => {
+                buttonRefs.current[i] = element;
+              }}
+              type="button"
+              dir="rtl"
+              aria-label={stoneName(stepNumber, isActive)}
+              aria-disabled={isStepLocked(stepNumber)}
+              aria-current={isActive ? 'step' : undefined}
+              onFocus={() => sceneRef.current?.resetView()}
+              onClick={() => handleStoneTap(stepNumber)}
+              style={isLive ? undefined : restingPlace(stoneCenter(i))}
+              className={`absolute z-10 rounded-control ${
+                isLive
+                  ? 'pointer-events-none left-0 top-0 h-8 w-16'
+                  : mode === 'still'
+                  ? `flex h-[34px] min-w-[72px] items-center justify-center gap-1 px-2 text-16 leading-none ${
+                      isCompleted ? 'bg-ink text-white' : isActive ? 'bg-blue text-white' : 'bg-white'
+                    }`
+                  : 'invisible'
+              }`}
+            >
+              {mode === 'still' && (
+                <>
+                  {isCompleted && <Icon name="check" size={18} />}
+                  {isStepLocked(stepNumber) && <Icon name="lock" size={18} />}
+                  {HE.steps.aliyot[stepNumber].label}
+                </>
+              )}
+            </button>
           );
         })}
 
@@ -390,33 +261,64 @@ export function SteppingPath({
         <div
           ref={summitRef}
           style={isLive ? undefined : restingPlace(SUMMIT)}
-          className={`absolute z-20 ${isLive ? 'top-0 left-0 pointer-events-none' : ''} ${
+          className={`absolute z-20 ${isLive ? 'pointer-events-none left-0 top-0' : ''} ${
             mode === 'loading' ? 'invisible' : ''
           }`}
         >
           <button
             type="button"
             dir="rtl"
-            aria-label={HE.steps.treasureTitle}
+            aria-label={isChestReady ? HE.steps.treasureTapCallout : HE.steps.treasureTitle}
             onFocus={() => sceneRef.current?.resetView()}
             onClick={handleSummitTap}
-            className={`min-w-16 min-h-8 flex items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-kviyus-fg ${
-              isChestReadyToClaim ? 'pointer-events-auto' : ''
+            className={`flex h-16 w-20 items-center justify-center rounded-control ${
+              isChestReady ? 'pointer-events-auto' : ''
             }`}
           >
-            {isChestReadyToClaim && (
-              <span className="glow-button !h-[38px] !px-4 !rounded-full !text-[0.875rem] whitespace-nowrap">
+            {isChestReady && (
+              <span className="blue-grain flex h-11 shrink-0 -translate-y-14 items-center gap-2 whitespace-nowrap rounded-control px-4 text-16 leading-none shadow-soft">
+                <Icon name="gem" size={22} />
                 {HE.steps.treasureTapCallout}
-              </span>
-            )}
-            {isChestClaimed && !isChestReadyToClaim && (
-              <span className="kviyus-parasha-pill rounded-full px-3 py-1 font-ui text-[0.875rem] text-kviyus-fg whitespace-nowrap">
-                {HE.steps.treasureUnlockedStatus}
               </span>
             )}
           </button>
         </div>
       </div>
-    </section>
+
+      <div
+        className="mountain-title pointer-events-none absolute inset-x-0 z-20 [&_button]:pointer-events-auto"
+        style={{ top: 'calc(13.74dvh - 28px + var(--safe-top))' }}
+      >
+        {header}
+      </div>
+
+      {toast && <Toast onClose={() => setToast(null)}>{toast}</Toast>}
+
+      {treasureOpen && (
+        <Modal
+          onClose={() => {
+            playClick();
+            setTreasureOpen(false);
+          }}
+          label={HE.steps.treasureTitle}
+          closeLabel={HE.steps.treasurePopoverCloseAria}
+          character="chest"
+          characterWidth={250}
+        >
+          <Kicker as="p">{HE.steps.treasureTitle}</Kicker>
+          <h2 className="mt-4 text-30">{HE.steps.treasureLockedHeading}</h2>
+          <p className="mt-3.5 text-20">{HE.steps.treasureLockedPopoverBody(chestBonusPearls)}</p>
+          <Button
+            className="mt-6"
+            onClick={() => {
+              playClick();
+              setTreasureOpen(false);
+            }}
+          >
+            {HE.steps.treasurePopoverCloseBtn}
+          </Button>
+        </Modal>
+      )}
+    </main>
   );
 }

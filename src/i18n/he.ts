@@ -15,7 +15,12 @@ export { toHebrewNumeral };
 export const HE = {
   brand: 'לשמה',
   brandHomeAria: 'לדף הבית',
-  tagline: 'שניים מקרא ואחד תרגום, קצת בכל יום',
+
+  ui: {
+    closeAria: 'סגירה',
+    mainNavAria: 'ניווט ראשי',
+    optional: 'לא חובה',
+  },
 
   setupNotice: {
     badge: 'הגדרת סביבה',
@@ -25,6 +30,14 @@ export const HE = {
   },
 
   auth: {
+    welcomeKicker: 'מתחילים?',
+    welcomeTitle: 'הפרשה יוצאת לדרך. באים?',
+    welcomeBody: 'עלייה אחת ביום, ובשבת כבר סיימנו פרשה שלמה.',
+    welcomeQuote: '״לעולם ישלים אדם פרשיותיו עם הציבור, שניים מקרא ואחד תרגום״',
+    welcomeQuoteSource: 'ברכות ח ע״א',
+    welcomeEmailBtn: 'כניסה במייל',
+    welcomeGoogleBtn: 'כניסה עם גוגל',
+    welcomeSignUpLink: 'אין לי חשבון, רוצה להירשם',
     invitedPill: 'מחכים לך בחבורה! נשאר רק להתחבר',
     signInTab: 'התחברות',
     signUpTab: 'הרשמה',
@@ -73,27 +86,19 @@ export const HE = {
     uploadingAvatarBtn: 'מעלה...',
     removeAvatarBtn: 'הסרת תמונה',
     avatarUploadError: 'התמונה לא עלתה. כדאי לנסות שוב.',
-    flamesWalletLabel: 'להבות',
-    streakWalletLabel: 'רצף',
-    pearlsWalletLabel: 'מרגליות',
     installAppBtn: 'הוספה למסך הבית',
     installIosHint: 'באייפון: לוחצים על שיתוף, ואז על ״הוסף למסך הבית״',
-    soundAndMusicLabel: 'צלילים ומוזיקה',
     musicLabel: 'מוזיקת רקע',
     sfxLabel: 'צלילים',
-    soundOnLabel: 'פעיל',
-    soundOffLabel: 'כבוי',
     signOutBtn: 'התנתקות',
   },
 
   stats: {
     streakAria: 'רצף התמדה',
     pearlsAria: 'קופת המרגליות',
-    audioControlsAria: 'הגדרות שמע ומוזיקה',
-    soundMuteAria: 'השתק צלילים ומוזיקה',
-    soundUnmuteAria: 'הפעל צלילים ומוזיקה',
-    musicToggleLabel: 'מוזיקת רקע',
-    sfxToggleLabel: 'צלילים',
+    streakTitle: 'הרצף שלך',
+    streakStudiedToday: 'למדת גם היום, והאש ממשיכה לדלוק.',
+    continueBtn: 'המשך',
     streakNone: 'היום יום טוב להתחיל',
     streakOne: 'יום אחד ברצף',
     streakMany: (days: number) => `${days} ימים ברצף`,
@@ -104,8 +109,7 @@ export const HE = {
         ? HE.stats.streakOne
         : HE.stats.streakMany(streak),
     longestStreakBadge: (longest: number) => `שיא: ${longest}`,
-    flamesWalletLine: (flames: number) => `להבות בקופה: ${flames}`,
-    streakPopoverDesc: '״עשה תורתך קבע״. כל יום של לימוד מוסיף להבה, ושבת לא שוברת את הרצף.',
+    streakPopoverDesc: '״עשה תורתך קבע״. כל יום של לימוד מוסיף להבה.',
     pearlsPopoverTitle: (pearls: number) => `המרגליות שלך: ${pearls}`,
     pearlsPopoverDesc: '״יקרה היא מפנינים״. מרגליות מקבלים על עליות, חידונים ואוצר הפרשה, ובקרוב קונים בהן פרסים בחנות.',
   },
@@ -117,6 +121,15 @@ export const HE = {
     returnToCurrentWeekBtn: 'חזרה לפרשת השבוע',
     fallbackBadge: 'אין חיבור כרגע',
     loadingParasha: 'הפרשה בדרך...',
+  },
+
+  offline: {
+    kicker: 'אין חיבור',
+    title: 'הפרשה מחכה לך',
+    body: 'הפרשה האחרונה שלך שמורה, אפשר להמשיך ללמוד גם בלי חיבור.',
+    bodyNothingSaved: 'עוד לא נשמרה כאן הפרשה של השבוע. בינתיים אפשר ללמוד את פרשת בראשית.',
+    continueBtn: 'לימוד בלי חיבור',
+    retryBtn: 'ניסיון נוסף',
   },
 
   archive: {
@@ -133,6 +146,8 @@ export const HE = {
 
   steps: {
     todayPointer: 'הלימוד של היום',
+    completedAria: (aliyahName: string, pearls: number) =>
+      `${aliyahName}, הושלם, ${HE.victory.collectedPearlsLine(pearls)}`,
     fridayClusterLabel: 'מדרגת ערב שבת',
     unlocksTomorrow: 'נפתח מחר',
     unlocksOnDay: (dayName: string) => `נפתח ביום ${dayName}`,
@@ -177,8 +192,9 @@ export const HE = {
       { label: string; unlockDayName: string; shortNum: string }
     >,
     treasureTitle: 'אוצר הפרשה שלי',
+    treasureLockedHeading: 'יגעת ומצאת? תאמין!',
     treasureLockedPopoverBody: (bonusPearls: number) =>
-      `״יגעת ומצאת? תאמין!״ הפרשה מחולקת לשבע עליות, שבעה חלקים קצרים. אחרי השביעית התיבה נפתחת, ומקבלים ${bonusPearls} מרגליות.`,
+      `הפרשה מחולקת לשבע עליות, שבעה חלקים קצרים. אחרי הלימוד השביעי מקבלים ${bonusPearls} מרגליות.`,
     treasurePopoverCloseBtn: 'סגירה',
     treasurePopoverCloseAria: 'סגירת חלון אוצר הפרשה',
     treasureTapCallout: 'לפתוח את אוצר הפרשה',
@@ -186,13 +202,15 @@ export const HE = {
   },
 
   nav: {
-    path: 'מסלול',
+    path: 'לימוד',
     group: 'חבורה',
     shop: 'חנות',
   },
 
   invite: {
     openBtn: (pearls: number) => `הזמינו חברים והרוויחו ${pearls} מרגליות`,
+    bannerTitle: 'הזמינו חברים',
+    bannerBody: (pearls: number) => `והרוויחו ${pearls} מרגליות`,
     title: 'והעמידו תלמידים הרבה',
     body: 'איזה כיף שבא לכם להפיץ תורה!',
     reward: (pearls: number) => `${pearls} מרגליות על כל חבר שמצטרף`,
@@ -217,9 +235,9 @@ export const HE = {
 
   feedback: {
     openBtn: 'הערות, בקשות ותלונות',
-    title: 'יש לך מה להגיד?',
-    subtitle:
-      'מתי לאחרונה יצא לך לקיים ״הוכח תוכיח״? יאללה, בלי לרחם: מה מפריע לך באפליקציה, ומה דווקא אהבת? ככה עוזרים לנו להשתפר.',
+    subtitle: 'מה עובד, מה מפריע, מה חסר. כל הודעה מגיעה אלינו.',
+    typeAria: 'סוג ההודעה',
+    types: { note: 'הערה', request: 'בקשה', complaint: 'תלונה' },
     messageLabel: 'הפידבק שלך',
     placeholder: 'אפשר לכתוב כאן הכול',
     sendBtn: 'שליחה',
@@ -231,9 +249,9 @@ export const HE = {
   },
 
   about: {
-    openBtn: 'אודות',
+    openBtn: 'אודות והודות',
     title: 'מי אנחנו?',
-    body: 'חיפשנו דרך כיפית ללמוד, ובסוף פשוט בנינו אחת. אנחנו שירה ואריה, צמד למדנים ותלמידי חכמים דגולים (לפי עדות עצמנו), שאוהבים לערבב קודש בחול: שניים מקרא ואחד תרגום, עם מרגליות, להבות וענן אחד חמוד. לומדים קצת בכל יום, לבד או בחבורה, ועד שבת הפרשה שלמה. ואם התחלתם רק בשביל המרגליות, לא נורא: ״מתוך שלא לשמה, בא לשמה״.',
+    body: 'חיפשנו דרך כיפית ללמוד, ובסוף פשוט בנינו אחת. אנחנו שירה ואריה, צמד למדנים ותלמידי חכמים דגולים (עדות עצמית), שאוהבים לערבב קודש בחול. לומדים קצת בכל יום, לבד או בחבורה, ועד שבת הפרשה שלמה. ואם התחלתם רק בשביל המרגליות, לא נורא: ״מתוך שלא לשמה, בא לשמה״.',
     linksLabel: 'מסמכים',
     closeBtn: 'סגירה',
   },
@@ -295,14 +313,14 @@ export const HE = {
           {
             heading: 'הטקסטים והזכויות',
             body: [
-              'הטקסטים מגיעים מאתר ספריא (Sefaria), וכל טקסט כפוף לרישיון שלו. נוסח המקרא: ״מקרא על פי המסורה״, מתוך ויקיטקסט, ברישיון CC BY-SA. תרגום אונקלוס: Sifsei Chachomim Chumash, בהוצאת Metsudah Publications, 2009, ברישיון CC BY-NC. התרגום לאנגלית: The JPS Tanakh: Gender-Sensitive Edition, בהוצאת Jewish Publication Society, ברישיון CC BY-NC. רישיון CC BY-NC מתיר שימוש לא מסחרי בלבד. רש״י: מהדורת רוזנבאום וזילברמן, 1929–1934, נחלת הכלל. הטקסטים מוצגים בעיבוד קל, למשל בלי טעמים או סימני עיצוב. נוסחי הרישיונות: creativecommons.org. גופן הפסוקים: Keter YG, ברישיון GPL. ספריא ובעלי הזכויות האחרים לא קשורים לאפליקציה ולא אחראים לה.',
+              'הטקסטים מגיעים מאתר ספריא (Sefaria), וכל טקסט כפוף לרישיון שלו. נוסח המקרא: ״מקרא על פי המסורה״, מתוך ויקיטקסט, ברישיון CC BY-SA. תרגום אונקלוס: Sifsei Chachomim Chumash, בהוצאת Metsudah Publications, 2009, ברישיון CC BY-NC. התרגום לאנגלית: The JPS Tanakh: Gender-Sensitive Edition, בהוצאת Jewish Publication Society, ברישיון CC BY-NC. רישיון CC BY-NC מתיר שימוש לא מסחרי בלבד. רש״י: מהדורת רוזנבאום וזילברמן, 1929–1934, נחלת הכלל. הטקסטים מוצגים בעיבוד קל, למשל בלי טעמים או סימני עיצוב. נוסחי הרישיונות: creativecommons.org. הגופנים: Noto Serif Hebrew לפסוקים ו-Secular One לכל השאר, שניהם ברישיון SIL Open Font License. ספריא ובעלי הזכויות האחרים לא קשורים לאפליקציה ולא אחראים לה.',
               'העיצוב, האיורים והתכנים שיצרנו שייכים לנו, ואין להעתיק אותם בלי רשות.',
             ],
           },
           {
             heading: 'שירותים של אחרים',
             body: [
-              'האפליקציה נעזרת בשירותים שאנחנו לא מפעילים, כמו ספריא, Supabase, Cloudflare ו-WhatsApp. אנחנו לא אחראים לתקלות, לתוכן או לכללים שלהם.',
+              'האפליקציה נעזרת בשירותים שאנחנו לא מפעילים, כמו ספריא, Supabase, Cloudflare, Google ו-WhatsApp. אנחנו לא אחראים לתקלות, לתוכן או לכללים שלהם.',
             ],
           },
           {
@@ -335,6 +353,7 @@ export const HE = {
             heading: 'איזה מידע נשמר',
             body: [
               'פרטי חשבון: כתובת מייל, שם תצוגה, סיסמה בצורה מוצפנת, תמונת פרופיל אם העלית, והאישור שנתת למסמכים בהרשמה.',
+              'כניסה עם גוגל: אם בחרת בה, גוגל מעבירה לנו את כתובת המייל, השם ותמונת הפרופיל שלך, ויודעת שנכנסת ל״לשמה״. את הסיסמה שלך בגוגל אנחנו לא מקבלים.',
               'לימוד: העליות שהושלמו, תוצאות השאלות, רצפים ומרגליות.',
               'חבורה: החבורה שלך, הרעיונות על הפרשה והלייקים, השכוייח ששלחת וקיבלת.',
               'שימוש: באילו ימים נפתחה האפליקציה וכמה פעמים, סוג המכשיר, האם האפליקציה מותקנת, איך הגעת אלינו, ופתיחה של מסך האודות.',
@@ -349,7 +368,7 @@ export const HE = {
             body: [
               'כדי להפעיל את החשבון, לשמור את ההתקדמות, להציג את החבורה, להבין איך משתמשים באפליקציה ולשפר אותה, ולטפל בפניות. אנחנו לא מוכרים מידע ולא משתמשים בו לפרסום.',
               'הנתונים על החנות עוזרים לנו להבין אילו פרסים מעניינים. מייל על פתיחת החנות נשלח רק למי שביקש, לכתובת של החשבון. אנחנו שולחים אותו בעצמנו, מתיבת המייל שלנו. אפשר לבטל בכל רגע, באותו מקום בחנות.',
-              'אין חובה בחוק למסור לנו מידע, והכול תלוי ברצונך. בלי מייל, שם וסיסמה אי אפשר לפתוח חשבון. התמונה, הרעיונות על הפרשה והפידבק הם לבחירתך.',
+              'אין חובה בחוק למסור לנו מידע, והכול תלוי ברצונך. בלי מייל ושם, ובלי סיסמה או כניסה עם גוגל, אי אפשר לפתוח חשבון. התמונה, הרעיונות על הפרשה והפידבק הם לבחירתך.',
               'שימוש באפליקציה ללימוד תורה עשוי ללמד משהו על אמונה או על אורח חיים, ולכן אנחנו מתייחסים לכל המידע כאל מידע רגיש. אנחנו לא שואלים על זה, ולא מנסים להסיק מזה דבר.',
             ],
           },
@@ -357,7 +376,7 @@ export const HE = {
             heading: 'מי רואה את המידע',
             body: [
               'חברי החבורה שלך רואים את השם, התמונה, ההתקדמות, הרעיונות על הפרשה והלייקים שלך. אם הצטרפת דרך הזמנה, מי שהזמין אותך רואה שהצטרפת ואת שם התצוגה שלך. מנהלי האפליקציה רואים את כל המידע שמפורט כאן, חוץ מהסיסמה. תמונת הפרופיל נשמרת בכתובת אינטרנט פתוחה, ומי שיש לו את הקישור אליה יכול לראות אותה.',
-              'ספקים שמפעילים בשבילנו את האפליקציה: Supabase, ששומרת את הנתונים בשרתים בגרמניה, ו-Cloudflare, שמאחסנת את האתר. הטקסטים נטענים מספריא והגופנים מ-Google. כמו בכל אתר, הספקים האלה מקבלים פרטים טכניים כמו כתובת IP. חלק מהם פועלים מחוץ לישראל, ולכן המידע נשמר ומעובד גם מחוץ לישראל.',
+              'ספקים שמפעילים בשבילנו את האפליקציה: Supabase, ששומרת את הנתונים בשרתים בגרמניה, ו-Cloudflare, שמאחסנת את האתר. הטקסטים נטענים מספריא. כמו בכל אתר, הספקים האלה מקבלים פרטים טכניים כמו כתובת IP. חלק מהם פועלים מחוץ לישראל, ולכן המידע נשמר ומעובד גם מחוץ לישראל.',
               'נמסור מידע לגורם אחר רק אם החוק יחייב אותנו.',
             ],
           },
@@ -424,7 +443,6 @@ export const HE = {
   },
 
   shop: {
-    updatePill: 'נעדכן אותך כשהחנות תיפתח',
     title: 'מתוך שלא לשמה, בא לשמה',
     subtitle:
       'אז למה לא להרוויח בדרך? לומדים, אוספים מרגליות וקונים בהן פרסים.',
@@ -440,7 +458,7 @@ export const HE = {
     } as Record<ShopCategory | 'all', string>,
     soonTitle: 'זו רק ההתחלה',
     soonBody:
-      'החנות עוד לא פתוחה, ויש עוד הרבה פרסים בדרך. נעדכן אותך ברגע שהיא נפתחת.',
+      'החנות עוד לא פתוחה, ויש עוד הרבה פרסים בדרך.',
     notOpenNote: 'החנות עוד לא פתוחה. נעדכן אותך כשאפשר לקנות.',
     collectBtn: 'לאסוף מרגליות',
     notify: {
@@ -784,10 +802,6 @@ export const HE = {
     >,
   },
 
-  group: {
-    emptyState: 'לומדים יחד בחבורה',
-  },
-
   chavura: {
     emptyHeading: 'לומדים יחד בחבורה',
     emptySubtitle:
@@ -796,13 +810,12 @@ export const HE = {
     joinTab: 'יש לי קוד',
     createTab: 'חבורה חדשה',
     codeLabel: 'קוד החבורה',
-    codePlaceholder: 'ABCDEF',
     joinBtn: 'להצטרף לחבורה',
     joiningBtn: 'מצטרפים...',
     groupNameLabel: 'שם החבורה',
     groupNamePlaceholder: 'למשל: חבורת בית המדרש',
     dedicationLabel: 'הקדשת הלימוד',
-    dedicationPlaceholder: 'לעילוי נשמת / לרפואת / להצלחת...',
+    dedicationPlaceholder: 'לעילוי נשמת, לרפואת, להצלחת',
     studyTimeLabel: 'מתי לומדים?',
     studyTimePlaceholder: '21:00',
     createBtn: 'לפתוח חבורה',
@@ -860,6 +873,7 @@ export const HE = {
     openTreasureHeroBtn: 'לפתוח את האוצר',
     openingTreasureBtn: 'פותחים...',
     needOneAliyahHint: 'עלייה אחת שלך, והאוצר נפתח',
+    memberAliyotAria: (done: number) => `${done} מתוך 7 עליות`,
     treasureClaimedBadge: 'האוצר של השבוע כבר אצלך',
 
     leaderBadge: 'ראש חבורה',
@@ -936,37 +950,26 @@ export const HE = {
       `\u2066${current} / ${total}\u2069`,
     verseBadge: (verseNum: number) => `פסוק ${toHebrewNumeral(verseNum)}`,
     chapterVerseBadge: (chapter: number, verseNum: number) =>
-      `פרק ${toHebrewNumeral(chapter)} • פסוק ${toHebrewNumeral(verseNum)}`,
+      `פרק ${toHebrewNumeral(chapter)} פסוק ${toHebrewNumeral(verseNum)}`.replace(/[׳״]/g, ''),
     translations: {
       onkelos: 'אונקלוס',
-      rashi: 'רש"י',
-      en: 'EN',
+      rashi: 'רש״י',
+      en: 'אנגלית',
     } as Record<TranslationMode, string>,
     drawerHeadingByMode: {
       onkelos: 'תרגום אונקלוס',
       rashi: 'פירוש רש״י',
       en: 'English',
     } as Record<TranslationMode, string>,
-    showTranslationByMode: {
-      onkelos: 'לקרוא אונקלוס',
-      rashi: 'לקרוא רש״י',
-      en: 'לקרוא אנגלית',
-    } as Record<TranslationMode, string>,
-    hideTranslationByMode: {
-      onkelos: 'לסגור אונקלוס',
-      rashi: 'לסגור רש״י',
-      en: 'לסגור אנגלית',
-    } as Record<TranslationMode, string>,
     settings: {
       title: 'הגדרות לימוד',
-      translationLabel: 'מה לומדים עם הפסוק',
+      translationLabel: 'מה לומדים עם הפסוק:',
       fontSizeLabel: 'גודל הכתב',
-      fontSmaller: 'א-',
-      fontLarger: 'א+',
+      fontSmaller: 'להקטין את הכתב',
+      fontLarger: 'להגדיל את הכתב',
+      fontSizeAria: (step: number, total: number) => `גודל ${step} מתוך ${total}`,
       taamimLabel: 'טעמי המקרא',
-      soundLabel: 'צלילי ממשק',
-      on: 'פעיל',
-      off: 'כבוי',
+      soundLabel: 'צלילים',
     },
     lockedHint: 'כדי להמשיך, פותחים את התרגום',
     noOnkelos: 'אין כאן תרגום אונקלוס',
@@ -974,7 +977,7 @@ export const HE = {
     noEnglish: 'אין כאן תרגום לאנגלית',
     nextBtn: 'הבא',
     toQuizBtn: 'לחידון',
-    prevAria: 'הקודם',
+    prevBtn: 'הקודם',
     loadingStep: 'גוללים למקום הנכון...',
     round2BurstTitle: 'ועכשיו, פעם שנייה',
   },
@@ -992,12 +995,17 @@ export const HE = {
     curatedBinaryBadgeA: 'א׳',
     curatedBinaryBadgeB: 'ב׳',
     blankToken: '______',
-    continueBtn: 'המשך',
+    progressAria: 'התקדמות בחידון',
+    checkBtn: 'בדיקה',
+    correctCaption: 'נכון!',
+    wrongCaption: 'לא בדיוק.',
+    continueBtn: 'הבא',
     finishQuizBtn: 'לסיכום העלייה',
   },
 
   victory: {
     aliyahCompletedTitle: (aliyahName: string) => `סיימת את עליית ${aliyahName}!`,
+    cheerTitle: 'חזק ואמץ!',
     reviewTitle: 'כבר אמרו חז״ל: פעם מאה ואחת היא לא כמו פעם מאה.',
     firstOfDayTitle: 'עוד יום של לימוד!',
     collectedOne: 'אספת מרגלית אחת',

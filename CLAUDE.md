@@ -7,25 +7,25 @@ React 18 + Vite + TypeScript + Tailwind 3, Supabase, texts from the Sefaria API.
 
 - `src/App.tsx`: app shell, screen routing and top-level state (no router library).
 - `src/components/`: one file per screen or visual piece (`StudyScreen`, `QuizScreen`, `ChavuraScreen`, `AdminPanel`, ...).
+- `src/components/ui/`: the shared pieces every screen is built from: `Button`, `Modal`, `Drawer`, `Field`, `Tabs`, `Chip`, `Toast`, `ProgressBar`, `Icon`, `Character`. Use them; do not draw a button or a modal again.
 - `src/services/`: all Supabase and Sefaria calls (`progressService`, `chavuraService`, `questionService`, `feedbackService`, `inviteService`, `usageService`, `sefaria`). Components should not query Supabase directly.
 - `src/lib/supabase.ts`: Supabase client. It is `null` when env vars are missing, so guard with `isSupabaseConfigured`.
 - `src/i18n/he.ts`: all UI copy (`HE` object). Put text here, not inline in components.
 - `src/i18n/editableTexts.ts`: the texts admins can edit in the panel's texts tab, by screen. `textEdits.ts` puts their edits inside `HE` at runtime, so read `HE.x.y` while rendering, never copy a text into a module-level constant (an object such as `HE.shop.notify` is fine). `textService.ts` loads and saves the edits.
-- `src/mountain/`: the 3D Mount Sinai of the path screen (three.js). `loadMountain.ts` loads it once, in its own chunk; `MountainScene.ts` is the scene and its touch handling; `framing.ts` is the camera and positions, without three.js. `SteppingPath.tsx` gives it the week and puts the HTML on top. `manifest.json` is generated.
+- `src/mountain/`: the 3D Mount Sinai of the path screen (three.js). `loadMountain.ts` loads it once, in its own chunk; `MountainScene.ts` is the scene and its touch handling; `framing.ts` is the camera and positions, without three.js; `climber.ts` is the figure that climbs, `celebration.ts` the storm of a completed aliyah. `SteppingPath.tsx` gives it the week and puts the HTML on top. `manifest.json` is generated.
 - `src/utils/`: helpers (streak, Hebrew numerals and refs, quiz generation, sound, PWA install, silent auto-update in `appUpdate.ts`).
 - `src/data/fallbackParasha.ts`: offline fallback text. `src/data/shopPrizes.ts`: the prizes and prices of the temporary shop (display only, no purchases). `src/types.ts`: shared types.
-- `public/`: `sw.js` (service worker), manifest, icons, `fonts/KeterYG-Medium.woff2`, `illustrations/`, `audio/`.
-- `src/design-reference/`: original `FlameProgress.tsx` and `glow-button.css` from the design handoff. Not imported; the app uses `src/components/FlameProgress.tsx` and `.glow-button` in `theme.css`.
+- `public/`: `sw.js` (service worker), manifest, icons, `fonts/` (Secular One and Noto Serif Hebrew Black, with their licenses), `illustrations/`, `audio/`.
 - `scripts/design-check.mjs` and `scripts/design-check/`: the design check (see "Design check"). `.github/workflows/design-check.yml` runs it on every PR.
 - `scripts/mountain/`: builds the mountain's model, textures and `manifest.json` (Blender, run by hand; see its README). Never edit the generated files.
 - `supabase/migrations/`: SQL for schema changes from fix 9 on. Netlify does not run it; apply it to Supabase separately.
-- `docs/`: `design.md` (design language), `design/` (images, `screens/` mockups), `fixes.md` (fix list and status).
+- `docs/`: `design.md` (design language), `design/` (pictures of the screens and characters), `fixes.md` (fix list and status).
 - `vite.config.ts` writes `version.json` with a build id on every build; `appUpdate.ts` compares against it to reload installed apps.
 
 ## Design tokens
 
-- Defined as CSS variables in `src/styles/theme.css` (`:root`, `--kviyus-*`, `--color-*`, `--shadow-*`, `--text-*`, `--font-*`).
-- Exposed to Tailwind in `tailwind.config.js` (`theme.extend`: colors, fontFamily `font-ui` / `font-torah`, boxShadow `shadow-tactile-*`, animations).
+- Defined as CSS variables in `src/styles/theme.css` (`:root`: `--color-*`, `--text-*`, `--font-*`, `--radius-*`, `--shadow-soft`).
+- `tailwind.config.js` replaces Tailwind's own colors, sizes, radii and shadows with them, so `text-gray-500` or `rounded-xl` do not exist. Text sizes are named by their pixels: `text-20`.
 - A new token needs both: a variable in `theme.css` and a mapping in `tailwind.config.js`.
 - No shadcn. Components are hand-written Tailwind using existing tokens only. Do not install shadcn and do not add a token without Shira's approval.
 
@@ -58,7 +58,8 @@ npm run preview        # serve the built app
 
 ## Rules
 
-- Fonts: Keter YG for biblical text only (verses, Onkelos), Heebo for everything else.
+- Fonts: Noto Serif Hebrew Black (`torah-text`) for biblical text only (verses, Onkelos), Secular One for everything else.
+- Icons: the solid set in `src/components/ui/iconPaths.ts`. lucide is for the admin panel only.
 - No green anywhere, except on the mountain of the path screen.
 - Copy lives only in `src/i18n/he.ts`; follow "Tone" below. Do not change copy without approval. A new text that users see also gets a row in `editableTexts.ts`. The live wording may differ from the code: admins' edits are in the `app_texts` table.
 - Every change goes through a PR. Only Arye merges to `main`.
@@ -96,7 +97,7 @@ Tables:
 - `chavurot`, `chavura_members`: study groups and membership.
 - `chavura_interactions`: shkoyach sent between members, no limit (`to_user_id`, `seen`). `chavura_chest_claims`: group chest.
 - `shabbat_notes`, `shabbat_note_likes`, `shabbat_note_rewards`: Shabbat notes and their likes and rewards.
-- `feedback`: in-app feedback (`user_id`, `screen`, `message`, `created_at`, `context`). A trigger fills `context` with a snapshot of the author's usage. Users can only insert their own; only admins can read, in the `AdminPanel` feedback tab.
+- `feedback`: in-app feedback (`user_id`, `screen`, `message`, `created_at`, `context`). `message` begins with its kind (הערה, בקשה or תלונה). A trigger fills `context` with a snapshot of the author's usage. Users can only insert their own; only admins can read, in the `AdminPanel` feedback tab.
 - `user_visits`: one row per user per day the app was opened (`visits`, `device`, `installed`). `user_origins`: how each user first arrived (`source`, `inviter_id`; `inferred` marks a guess). Neither is readable by clients: written by `log_visit`, read through `get_admin_usage`.
 - `about_opens`: one row each time a user opens the About screen. Clients can only insert their own; read through `get_admin_about_usage`.
 - `shop_views`: how often each user opened the shop, a prize or a filter, per day. Not readable by clients: written by `log_shop_view`, read through `get_admin_shop`.

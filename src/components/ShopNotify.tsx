@@ -6,11 +6,13 @@ import {
   type ShopNotifyStatus,
 } from '../services/shopService';
 import { playClick } from '../utils/sound';
+import { FormError, Icon, LinkButton } from './ui';
 
 const T = HE.shop.notify;
 
-/** Asks for an email when the shop opens. Hidden while the status is unknown. */
+/** "Only the beginning": the shop is not open yet, and whoever wants gets an email when it is */
 export function ShopNotify() {
+  // Unknown while loading, and for whoever is not signed in: then nothing can be asked for
   const [status, setStatus] = useState<ShopNotifyStatus | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -19,10 +21,8 @@ export function ShopNotify() {
     void fetchShopNotify().then(setStatus);
   }, []);
 
-  if (!status) return null;
-
   const change = async (signedUp: boolean) => {
-    if (isSaving) return;
+    if (isSaving || !status) return;
     playClick();
     setIsSaving(true);
     setFailed(false);
@@ -33,32 +33,41 @@ export function ShopNotify() {
   };
 
   return (
-    <div role="status" className="mt-3 w-full text-[1rem] leading-normal">
-      {status.signedUp ? (
-        <>
-          <p>
-            {T.done} <bdi className="break-all">{status.email}</bdi>
-          </p>
-          <button
-            type="button"
-            disabled={isSaving}
-            onClick={() => void change(false)}
-            className="min-h-[44px] px-3 underline underline-offset-4 text-kviyus-muted rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-kviyus-fg"
-          >
+    <section className="mt-4">
+      <div className="blue-grain rounded-card px-[18px] pb-4 pt-4">
+        <h2 className="text-20 leading-snug">{HE.shop.soonTitle}</h2>
+        <p className="mt-1.5 text-16">{HE.shop.soonBody}</p>
+        {status && (
+          <div role="status">
+            {status.signedUp ? (
+              <p className="mt-3 flex items-start gap-2 text-16">
+                <Icon name="check" size={22} />
+                <span>
+                  {T.done} <bdi className="break-all">{status.email}</bdi>
+                </span>
+              </p>
+            ) : (
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={() => void change(true)}
+                className="mt-3.5 flex h-12 w-full items-center justify-center gap-2 rounded-control bg-white px-3 text-16 leading-none text-blue disabled:opacity-45"
+              >
+                <Icon name="mail" size={22} />
+                {T.signUpBtn}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      {status?.signedUp && (
+        <div className="text-center">
+          <LinkButton disabled={isSaving} onClick={() => void change(false)}>
             {T.cancelBtn}
-          </button>
-        </>
-      ) : (
-        <button
-          type="button"
-          disabled={isSaving}
-          onClick={() => void change(true)}
-          className="w-full min-h-[48px] px-4 rounded-2xl bg-kviyus-bg border border-kviyus-sky font-medium text-kviyus-fg hover:bg-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-kviyus-fg"
-        >
-          {T.signUpBtn}
-        </button>
+          </LinkButton>
+        </div>
       )}
-      {failed && <p className="mt-2">{T.error}</p>}
-    </div>
+      {failed && <FormError>{T.error}</FormError>}
+    </section>
   );
 }
