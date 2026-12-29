@@ -4,9 +4,12 @@ import react from '@vitejs/plugin-react';
 // Node's process, typed locally (the project has no @types/node)
 declare const process: { env: Record<string, string | undefined> };
 
-// A new id for every build. Netlify sets COMMIT_REF; locally it is "local".
+// A new id for every build. Netlify sets COMMIT_REF and Cloudflare sets
+// WORKERS_CI_COMMIT_SHA; locally it is "local".
 // The time part makes two builds of the same commit still differ.
-const BUILD_ID = `${(process.env.COMMIT_REF ?? 'local').slice(0, 12)}-${Date.now().toString(36)}`;
+const COMMIT =
+  process.env.COMMIT_REF ?? process.env.WORKERS_CI_COMMIT_SHA ?? 'local';
+const BUILD_ID = `${COMMIT.slice(0, 12)}-${Date.now().toString(36)}`;
 
 // Writes /version.json next to the app, so a running copy can ask
 // "is there a newer build than me?" without downloading the whole app.
