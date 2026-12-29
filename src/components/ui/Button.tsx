@@ -31,18 +31,19 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   );
 });
 
-/** A quiet action: blue text, with a full-size touch area */
+/** A quiet action: blue text, with a full-size touch area. onBlue: underlined, on a blue card. */
 export function LinkButton({
+  onBlue = false,
   icon,
   className = '',
   children,
   type = 'button',
   ...rest
-}: Omit<ButtonProps, 'variant'>) {
+}: Omit<ButtonProps, 'variant'> & { onBlue?: boolean }) {
   return (
     <button
       type={type}
-      className={`inline-flex min-h-[44px] items-center justify-center gap-2 px-2 text-16 leading-none text-blue transition-opacity active:opacity-80 disabled:opacity-45 ${className}`}
+      className={`inline-flex min-h-[44px] items-center justify-center gap-2 px-2 text-16 leading-none transition-opacity active:opacity-80 disabled:opacity-45 ${onBlue ? 'text-white underline underline-offset-4' : 'text-blue'} ${className}`}
       {...rest}
     >
       {icon && <Icon name={icon} size={20} />}

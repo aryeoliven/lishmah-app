@@ -58,10 +58,10 @@ export function ShopScreen({ pearls, onReturnToPath }: ShopScreenProps) {
   );
 
   return (
-    <main className="min-w-0 flex-1 px-6 pb-32 pt-2">
+    <main className="min-w-0 flex-1 px-6 pt-2">
       <Character name="shop" width={160} className="mx-auto" />
       <h1 className="mt-2 text-balance text-center text-30">{HE.shop.title}</h1>
-      <p className="mb-4 mt-2.5 text-20">{HE.shop.subtitle}</p>
+      <p className="mb-4 mt-2.5 text-balance text-center text-20">{HE.shop.subtitle}</p>
 
       <div
         role="group"

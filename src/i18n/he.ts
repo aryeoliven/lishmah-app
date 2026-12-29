@@ -456,7 +456,7 @@ export const HE = {
       home: 'לבית',
       treats: 'פינוקים',
     } as Record<ShopCategory | 'all', string>,
-    soonTitle: 'זו רק ההתחלה',
+    soonTitle: 'נעדכן אותך כשהחנות תיפתח!',
     soonBody:
       'החנות עוד לא פתוחה, ויש עוד הרבה פרסים בדרך.',
     notOpenNote: 'החנות עוד לא פתוחה. נעדכן אותך כשאפשר לקנות.',
