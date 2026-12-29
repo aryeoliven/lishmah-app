@@ -1,7 +1,8 @@
-const CACHE_NAME = 'lishmah-shell-v3';
+const CACHE_NAME = 'lishmah-shell-v4';
+// The app page is always stored under '/'. Never '/index.html': Cloudflare
+// redirects it to '/', and browsers refuse a redirected response for a page.
+const APP_PAGE = '/';
 const SHELL_ASSETS = [
-  '/',
-  '/index.html',
   '/manifest.webmanifest',
   '/icons/favicon-32.png',
   '/fonts/SecularOne-Hebrew.woff2',
@@ -9,14 +10,30 @@ const SHELL_ASSETS = [
   '/fonts/NotoSerifHebrew-Black.woff2',
   '/illustrations/paper.webp',
   '/illustrations/paper-horizon.webp',
+  '/illustrations/characters/hiker.webp',
+  '/illustrations/mountain/poster.webp',
   '/illustrations/characters/thanks.webp',
 ];
+
+// Stores the page together with the script and style files it loads. Their
+// names change on every build, so they are read from the page itself. On a
+// first visit they load before this worker runs, so it would not see them.
+async function cacheAppPage(cache) {
+  const response = await fetch(APP_PAGE, { cache: 'no-cache' });
+  if (!response.ok || response.redirected) return;
+  const html = await response.clone().text();
+  const files = html.match(/\/assets\/[^"']+/g) || [];
+  await cache.addAll([...new Set(files)]);
+  await cache.put(APP_PAGE, response);
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(SHELL_ASSETS))
+      .then((cache) =>
+        Promise.allSettled([cacheAppPage(cache), cache.addAll(SHELL_ASSETS)])
+      )
       .catch(() => undefined)
   );
   self.skipWaiting();
@@ -62,7 +79,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navigation requests: network-first with offline index.html shell fallback
+  // Navigation requests: network-first with the stored app page as offline fallback
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
@@ -70,16 +87,12 @@ self.addEventListener('fetch', (event) => {
           if (response && response.ok && response.type === 'basic') {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => {
-              cache.put('/index.html', copy).catch(() => undefined);
+              cache.put(APP_PAGE, copy).catch(() => undefined);
             });
           }
           return response;
         })
-        .catch(() =>
-          caches
-            .match('/index.html')
-            .then((cached) => cached || caches.match('/'))
-        )
+        .catch(() => caches.match(APP_PAGE))
     );
     return;
   }
