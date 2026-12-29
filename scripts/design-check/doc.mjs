@@ -17,7 +17,11 @@ const CATEGORIES = [
   'motion',
   'locked',
   'added',
+  'components',
+  'added-components',
 ];
+// The lists of what was added start empty.
+const MAY_BE_EMPTY = ['added', 'added-components'];
 const MARKER = /^<!--\s*design-tokens:\s*([\w-]+)\s*-->$/;
 const EASINGS = /cubic-bezier\([^)]*\)|\bease(?:-in-out|-in|-out)?\b|\blinear\b/g;
 
@@ -84,6 +88,9 @@ export function readDesignDoc(markdown) {
     easings: new Set(),
     locks: new Map(), // rule name -> its value
     added: new Set(), // what the "added" table allows, as `kind value`
+    components: new Map(), // shared component -> what it is for
+    addedComponents: new Set(),
+    replaces: new Map(), // raw element, role or package -> the components to use instead
   };
   // The kinds of the "added" table, in the words of the check's own messages
   const kinds = {
@@ -118,7 +125,7 @@ export function readDesignDoc(markdown) {
     }
     const { rows, end } = readTable(lines, index + 1);
     for (let i = index; i < end; i++) insideTables.add(i);
-    if (rows.length === 0 && category !== 'added') {
+    if (rows.length === 0 && !MAY_BE_EMPTY.includes(category)) {
       errors.push(`${at} אין טבלה מתחת לסימון ${category}`);
       return;
     }
@@ -131,6 +138,21 @@ export function readDesignDoc(markdown) {
       if (category === 'locked') {
         for (const rule of inBackticks(row['ערך'] ?? '')) {
           if (!addLockRule(tokens.locks, rule)) bad(`את הכלל ${rule}`);
+        }
+        return;
+      }
+
+      if (category === 'components' || category === 'added-components') {
+        const names = inBackticks(row['רכיב'] ?? '');
+        if (names.length === 0) return bad('שם של רכיב');
+        const empty = Object.keys(row).filter((column) => !row[column]);
+        if (empty.length > 0) return bad(`את העמודות ${empty.join(', ')}`);
+        for (const name of names) {
+          tokens.components.set(name, (row['מתי'] ?? '').replace(/`/g, ''));
+          if (category === 'added-components') tokens.addedComponents.add(name);
+        }
+        for (const element of inBackticks(row['במקום'] ?? '')) {
+          tokens.replaces.set(element, [...(tokens.replaces.get(element) ?? []), ...names]);
         }
         return;
       }

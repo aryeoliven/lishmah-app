@@ -16,7 +16,7 @@ React 18 + Vite + TypeScript + Tailwind 3, Supabase, texts from the Sefaria API.
 - `src/utils/`: helpers (streak, Hebrew numerals and refs, quiz generation, sound, PWA install, silent auto-update in `appUpdate.ts`).
 - `src/data/fallbackParasha.ts`: offline fallback text. `src/data/shopPrizes.ts`: the prizes and prices of the temporary shop (display only, no purchases). `src/types.ts`: shared types.
 - `public/`: `sw.js` (service worker), manifest, icons, `fonts/` (Secular One and Noto Serif Hebrew Black, with their licenses), `illustrations/`, `audio/`.
-- `scripts/design-check.mjs` and `scripts/design-check/`: the design check (see "Design check"). `.github/workflows/design-check.yml` runs it on every PR.
+- `scripts/design-check.mjs` and `scripts/design-check/`: the design check (see "Design check"). `.github/workflows/design-check.yml` runs it on every PR and on `main`, and `vite.config.ts` runs it in every build. `.claude/settings.json` runs it when Claude is about to finish.
 - `scripts/mountain/`: builds the mountain's model, textures and `manifest.json` (Blender, run by hand; see its README). Never edit the generated files.
 - `supabase/migrations/`: SQL for schema changes from fix 9 on. No build runs it; apply it to Supabase separately.
 - `docs/`: `design.md` (design language), `design/` (pictures of the screens and characters), `fixes.md` (fix list and status).
@@ -31,14 +31,35 @@ React 18 + Vite + TypeScript + Tailwind 3, Supabase, texts from the Sefaria API.
 
 Design language: `docs/design.md` (screens and references in `docs/design/`). Every design change updates it in the same PR.
 
+### Every change follows the design
+
+For every new screen, feature or fix that touches what users see, without being asked:
+
+1. Read `docs/design.md` first, and start from the existing screen that is most similar.
+2. Build only from `src/components/ui`. Do not draw a button, field, icon or dialog in a screen.
+3. If a value or a component is missing, add it yourself (the two sections below). Do not ask and do not wait.
+4. If the request itself does not match the design, build the version that does, and say what you changed.
+5. Run `npm run check:design`, and look at the screen at 320, 390 and 430 pixels wide.
+6. When you finish, tell the person who asked (Shira or Arye), in simple Hebrew: that the design was checked, what you corrected to match it, and every new component, value or exception, with where to see it and a picture. Ask them to look whether it fits the design as a whole. This is not a request for approval: the work goes on.
+
 ### Design check
 
-`npm run check:design` fails when a branch adds a color, font, text size, weight, line height, radius, spacing, shadow, border width, blur, icon stroke or motion time that `docs/design.md` does not allow. It runs on every PR.
+`npm run check:design` fails when a branch adds a color, font, text size, weight, line height, radius, spacing, shadow, border width, blur, icon stroke or motion time that `docs/design.md` does not allow, or draws by hand something that has a shared component. It runs:
+
+- When Claude is about to finish (a hook in `.claude/settings.json`): problems send it back to fix them.
+- On every PR, compared with `main`. A comment on the PR lists the new components, values and exceptions.
+- On every release: the Cloudflare build of `main` stops on a value or a component that is not in the document, and is not published. Fix the problem in a new PR. Other builds only warn.
+
+How it works:
 
 - The allowed values are read from the tables in `docs/design.md` that follow a `<!-- design-tokens: ... -->` line. To change the design, edit those tables and `theme.css`; never put values in the check itself.
 - Tokens are followed to their final value, so using an existing token whose value is not in the document also fails.
 - Violations that were there before the branch do not fail. Nothing is stored: the branch is compared with the commit it started from. `npm run check:design -- --all` lists everything left to fix.
 - Do not weaken the check to make a PR pass.
+
+### When a component is missing
+
+Decide yourself, as with values. Follow `docs/design.md`, "כשחסר רכיב": prefer an addition to an existing component. Otherwise build it in `src/components/ui` with every state, export it from `index.ts`, and add its row to the "רכיבים שנוספו" table in the same PR. The check fails for a component without a row. The admin panel (`Admin*` files) may keep its own plain controls.
 
 ### When a design value is missing
 
@@ -48,7 +69,7 @@ Decide yourself. Do not ask Shira or the person you work with, and do not stop t
 2. Only if none fits, derive a new value with the rules in `docs/design.md`, "כשחסר ערך".
 3. Add one row for it to the "ערכים שנוספו" table there, in the same PR: kind, value, name and place, why an existing value was not enough, date. Write it in simple Hebrew, because Shira reads this list. The check accepts the value from then on.
 4. A new color, text size or radius also becomes a token in `theme.css` and `tailwind.config.js`.
-5. List the values you added in the PR description.
+5. List the values and components you added in the PR description.
 
 New values go only into that table, never into the other tables. Do not change or remove an existing value to solve one screen. The "עקרונות נעולים" table (no green, two fonts, one shadow, and so on) is not yours to change: the check rejects values and `design-exception: <reason>` comments that break it, and only a PR opened by Shira may edit it. If a request needs a locked principle broken, build the closest version that keeps it and say so in the PR.
 
