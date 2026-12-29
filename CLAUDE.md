@@ -54,7 +54,8 @@ npm run preview        # serve the built app
 ```
 
 - No test suite or linter for the app. Before a PR: `npm run typecheck`, `npm run check:design` and `npm run build` must pass, then check the screen in `npm run dev`.
-- The app is hosted on Cloudflare Workers (`lishmah-app`), which builds and publishes `main` on every merge, and builds a test version of every other branch. `wrangler.jsonc` tells it to serve `dist` as a single-page app. Netlify is no longer used; `netlify.toml` is left over. It redirects `/index.html` to `/`, so `sw.js` stores the app page only under `/`.
+- The app is hosted on Cloudflare Workers (`lishmah-app`), which builds and publishes `main` on every merge, and builds a test version of every other branch. `wrangler.jsonc` tells it to serve `dist` as a single-page app. Cloudflare redirects `/index.html` to `/`, so `sw.js` stores the app page only under `/`. Netlify is no longer used; `netlify.toml` is left over.
+- The app's address is written in `index.html` (the picture and link shown when the app is shared) and in `src/utils/appUrl.ts`. When the address changes, change both.
 - `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are read at build time from `.env.production` (public values only, never a secret). A build variable with the same name in Cloudflare wins over the file. The Cloudflare address of a branch is `<branch>-lishmah-app.aryeoliven.workers.dev`, with `-` instead of `/`.
 
 ## Rules

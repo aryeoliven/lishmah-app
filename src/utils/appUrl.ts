@@ -1,7 +1,7 @@
-export const APP_FALLBACK_URL = 'https://lishmah.netlify.app';
+export const APP_FALLBACK_URL = 'https://lishmah-app.aryeoliven.workers.dev';
 
 /**
- * Returns the active application origin (e.g. https://lishmah.netlify.app),
+ * Returns the active application origin (e.g. https://lishmah-app.aryeoliven.workers.dev),
  * falling back to APP_FALLBACK_URL when window.location.origin is unavailable.
  */
 export function getAppOrigin(): string {
