@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { APP_ADDRESS } from './src/data/appAddress';
 import { releaseProblems } from './scripts/design-check/release.mjs';
 
 // Node's process, typed locally (the project has no @types/node)
@@ -28,6 +29,14 @@ function versionFile(): Plugin {
   };
 }
 
+// index.html cannot import, so the address is filled in here.
+function appAddress(): Plugin {
+  return {
+    name: 'lishmah-app-address',
+    transformIndexHtml: (html) => html.replaceAll('%APP_ADDRESS%', APP_ADDRESS),
+  };
+}
+
 // Every build checks the design (docs/design.md). A release, which is Cloudflare's build of
 // main, stops on a problem and is not published. Other builds only show it.
 function designCheck(): Plugin {
@@ -45,7 +54,7 @@ function designCheck(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), versionFile(), designCheck()],
+  plugins: [react(), versionFile(), appAddress(), designCheck()],
   define: {
     __APP_BUILD_ID__: JSON.stringify(BUILD_ID),
   },

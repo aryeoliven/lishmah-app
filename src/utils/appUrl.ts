@@ -1,8 +1,8 @@
-export const APP_FALLBACK_URL = 'https://lishmah.netlify.app';
+import { APP_ADDRESS } from '../data/appAddress';
 
 /**
- * Returns the active application origin (e.g. https://lishmah.netlify.app),
- * falling back to APP_FALLBACK_URL when window.location.origin is unavailable.
+ * Returns the active application origin (a test version has its own),
+ * falling back to APP_ADDRESS when window.location.origin is unavailable.
  */
 export function getAppOrigin(): string {
   if (
@@ -12,7 +12,7 @@ export function getAppOrigin(): string {
   ) {
     return window.location.origin.replace(/\/+$/, '');
   }
-  return APP_FALLBACK_URL;
+  return APP_ADDRESS;
 }
 
 /** An invite to the app itself, without a group. */
