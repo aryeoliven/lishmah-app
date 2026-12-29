@@ -18,7 +18,7 @@ React 18 + Vite + TypeScript + Tailwind 3, Supabase, texts from the Sefaria API.
 - `public/`: `sw.js` (service worker), manifest, icons, `fonts/` (Secular One and Noto Serif Hebrew Black, with their licenses), `illustrations/`, `audio/`.
 - `scripts/design-check.mjs` and `scripts/design-check/`: the design check (see "Design check"). `.github/workflows/design-check.yml` runs it on every PR.
 - `scripts/mountain/`: builds the mountain's model, textures and `manifest.json` (Blender, run by hand; see its README). Never edit the generated files.
-- `supabase/migrations/`: SQL for schema changes from fix 9 on. Netlify does not run it; apply it to Supabase separately.
+- `supabase/migrations/`: SQL for schema changes from fix 9 on. No build runs it; apply it to Supabase separately.
 - `docs/`: `design.md` (design language), `design/` (pictures of the screens and characters), `fixes.md` (fix list and status).
 - `vite.config.ts` writes `version.json` with a build id on every build; `appUpdate.ts` compares against it to reload installed apps.
 
@@ -54,9 +54,8 @@ npm run preview        # serve the built app
 ```
 
 - No test suite or linter for the app. Before a PR: `npm run typecheck`, `npm run check:design` and `npm run build` must pass, then check the screen in `npm run dev`.
-- Netlify builds `main` with `npm run build`, publishes `dist`, see `netlify.toml` (SPA redirect, no-cache headers for `index.html`, `sw.js`, `version.json`).
-- Cloudflare Workers (`lishmah-app`) also builds `main` and every branch; `wrangler.jsonc` tells it to serve `dist` as a single-page app. It redirects `/index.html` to `/`, so `sw.js` stores the app page only under `/`.
-- `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are read at build time from `.env.production` (public values only, never a secret). A variable with the same name in Netlify or Cloudflare wins over the file. The Cloudflare address of a branch is `<branch>-lishmah-app.aryeoliven.workers.dev`, with `-` instead of `/`.
+- The app is hosted on Cloudflare Workers (`lishmah-app`), which builds and publishes `main` on every merge, and builds a test version of every other branch. `wrangler.jsonc` tells it to serve `dist` as a single-page app. Netlify is no longer used; `netlify.toml` is left over. It redirects `/index.html` to `/`, so `sw.js` stores the app page only under `/`.
+- `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are read at build time from `.env.production` (public values only, never a secret). A build variable with the same name in Cloudflare wins over the file. The Cloudflare address of a branch is `<branch>-lishmah-app.aryeoliven.workers.dev`, with `-` instead of `/`.
 
 ## Rules
 
@@ -64,7 +63,7 @@ npm run preview        # serve the built app
 - Icons: the solid set in `src/components/ui/iconPaths.ts`. lucide is for the admin panel only.
 - No green anywhere, except on the mountain of the path screen.
 - Copy lives only in `src/i18n/he.ts`; follow "Tone" below. Do not change copy without approval. A new text that users see also gets a row in `editableTexts.ts`. The live wording may differ from the code: admins' edits are in the `app_texts` table.
-- Every change goes through a PR. Only Arye merges to `main`.
+- Every change goes through a PR. Merge to `main` only with Shira's approval; Shira can merge and publish without Arye.
 - Supabase schema or RLS changes only with explicit approval, documented in the PR.
 - The privacy policy, terms and accessibility statement are `HE.legal` in `he.ts`. A change in what is stored about users, who sees it, or which outside services are used updates the privacy policy (and `HE.legal.updatedDate`) in the same PR. For every new feature, check all three documents: if it matters for any of them, add it there in the same PR and tell Shira what was added.
 - Admins also edit these documents in the texts tab, and each edit moves `legal.updatedDate`. The edits are stored by position (`legal.docs.terms.sections.0.body.1`), so before changing `HE.legal` in code, read the `legal.*` rows in `app_texts`, move their wording into `he.ts`, and with Shira's approval delete those rows once the PR is live.
