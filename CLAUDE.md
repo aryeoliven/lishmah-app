@@ -56,6 +56,7 @@ npm run preview        # serve the built app
 - No test suite or linter for the app. Before a PR: `npm run typecheck`, `npm run check:design` and `npm run build` must pass, then check the screen in `npm run dev`.
 - Netlify builds `main` with `npm run build`, publishes `dist`, see `netlify.toml` (SPA redirect, no-cache headers for `index.html`, `sw.js`, `version.json`).
 - Cloudflare Workers (`lishmah-app`) also builds `main` and every branch; `wrangler.jsonc` tells it to serve `dist` as a single-page app. It redirects `/index.html` to `/`, so `sw.js` stores the app page only under `/`.
+- `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are read at build time, so they must be set in Netlify and in Cloudflare (Settings > Build > Build variables and secrets), for `main` and for branch builds. A build without them has no sign-in, and adding them later needs a new build. The Cloudflare address of a branch is `<branch>-lishmah-app.aryeoliven.workers.dev`, with `-` instead of `/`.
 
 ## Rules
 
