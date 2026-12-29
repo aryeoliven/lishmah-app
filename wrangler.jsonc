@@ -1,0 +1,13 @@
+// Cloudflare Workers: serves the built app from dist/ as static files.
+// Without this file only the build of main works; branch builds fail.
+{
+  "name": "lishmah-app",
+  "compatibility_date": "2026-12-17",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

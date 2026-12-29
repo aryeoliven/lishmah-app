@@ -46,15 +46,16 @@ Design language: `docs/design.md` (screens and references in `docs/design/`). Ev
 npm ci
 cp .env.example .env   # fill VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
 npm run dev            # local dev server
-npm run typecheck      # tsc --noEmit
+npm run typecheck      # tsc -b (the only type check; the build does not check types)
 npm run check:design   # only design values from docs/design.md (compares with origin/main)
 npm run test:design    # tests of the design check itself
-npm run build          # tsc -b + vite build -> dist/
+npm run build          # vite build -> dist/
 npm run preview        # serve the built app
 ```
 
 - No test suite or linter for the app. Before a PR: `npm run typecheck`, `npm run check:design` and `npm run build` must pass, then check the screen in `npm run dev`.
 - Netlify builds `main` with `npm run build`, publishes `dist`, see `netlify.toml` (SPA redirect, no-cache headers for `index.html`, `sw.js`, `version.json`).
+- Cloudflare Workers (`lishmah-app`) also builds `main` and every branch; `wrangler.jsonc` tells it to serve `dist` as a single-page app. It redirects `/index.html` to `/`, so `sw.js` stores the app page only under `/`.
 
 ## Rules
 
