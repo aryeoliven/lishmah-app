@@ -12,7 +12,6 @@ import {
   getBestQuizPearls,
   getLockedAliyahToast,
 } from '../utils/storage';
-import { getTodayIsraelWeekday } from '../utils/streak';
 import { MountainOpening } from './MountainOpening';
 import { Button, HitArea, Icon, Kicker, Modal, Toast } from './ui';
 
@@ -28,6 +27,9 @@ interface SteppingPathProps {
   chestBonusPearls: number;
   recentlyCompletedStep: StepNumber | null;
   scrollToSummitSignal: number;
+  /** Known once this week's parasha is done, and null when there is nothing to go on to */
+  nextParashaName: string | null;
+  onOpenNextParasha: () => void;
   /** The stone was pressed, and the study opens in a moment: time to fetch its text */
   onPrepareStep: (stepNumber: StepNumber) => void;
   onSelectStep: (stepNumber: StepNumber) => void;
@@ -80,6 +82,8 @@ export function SteppingPath({
   chestBonusPearls,
   recentlyCompletedStep,
   scrollToSummitSignal,
+  nextParashaName,
+  onOpenNextParasha,
   onPrepareStep,
   onSelectStep,
   onOpenParashaChest,
@@ -125,40 +129,30 @@ export function SteppingPath({
     ? null
     : ALL_SEVEN_STEPS.find((s) => !stepRecords[s]?.completed && !isStepLocked(s)) ?? null;
 
-  const nextStepText = () => {
-    if (nextStep === null) return null;
+  const isWeekDone = !isPastParasha && !isChestReady && areAllSevenAliyotCompleted(stepRecords);
+
+  /** The one yellow button: the study that waits now, or the next parasha when this one is done */
+  const nextLabel = () => {
+    if (nextStep === null) {
+      return isWeekDone && nextParashaName ? HE.steps.nextParashaBtn(nextParashaName) : null;
+    }
     const { label } = HE.steps.aliyot[nextStep];
     if (!isActiveOpen) return HE.steps.catchUpBtn(label);
     return isPastParasha ? HE.steps.studyDayBtn(label) : HE.steps.studyTodayBtn;
   };
 
-  /** After today's study: when the next one opens. The treasure, when it waits, comes first. */
+  /** After today's study: what opens tomorrow, or a good word when the whole parasha is done */
   const doneText = () => {
-    if (isActiveOpen || isPastParasha || isChestReady) return null;
-    const weekday = getTodayIsraelWeekday();
-    const opens =
-      weekday < 5
-        ? HE.steps.dayOpensTomorrow(HE.steps.aliyot[(weekday + 2) as StepNumber].label)
-        : weekday === 5
-        ? HE.steps.nextOpensSunday
-        : HE.steps.nextOpensTomorrow;
-    return nextStep === null ? (
-      <>
-        <span className="inline-block">{HE.steps.doneForToday}</span>{' '}
-        <span className="inline-block">{opens}</span>
-      </>
-    ) : (
-      opens
+    if (isWeekDone) return HE.steps.doneWithParasha;
+    if (isActiveOpen || isPastParasha || maxUnlockedStep === 7) return null;
+    const opens = HE.steps.dayOpensTomorrow(
+      HE.steps.aliyot[(maxUnlockedStep + 1) as StepNumber].label
     );
+    return nextStep === null ? `${HE.steps.doneForToday} ${opens}` : opens;
   };
 
-  const handleStoneTap = (stepNumber: StepNumber) => {
-    if (isStepLocked(stepNumber)) {
-      playLocked();
-      sceneRef.current?.nudge(stepNumber - 1);
-      showToast(getLockedAliyahToast(stepNumber));
-      return;
-    }
+  /** `closeUp`: the button also shows which stone it means. On the stone itself it is clear. */
+  const handleEnter = (stepNumber: StepNumber, closeUp: boolean) => {
     if (enteringRef.current) return;
     playNavigate();
     const scene = sceneRef.current;
@@ -168,7 +162,17 @@ export function SteppingPath({
     }
     enteringRef.current = true;
     onPrepareStep(stepNumber);
-    scene.enter(stepNumber - 1, () => onSelectStep(stepNumber));
+    scene.enter(stepNumber - 1, closeUp, () => onSelectStep(stepNumber));
+  };
+
+  const handleStoneTap = (stepNumber: StepNumber) => {
+    if (isStepLocked(stepNumber)) {
+      playLocked();
+      sceneRef.current?.nudge(stepNumber - 1);
+      showToast(getLockedAliyahToast(stepNumber));
+      return;
+    }
+    handleEnter(stepNumber, false);
   };
 
   const handleSummitTap = () => {
@@ -256,7 +260,7 @@ export function SteppingPath({
   }, [scrollToSummitSignal]);
 
   const isLive = mode === 'live';
-  const nextLabel = nextStepText();
+  const buttonLabel = nextLabel();
   const doneLine = doneText();
 
   const stoneName = (stepNumber: StepNumber, isActive: boolean) => {
@@ -356,7 +360,7 @@ export function SteppingPath({
         {header}
       </div>
 
-      {(doneLine || nextLabel) && (
+      {(doneLine || buttonLabel) && (
         <div
           className={`mountain-next pointer-events-none absolute inset-x-0 z-20 mx-auto flex max-w-[430px] flex-col gap-3.5 px-7 ${
             opening === 'film' ? 'animate-fade-in' : ''
@@ -367,13 +371,20 @@ export function SteppingPath({
           }}
         >
           {doneLine && <p className="text-center text-20">{doneLine}</p>}
-          {nextLabel && nextStep !== null && (
+          {buttonLabel && (
             <Button
               variant="today"
               className="pointer-events-auto"
-              onClick={() => handleStoneTap(nextStep)}
+              onClick={() => {
+                if (nextStep !== null) {
+                  handleEnter(nextStep, true);
+                } else {
+                  playNavigate();
+                  onOpenNextParasha();
+                }
+              }}
             >
-              {nextLabel}
+              {buttonLabel}
             </Button>
           )}
         </div>

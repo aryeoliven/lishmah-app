@@ -40,6 +40,7 @@ import {
 } from './services/progressService';
 import { logVisit } from './services/usageService';
 import {
+  fetchNextParasha,
   fetchStepVerses,
   fetchWeeklyParasha,
   normalizeParashaKey,
@@ -65,6 +66,7 @@ import {
 import {
   ALL_SEVEN_STEPS,
   claimParashaChest,
+  areAllSevenAliyotCompleted,
   getMaxUnlockedAliyah,
   getPrimaryActiveAliyah,
   loadCachedAppSettings,
@@ -130,6 +132,7 @@ export function App() {
     useState<ParashaCalendarData | null>(null);
   const [selectedPastParasha, setSelectedPastParasha] =
     useState<ParashaCalendarData | null>(null);
+  const [nextParasha, setNextParasha] = useState<ParashaCalendarData | null>(null);
   const [knownPastParashiot, setKnownPastParashiot] = useState<
     ParashaCalendarData[]
   >([]);
@@ -229,6 +232,28 @@ export function App() {
 
   const currentStepRecords = progress.parashaProgress[activeParashaId] ?? {};
   const isChestClaimed = Boolean(progress.claimedChests[activeParashaId]);
+
+  // Whoever finished the whole parasha of this week goes on to the next one, on any day
+  const isCurrentWeekDone = areAllSevenAliyotCompleted(
+    progress.parashaProgress[currentWeekKey] ?? {}
+  );
+  const nextParashaId = nextParasha?.parashaId ?? null;
+  const isNextParasha = isPastParasha && activeParashaId === nextParashaId;
+  const isNextParashaDone =
+    nextParashaId !== null &&
+    areAllSevenAliyotCompleted(progress.parashaProgress[nextParashaId] ?? {});
+
+  useEffect(() => {
+    setNextParasha(null);
+    if (!isCurrentWeekDone || !currentWeekParasha || currentWeekParasha.isFallback) return;
+    let left = false;
+    void fetchNextParasha(currentWeekKey).then((found) => {
+      if (!left) setNextParasha(found);
+    });
+    return () => {
+      left = true;
+    };
+  }, [isCurrentWeekDone, currentWeekParasha, currentWeekKey]);
 
   const maxUnlockedStep = getMaxUnlockedAliyah();
   const primaryActiveStep: StepNumber = isPastParasha
@@ -1146,6 +1171,7 @@ export function App() {
                       <ParashaBanner
                         parasha={activeParasha}
                         isPastParasha={isPastParasha}
+                        isNextParasha={isNextParasha}
                         onOpenArchive={() => setArchiveOpen(true)}
                         onReturnToCurrentWeek={handleReturnToCurrentWeek}
                       />
@@ -1159,6 +1185,12 @@ export function App() {
                     chestBonusPearls={appSettings.chestBonusPearls}
                     recentlyCompletedStep={recentlyCompletedStep}
                     scrollToSummitSignal={scrollToSummitSignal}
+                    nextParashaName={
+                      nextParasha && !isNextParashaDone ? nextParasha.hebrewName : null
+                    }
+                    onOpenNextParasha={() => {
+                      if (nextParasha) handleSelectArchiveParasha(nextParasha, false);
+                    }}
                     onPrepareStep={handlePrepareStep}
                     onSelectStep={handleSelectStep}
                     onOpenParashaChest={handleOpenParashaChest}

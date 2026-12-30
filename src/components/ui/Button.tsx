@@ -3,7 +3,7 @@ import { Icon, type IconName } from './Icon';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** primary: the one blue action of a screen. white: on sand. field: on a white surface.
-      today: only the study that waits on the mountain, yellow like its stone. */
+      today: one place only, the button on the home screen that enters the study. Nowhere else. */
   variant?: 'primary' | 'white' | 'field' | 'today';
   icon?: IconName;
   children: ReactNode;
