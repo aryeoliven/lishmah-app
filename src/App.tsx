@@ -55,7 +55,6 @@ import type {
   VerseData,
   VerseFontSizeStep,
 } from './types';
-import { preloadStaticIllustrations } from './utils/preloadAssets';
 import {
   playLocked,
   playNavigate,
@@ -241,7 +240,6 @@ export function App() {
 
   useEffect(() => {
     document.title = HE.brand;
-    preloadStaticIllustrations();
   }, []);
 
   // Context-aware background music volume ducking (soft ambient on Home/Chavura/Victory, whisper-quiet in Study)

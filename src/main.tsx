@@ -5,6 +5,9 @@ import './styles/theme.css';
 import { initPwaInstallListener } from './utils/pwaInstall';
 import { initAutoUpdate } from './utils/appUpdate';
 import { captureVisitOrigin } from './utils/visitOrigin';
+import { loadMountain } from './mountain/loadMountain';
+import { preloadOpening } from './mountain/opening';
+import { preloadStaticIllustrations } from './utils/preloadAssets';
 import { initTexts } from './services/textService';
 
 // Before the app renders, because it removes ?join from the address
@@ -14,12 +17,6 @@ initPwaInstallListener();
 initTexts();
 initAutoUpdate();
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => undefined);
-  });
-}
-
 const rootEl = document.getElementById('root');
 if (rootEl) {
   createRoot(rootEl).render(
@@ -28,3 +25,15 @@ if (rootEl) {
     </StrictMode>
   );
 }
+
+// The mountain starts on its way as soon as the app opens. Everything that can wait gives it the
+// network first: the other illustrations, and the service worker, which stores the files again.
+preloadOpening();
+void loadMountain()
+  .catch(() => undefined)
+  .then(() => {
+    preloadStaticIllustrations();
+    if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+    }
+  });

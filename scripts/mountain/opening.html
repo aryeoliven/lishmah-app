@@ -1,0 +1,71 @@
+<!doctype html>
+<!-- Opened by opening.mjs through Vite. Draws the scene at rest and cuts it into the layers of the opening. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { FRAME, SCENE_HEIGHT, cameraDistance } from '/src/mountain/framing.ts';
+  import { loadMountain } from '/src/mountain/loadMountain.ts';
+
+  const WIDTH = 1020;
+  const HEIGHT = 2000;
+  const UNITS = 17; // PICTURE_HEIGHT in framing.ts
+
+  const mountain = await loadMountain();
+  const { scene, camera, renderer, stones } = mountain;
+  const [backdrop, ground, body, left, right, slab, clouds, fence] = scene.children;
+  const crowd = scene.children.filter((c) => c.isInstancedMesh && c.visible);
+  const steps = stones.map((stone) => stone.group);
+  stones.forEach((stone) => (stone.group.children[1].visible = false)); // the name
+
+  // The camera of a phone at rest, over a wider picture
+  renderer.setPixelRatio(1);
+  renderer.setSize(WIDTH, HEIGHT, false);
+  mountain.distance = cameraDistance(390 / 844);
+  mountain.zoom = SCENE_HEIGHT / UNITS;
+  mountain.turn = 0;
+  camera.aspect = WIDTH / HEIGHT;
+  mountain.moveCamera();
+
+  // The paper sits as it does on a phone, and is mirrored past its edges
+  const phoneHeight = (HEIGHT * SCENE_HEIGHT) / UNITS;
+  const phoneWidth = (phoneHeight * 390) / 844;
+  mountain.resolution.value.set(phoneWidth, phoneHeight);
+  const shift = `vec2(${((WIDTH - phoneWidth) / 2).toFixed(2)}, ${((HEIGHT - phoneHeight) / 2).toFixed(2)})`;
+  const paper = backdrop.material.uniforms.paperMap.value;
+  paper.wrapS = paper.wrapT = THREE.MirroredRepeatWrapping;
+  paper.needsUpdate = true;
+  const swap = (mesh, from, to) => {
+    if (!mesh.material.fragmentShader.includes(from)) throw new Error(`Shader changed: ${from}`);
+    mesh.material.fragmentShader = mesh.material.fragmentShader.replace(from, to);
+    mesh.material.needsUpdate = true;
+  };
+  for (const mesh of [backdrop, ground]) swap(mesh, 'at / res', `(at - ${shift}) / res`);
+
+  /** Draws `shown`. `hiding` is not drawn, but still covers what is behind it. */
+  const cut = (shown, hiding = []) => {
+    scene.children.forEach((c) => (c.visible = shown.includes(c) || hiding.includes(c)));
+    const covers = [];
+    hiding.forEach((c) => {
+      c.renderOrder = -5;
+      c.traverse((part) => part.material && covers.push(part.material));
+    });
+    covers.forEach((material) => (material.colorWrite = false));
+    renderer.setClearColor(0, 0);
+    renderer.render(scene, camera);
+    covers.forEach((material) => (material.colorWrite = true));
+    hiding.forEach((c) => (c.renderOrder = 0));
+    return renderer.domElement.toDataURL('image/png');
+  };
+
+  const solid = [body, left, right, slab, fence, ...steps];
+  const land = [backdrop, ground, body, slab, fence, ...steps];
+  const layers = {
+    land: cut(land),
+    crowd: cut(crowd, solid),
+    clouds: cut([clouds], solid),
+    tablets: cut([left, right]),
+  };
+  // The same land without any baked shadow: opening.py finds the shadows of the crowd with it
+  swap(ground, 'texture2D(map, v).rgb / .98', 'vec3(1.)');
+  layers.bare = cut(land);
+  window.layers = layers;
+</script>

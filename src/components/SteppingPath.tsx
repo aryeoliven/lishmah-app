@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { HE } from '../i18n/he';
 import { projectAtRest, SCENE_HEIGHT, stoneCenter, SUMMIT, FRAME } from '../mountain/framing';
-import { loadMountain } from '../mountain/loadMountain';
+import { isMountainReady, loadMountain } from '../mountain/loadMountain';
 import type { Anchor, Mood, MountainScene, Week } from '../mountain/MountainScene';
+import { chooseOpening, rememberOpening } from '../mountain/opening';
 import type { StepCompletionRecord, StepNumber } from '../types';
 import { playChestRattle, playClick, playLocked, playNavigate } from '../utils/sound';
 import {
@@ -11,6 +12,7 @@ import {
   getBestQuizPearls,
   getLockedAliyahToast,
 } from '../utils/storage';
+import { MountainOpening } from './MountainOpening';
 import { Button, HitArea, Icon, Kicker, Modal, Toast } from './ui';
 
 interface SteppingPathProps {
@@ -29,13 +31,11 @@ interface SteppingPathProps {
   onOpenParashaChest: () => void;
 }
 
-/** `loading` and `still` show the picture of the mountain; `live` shows the 3D scene. */
+/** `loading` shows the opening, `still` its last picture, and `live` the 3D scene. */
 type StageMode = 'loading' | 'live' | 'still';
 
 /** The mountain is seen first, and only then the stone sinks. */
 const PRESS_DELAY_MS = 500;
-/** The picture shows a little more than the stage, to fill phones of every length. */
-const POSTER_HEIGHT = 17;
 
 /** Pixels for one unit of the scene, the same as the camera of `framing.ts` gives */
 const UNIT = `min(100dvh / ${SCENE_HEIGHT.toFixed(3)}, min(100vw, 430px) / ${FRAME.width})`;
@@ -87,6 +87,9 @@ export function SteppingPath({
   const toastTimerRef = useRef<number | null>(null);
 
   const [mode, setMode] = useState<StageMode>('loading');
+  // The scene waits under the opening until the tablets land
+  const [isAttached, setAttached] = useState(false);
+  const [opening] = useState(() => chooseOpening(isMountainReady(), recentlyCompletedStep !== null));
   const [toast, setToast] = useState<string | null>(null);
   const [treasureOpen, setTreasureOpen] = useState(false);
 
@@ -154,7 +157,8 @@ export function SteppingPath({
           onFrame: handleFrame,
           onMood: showMood,
         });
-        setMode('live');
+        setAttached(true);
+        if (opening === null) setMode('live');
       })
       .catch(() => {
         // No WebGL or no network: the picture and plain buttons do the same job
@@ -164,9 +168,16 @@ export function SteppingPath({
       left = true;
       sceneRef.current?.detach();
       sceneRef.current = null;
+      setAttached(false);
       showMood('calm');
     };
-  }, [handleFrame]);
+  }, [handleFrame, opening]);
+
+  useEffect(() => {
+    if (opening === 'full') rememberOpening();
+  }, [opening]);
+
+  const handleLanded = useCallback(() => setMode('live'), []);
 
   const labelsKey = ALL_SEVEN_STEPS.map((s) => HE.steps.aliyot[s].label).join('|');
   const completedKey = ALL_SEVEN_STEPS.map((s) => (stepRecords[s]?.completed ? '1' : '0')).join('');
@@ -180,13 +191,15 @@ export function SteppingPath({
   );
 
   useEffect(() => {
-    if (mode !== 'live') return;
+    // Under the opening the stones already get their names, but an aliyah that was just completed
+    // waits, so its storm is not missed
+    if (!isAttached || (mode !== 'live' && recentlyCompletedStep !== null)) return;
     sceneRef.current?.setWeek(
       week,
       recentlyCompletedStep === null ? null : recentlyCompletedStep - 1,
       PRESS_DELAY_MS
     );
-  }, [mode, week, recentlyCompletedStep]);
+  }, [isAttached, mode, week, recentlyCompletedStep]);
 
   // The treasure is ready: back to the front, where the summit is in view
   useEffect(() => {
@@ -206,16 +219,10 @@ export function SteppingPath({
   return (
     <main className="absolute inset-0 h-[100dvh] min-h-[480px] overflow-hidden">
       <div ref={stageRef} dir="ltr" className="absolute inset-0 select-none overflow-hidden">
-        {/* The same mountain as a picture: while the 3D loads, or instead of it */}
-        <img
-          src="/illustrations/mountain/poster.webp"
-          alt=""
-          draggable={false}
-          className={`pointer-events-none absolute left-1/2 top-1/2 w-auto max-w-none -translate-x-1/2 -translate-y-1/2 ${
-            isLive ? 'invisible' : ''
-          }`}
-          style={{ height: `calc(${UNIT} * ${POSTER_HEIGHT})` }}
-        />
+        {mode === 'still' && <MountainOpening unit={UNIT} />}
+        {mode === 'loading' && opening !== null && (
+          <MountainOpening unit={UNIT} play={opening} isReady={isAttached} onLanded={handleLanded} />
+        )}
 
         {ALL_SEVEN_STEPS.map((stepNumber, i) => {
           const isActive = isActiveOpen && stepNumber === primaryActiveStep;
@@ -284,8 +291,14 @@ export function SteppingPath({
       </div>
 
       <div
-        className="mountain-title pointer-events-none absolute inset-x-0 z-20 [&_button]:pointer-events-auto"
-        style={{ top: 'calc(13.74dvh - 28px + var(--safe-top))' }}
+        // In the full opening the tablets come down through this place, and the title follows them
+        className={`mountain-title pointer-events-none absolute inset-x-0 z-20 [&_button]:pointer-events-auto ${
+          opening === 'full' ? 'animate-fade-in' : ''
+        }`}
+        style={{
+          top: 'calc(13.74dvh - 28px + var(--safe-top))',
+          animationDelay: opening === 'full' ? '2600ms' : undefined,
+        }}
       >
         {header}
       </div>

@@ -3,6 +3,7 @@ import { carvedWord } from './carvedLetters';
 import { Celebration } from './celebration';
 import { Climber } from './climber';
 import { cameraDistance, FRAME, PRESS_DEPTH, stoneCenter, SUMMIT, type Point } from './framing';
+import type { MountainFiles } from './loadMountain';
 import manifest from './manifest.json';
 import {
   CLOUD_VERTEX,
@@ -19,7 +20,6 @@ import {
   SKY_VERTEX,
 } from './shaders';
 
-const ASSETS = '/illustrations/mountain/';
 const STONES = manifest.stones.length;
 const TURN = Math.PI * 2;
 const MIN_ZOOM = 0.75;
@@ -112,6 +112,29 @@ function readGeometry(buffer: ArrayBuffer, info: MeshInfo): THREE.BufferGeometry
   return geometry;
 }
 
+/** The mesh is stored compressed, because the server does not compress this kind of file. */
+async function unpack(file: Blob): Promise<ArrayBuffer> {
+  if ('DecompressionStream' in window) {
+    return new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  }
+  // iPhones before iOS 16.4
+  const { gunzipSync } = await import('three/examples/jsm/libs/fflate.module.js');
+  const bytes: Uint8Array = gunzipSync(new Uint8Array(await file.arrayBuffer()));
+  return bytes.slice().buffer as ArrayBuffer;
+}
+
+async function readTexture(file: Blob): Promise<THREE.Texture> {
+  const url = URL.createObjectURL(file);
+  try {
+    const map = await new THREE.TextureLoader().loadAsync(url);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 8;
+    return map;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 /** Splits shared corners, so every facet gets its own flat normal. */
 function faceted(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
   const flat = geometry.toNonIndexed();
@@ -190,31 +213,20 @@ export class MountainScene {
   private travelled = 0;
   private pinch = 0;
 
-  static async load(): Promise<MountainScene> {
-    const loader = new THREE.TextureLoader();
-    const texture = async (name: string) => {
-      const map = await loader.loadAsync(`${ASSETS}${name}.webp`);
-      map.colorSpace = THREE.SRGBColorSpace;
-      map.anisotropy = 8;
-      return map;
-    };
-    const [response, rocks, lightOut, lightIn, ground, sky] = await Promise.all([
-      fetch(`${ASSETS}mountain.bin`),
-      texture('rocks'),
-      texture('light-out'),
-      texture('light-in'),
-      texture('ground'),
-      texture('sky'),
+  static async load(files: MountainFiles): Promise<MountainScene> {
+    const [buffer, rocks, lightOut, lightIn, ground, sky] = await Promise.all([
+      unpack(files.mesh),
+      readTexture(files.rocks),
+      readTexture(files.lightOut),
+      readTexture(files.lightIn),
+      readTexture(files.ground),
+      readTexture(files.sky),
       document.fonts?.load('40px "Secular One"', 'שלישי').catch(() => undefined),
     ]);
-    if (!response.ok) throw new Error(`Mountain mesh: ${response.status}`);
-    return new MountainScene(await response.arrayBuffer(), {
-      rocks,
-      lightOut,
-      lightIn,
-      ground,
-      sky,
-    });
+    const mountain = new MountainScene(buffer, { rocks, lightOut, lightIn, ground, sky });
+    // The shaders are prepared before the first frame, so the opening keeps moving
+    await mountain.renderer.compileAsync(mountain.scene, mountain.camera);
+    return mountain;
   }
 
   private constructor(

@@ -1,5 +1,6 @@
 """Packs the output of build.py into the small files the app loads. See README.md."""
 import base64
+import gzip
 import json
 import os
 import sys
@@ -9,7 +10,7 @@ from PIL import Image
 
 SRC = sys.argv[1] if len(sys.argv) > 1 else '.'
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')
-OUT = os.path.join(ROOT, 'public/illustrations/mountain')
+OUT = os.path.join(ROOT, 'src/mountain/files')
 MANIFEST = os.path.join(ROOT, 'src/mountain/manifest.json')
 # Muted cloth colors of the crowd
 CLOTH = ['4a4f58', '2f333b', '7d7568', '5f6b7d', '8d7a66', '3d3a3e', '6c6258', '93897b', '46536a', '5b4a43', 'a1937f', '383f4b']
@@ -91,7 +92,7 @@ people = np.array(scene['people'], np.float32)
 manifest['people'] = {'offset': put(people), 'count': len(people), 'stride': people.shape[1]}
 
 os.makedirs(OUT, exist_ok=True)
-open(os.path.join(OUT, 'mountain.bin'), 'wb').write(blob)
+open(os.path.join(OUT, 'mountain.gz.bin'), 'wb').write(gzip.compress(bytes(blob), 9, mtime=0))
 json.dump(manifest, open(MANIFEST, 'w'), separators=(',', ':'))
 for source, target, quality in (('rocks', 'rocks', 86), ('light0', 'light-out', 84), ('light1', 'light-in', 84), ('ground', 'ground', 84), ('bg', 'sky', 84)):
     Image.open(os.path.join(SRC, source + '.jpg')).save(os.path.join(OUT, target + '.webp'), quality=quality, method=6)
