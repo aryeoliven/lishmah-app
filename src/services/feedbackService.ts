@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import type { FeedbackScreen } from '../types';
+import type { FeedbackScreen, FirstStudyAnswers } from '../types';
 
 export const FEEDBACK_MIN_CHARS = 2;
 export const FEEDBACK_MAX_CHARS = 1000;
@@ -9,6 +9,7 @@ export async function sendFeedbackToCloud(input: {
   userId: string;
   screen: FeedbackScreen;
   message: string;
+  firstStudy?: FirstStudyAnswers;
 }): Promise<boolean> {
   if (!supabase) return false;
 
@@ -26,6 +27,10 @@ export async function sendFeedbackToCloud(input: {
       user_id: input.userId,
       screen: input.screen,
       message,
+      ...(input.firstStudy && {
+        liked: input.firstStudy.liked,
+        learning_way: input.firstStudy.way,
+      }),
     });
     return !error;
   } catch {

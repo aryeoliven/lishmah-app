@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { HE } from '../i18n/he';
-import type { AdminUsage, UsageFrequency, UsageSource } from '../types';
+import type {
+  AdminUsage,
+  LearningWay,
+  StudyLiked,
+  UsageFrequency,
+  UsageSource,
+} from '../types';
 import { formatDateKey } from '../utils/dateKey';
 import { toHebrewNumeral } from '../utils/hebrewNum';
 
@@ -175,6 +181,8 @@ export function AdminUsageView({ usage }: { usage: AdminUsage }) {
     .filter((row) => row.value > 0)
     .sort((a, b) => b.value - a.value);
 
+  const firstStudy = usage.firstStudy;
+
   return (
     <div className="flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-3">
@@ -222,6 +230,32 @@ export function AdminUsageView({ usage }: { usage: AdminUsage }) {
         }))}
       />
 
+      <Card title={T.firstStudyTitle}>
+        {!firstStudy || firstStudy.length === 0 ? (
+          <p className="text-14 leading-normal text-ink-soft">
+            {firstStudy ? T.firstStudyEmpty : T.firstStudyError}
+          </p>
+        ) : (
+          <>
+            <p className="text-14 text-ink">{T.firstStudyCount(firstStudy.length)}</p>
+            <BarList
+              rows={(Object.keys(HE.firstStudy.liked) as StudyLiked[]).map((key) => ({
+                id: key,
+                label: HE.firstStudy.liked[key],
+                value: firstStudy.filter((answer) => answer.liked === key).length,
+              }))}
+            />
+            <h4 className="text-14 text-ink-soft">{HE.firstStudy.savedWay}</h4>
+            <BarList
+              rows={(Object.keys(HE.firstStudy.ways) as LearningWay[]).map((key) => ({
+                id: key,
+                label: HE.firstStudy.ways[key],
+                value: firstStudy.filter((answer) => answer.way === key).length,
+              }))}
+            />
+          </>
+        )}
+      </Card>
       <Card title={T.byAliyahTitle}>
         <BarList
           rows={usage.aliyot.map((value, idx) => ({

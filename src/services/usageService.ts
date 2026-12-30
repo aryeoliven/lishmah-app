@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import type { AdminUsage, UsageDevice } from '../types';
+import type { AdminUsage, LearningWay, StudyLiked, UsageDevice } from '../types';
 import { isRunningStandalone } from '../utils/pwaInstall';
 import { getVisitOrigin } from '../utils/visitOrigin';
 
@@ -59,13 +59,25 @@ export async function fetchAdminUsage(input: {
       p_to: input.to,
       p_include_admins: input.includeAdmins,
     };
-    const [usage, about] = await Promise.all([
+    const [usage, about, firstStudy] = await Promise.all([
       supabase.rpc('get_admin_usage', params),
       supabase.rpc('get_admin_about_usage', params),
+      supabase.from('feedback').select('id, liked, learning_way').not('liked', 'is', null),
     ]);
     if (usage.error || !usage.data) return null;
+    const data = usage.data as Omit<AdminUsage, 'about' | 'firstStudy'>;
+    // The chosen dates and people are already applied to the feedback list
+    const shown = new Set(data.feedback.map((item) => item.id));
     return {
-      ...(usage.data as Omit<AdminUsage, 'about'>),
+      ...data,
+      firstStudy: firstStudy.error
+        ? null
+        : firstStudy.data
+            .filter((row) => shown.has(row.id as string))
+            .map((row) => ({
+              liked: row.liked as StudyLiked,
+              way: row.learning_way as LearningWay | null,
+            })),
       about: about.error ? null : (about.data as AdminUsage['about']),
     };
   } catch {
