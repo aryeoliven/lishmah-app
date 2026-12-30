@@ -252,6 +252,15 @@ export interface AdminUsageUser {
   context: UserContext;
 }
 
+/** The answers after the first study. Keep in sync with the checks on `feedback`. */
+export type StudyLiked = 'yes' | 'okay' | 'no';
+export type LearningWay = 'verse' | 'all' | 'rashi' | 'app' | 'other';
+
+export interface FirstStudyAnswers {
+  liked: StudyLiked;
+  way: LearningWay | null;
+}
+
 export interface AdminFeedbackItem {
   id: string;
   screen: FeedbackScreen;
@@ -285,6 +294,8 @@ export interface AdminUsage {
   invites: { shared: number; sharers: number; joined: number; pearls: number };
   users: AdminUsageUser[];
   feedback: AdminFeedbackItem[];
+  /** One for each user who answered; null when they could not be loaded */
+  firstStudy: FirstStudyAnswers[] | null;
 }
 
 /** Built by the `get_admin_reminders` database function. The last three count reminders, the rest people. */

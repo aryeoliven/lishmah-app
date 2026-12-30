@@ -1,4 +1,4 @@
--- Fix 32: daily study reminders on the phone (web push).
+-- Fix 33: daily study reminders on the phone (web push).
 -- The two edge functions in supabase/functions use what is here with the service role.
 
 -- One row per user who chose an hour. The time zone comes from the phone.

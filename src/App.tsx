@@ -6,6 +6,7 @@ import { BottomNav } from './components/BottomNav';
 import { ChavuraScreen } from './components/ChavuraScreen';
 import { AboutModal } from './components/AboutModal';
 import { FeedbackModal } from './components/FeedbackModal';
+import { FirstStudyModal } from './components/FirstStudyModal';
 import { InviteModal } from './components/InviteModal';
 import { ReminderModal } from './components/ReminderModal';
 import { InviteRewardNotice } from './components/InviteRewardNotice';
@@ -79,6 +80,7 @@ import {
   saveUserProgress,
 } from './utils/storage';
 import { setAppBusyCheck } from './utils/appUpdate';
+import { noteStudyCompleted, takeFirstStudyPopup } from './utils/firstStudy';
 import { getTodayIsraelDate } from './utils/streak';
 import { useReminder } from './utils/useReminder';
 
@@ -161,9 +163,10 @@ export function App() {
   const handleCloseAbout = useCallback(() => setAboutOpen(false), []);
 
   // The invite screen opens from the pearls popover, and by itself once,
-  // after the first study ever
+  // after the second study. After the first one come our questions.
   const [inviteOpen, setInviteOpen] = useState(false);
-  const inviteAfterFirstStudyRef = useRef(false);
+  const [firstStudyOpen, setFirstStudyOpen] = useState(false);
+  const handleCloseFirstStudy = useCallback(() => setFirstStudyOpen(false), []);
   const handleCloseInvite = useCallback(() => setInviteOpen(false), []);
 
   // Silent auto-update must never reload in the middle of learning, a quiz
@@ -221,7 +224,11 @@ export function App() {
     setOpen: setReminderOpen,
   } = useReminder(isPasswordRecovery ? null : activeUserId);
   appBusyRef.current =
-    mode !== 'home' || feedbackScreen !== null || aboutOpen || reminderOpen !== null;
+    mode !== 'home' ||
+    feedbackScreen !== null ||
+    firstStudyOpen ||
+    aboutOpen ||
+    reminderOpen !== null;
   const isAuthenticatedAdmin = Boolean(
     session?.user && progress.isAdmin === true
   );
@@ -357,7 +364,7 @@ export function App() {
           setFeedbackScreen(null);
           setAboutOpen(false);
           setInviteOpen(false);
-          inviteAfterFirstStudyRef.current = false;
+          setFirstStudyOpen(false);
           setActiveChavuraId(null);
           setStudyingUserIds(new Set());
         }
@@ -790,9 +797,9 @@ export function App() {
 
       progressRef.current = nextProgress;
       setProgress(nextProgress);
-      if (isFirstStudy && activeUserId) inviteAfterFirstStudyRef.current = true;
 
       if (activeUserId) {
+        noteStudyCompleted(activeUserId, isFirstStudy);
         void syncAliyahCompletionToCloud({
           userId: activeUserId,
           parashaKey: activeParashaId,
@@ -827,13 +834,6 @@ export function App() {
       }
       recentBounceTimerRef.current = window.setTimeout(() => {
         setRecentlyCompletedStep(null);
-        if (
-          inviteAfterFirstStudyRef.current &&
-          !isActivelyStudyingRef.current
-        ) {
-          inviteAfterFirstStudyRef.current = false;
-          setInviteOpen(true);
-        }
       }, AFTER_COMPLETION_MS);
     },
     [activeParashaId]
@@ -980,6 +980,27 @@ export function App() {
     (!isSupabaseConfigured && !localPreviewActive) ||
     (isSupabaseConfigured && (!session || isPasswordRecovery));
 
+  // After the first studies something opens by itself, once the celebration on
+  // the mountain is over and nothing else is on the screen
+  const canOpenByItself =
+    mode === 'home' &&
+    activeTab === 'path' &&
+    !showAuthGate &&
+    recentlyCompletedStep === null &&
+    !chestModalState.open &&
+    !archiveOpen &&
+    !adminOpen &&
+    !aboutOpen &&
+    !inviteOpen &&
+    feedbackScreen === null &&
+    reminderOpen === null;
+  useEffect(() => {
+    if (!activeUserId || !canOpenByItself) return;
+    const popup = takeFirstStudyPopup(activeUserId);
+    if (popup === 'feedback') setFirstStudyOpen(true);
+    if (popup === 'invite') setInviteOpen(true);
+  }, [activeUserId, canOpenByItself]);
+
   const showOffline =
     offline && activeTab === 'path' && currentWeekParasha !== null;
 
@@ -1072,6 +1093,10 @@ export function App() {
           }}
           onClose={handleCloseAbout}
         />
+      )}
+
+      {firstStudyOpen && activeUserId && !showAuthGate && (
+        <FirstStudyModal userId={activeUserId} onClose={handleCloseFirstStudy} />
       )}
 
       {inviteOpen && activeUserId && !showAuthGate && (
