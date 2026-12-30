@@ -678,6 +678,14 @@ export function App() {
     }
   }, [activeTab, handleChangeNavTab, handleReturnToCurrentWeek]);
 
+  // Fills the cache while the mountain comes close to the stone
+  const handlePrepareStep = useCallback(
+    (stepNumber: StepNumber) => {
+      void fetchStepVerses(activeParasha ?? FALLBACK_CALENDAR, stepNumber);
+    },
+    [activeParasha]
+  );
+
   const handleSelectStep = useCallback(
     (stepNumber: StepNumber) => {
       const targetParasha = activeParasha ?? FALLBACK_CALENDAR;
@@ -1151,6 +1159,7 @@ export function App() {
                     chestBonusPearls={appSettings.chestBonusPearls}
                     recentlyCompletedStep={recentlyCompletedStep}
                     scrollToSummitSignal={scrollToSummitSignal}
+                    onPrepareStep={handlePrepareStep}
                     onSelectStep={handleSelectStep}
                     onOpenParashaChest={handleOpenParashaChest}
                   />

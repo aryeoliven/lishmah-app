@@ -46,6 +46,7 @@
 
   /* One role each: progress, mistake */
   --color-gold: #ECB954;
+  --color-today: #FFD91A;
   --color-red: #E5342F;
 
   /* Surfaces */
@@ -242,12 +243,18 @@
   /* The mountain takes the stage: a close-up hides what lies over it, and the storm tints it */
   [data-app-header],
   .mountain-title,
+  .mountain-next,
   [data-bottom-nav] {
     transition: opacity 300ms ease-out, color 300ms ease-out;
   }
 
-  [data-mountain='close-up'] :is([data-app-header], .mountain-title, [data-bottom-nav]) {
+  [data-mountain='close-up'] :is([data-app-header], .mountain-title, [data-bottom-nav]),
+  :is([data-mountain='close-up'], [data-mountain='storm']) .mountain-next {
     opacity: 0;
+    pointer-events: none;
+  }
+
+  :is([data-mountain='close-up'], [data-mountain='storm']) .mountain-next * {
     pointer-events: none;
   }
 

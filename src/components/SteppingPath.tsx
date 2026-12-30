@@ -12,6 +12,7 @@ import {
   getBestQuizPearls,
   getLockedAliyahToast,
 } from '../utils/storage';
+import { getTodayIsraelWeekday } from '../utils/streak';
 import { MountainOpening } from './MountainOpening';
 import { Button, HitArea, Icon, Kicker, Modal, Toast } from './ui';
 
@@ -27,6 +28,8 @@ interface SteppingPathProps {
   chestBonusPearls: number;
   recentlyCompletedStep: StepNumber | null;
   scrollToSummitSignal: number;
+  /** The stone was pressed, and the study opens in a moment: time to fetch its text */
+  onPrepareStep: (stepNumber: StepNumber) => void;
   onSelectStep: (stepNumber: StepNumber) => void;
   onOpenParashaChest: () => void;
 }
@@ -77,6 +80,7 @@ export function SteppingPath({
   chestBonusPearls,
   recentlyCompletedStep,
   scrollToSummitSignal,
+  onPrepareStep,
   onSelectStep,
   onOpenParashaChest,
 }: SteppingPathProps) {
@@ -95,6 +99,7 @@ export function SteppingPath({
 
   const isChestReady = areAllSevenAliyotCompleted(stepRecords) && !isChestClaimed;
   const isActiveOpen = !stepRecords[primaryActiveStep]?.completed;
+  const enteringRef = useRef(false);
 
   useEffect(
     () => () => {
@@ -112,6 +117,41 @@ export function SteppingPath({
   const isStepLocked = (stepNumber: StepNumber) =>
     stepNumber > maxUnlockedStep && !stepRecords[stepNumber]?.completed && !unlockAllSteps;
 
+  // The one stone to learn now, yellow on the mountain and on the button: today's, and after it a
+  // day of this week that was missed
+  const nextStep: StepNumber | null = isActiveOpen
+    ? primaryActiveStep
+    : isPastParasha
+    ? null
+    : ALL_SEVEN_STEPS.find((s) => !stepRecords[s]?.completed && !isStepLocked(s)) ?? null;
+
+  const nextStepText = () => {
+    if (nextStep === null) return null;
+    const { label } = HE.steps.aliyot[nextStep];
+    if (!isActiveOpen) return HE.steps.catchUpBtn(label);
+    return isPastParasha ? HE.steps.studyDayBtn(label) : HE.steps.studyTodayBtn;
+  };
+
+  /** After today's study: when the next one opens. The treasure, when it waits, comes first. */
+  const doneText = () => {
+    if (isActiveOpen || isPastParasha || isChestReady) return null;
+    const weekday = getTodayIsraelWeekday();
+    const opens =
+      weekday < 5
+        ? HE.steps.dayOpensTomorrow(HE.steps.aliyot[(weekday + 2) as StepNumber].label)
+        : weekday === 5
+        ? HE.steps.nextOpensSunday
+        : HE.steps.nextOpensTomorrow;
+    return nextStep === null ? (
+      <>
+        <span className="inline-block">{HE.steps.doneForToday}</span>{' '}
+        <span className="inline-block">{opens}</span>
+      </>
+    ) : (
+      opens
+    );
+  };
+
   const handleStoneTap = (stepNumber: StepNumber) => {
     if (isStepLocked(stepNumber)) {
       playLocked();
@@ -119,8 +159,16 @@ export function SteppingPath({
       showToast(getLockedAliyahToast(stepNumber));
       return;
     }
+    if (enteringRef.current) return;
     playNavigate();
-    onSelectStep(stepNumber);
+    const scene = sceneRef.current;
+    if (mode !== 'live' || !scene) {
+      onSelectStep(stepNumber);
+      return;
+    }
+    enteringRef.current = true;
+    onPrepareStep(stepNumber);
+    scene.enter(stepNumber - 1, () => onSelectStep(stepNumber));
   };
 
   const handleSummitTap = () => {
@@ -168,6 +216,7 @@ export function SteppingPath({
       left = true;
       sceneRef.current?.detach();
       sceneRef.current = null;
+      enteringRef.current = false;
       setAttached(false);
       showMood('calm');
     };
@@ -184,10 +233,10 @@ export function SteppingPath({
   const week = useMemo<Week>(
     () => ({
       completed: [...completedKey].map((c) => c === '1'),
-      todayIndex: isActiveOpen ? primaryActiveStep - 1 : null,
+      todayIndex: nextStep === null ? null : nextStep - 1,
       labels: labelsKey.split('|'),
     }),
-    [completedKey, isActiveOpen, primaryActiveStep, labelsKey]
+    [completedKey, nextStep, labelsKey]
   );
 
   useEffect(() => {
@@ -207,13 +256,17 @@ export function SteppingPath({
   }, [scrollToSummitSignal]);
 
   const isLive = mode === 'live';
+  const nextLabel = nextStepText();
+  const doneLine = doneText();
 
   const stoneName = (stepNumber: StepNumber, isActive: boolean) => {
     const { label } = HE.steps.aliyot[stepNumber];
     const record = stepRecords[stepNumber];
     if (record?.completed) return HE.steps.completedAria(label, getBestQuizPearls(record));
     if (isStepLocked(stepNumber)) return `${label}, ${getLockedAliyahToast(stepNumber)}`;
-    return isActive && !isPastParasha ? `${label}, ${HE.steps.todayPointer}` : label;
+    return isActive && isActiveOpen && !isPastParasha
+      ? `${label}, ${HE.steps.todayPointer}`
+      : label;
   };
 
   return (
@@ -225,7 +278,7 @@ export function SteppingPath({
         )}
 
         {ALL_SEVEN_STEPS.map((stepNumber, i) => {
-          const isActive = isActiveOpen && stepNumber === primaryActiveStep;
+          const isActive = stepNumber === nextStep;
           const isCompleted = Boolean(stepRecords[stepNumber]?.completed);
           return (
             // On the 3D scene the stones themselves take the taps, and this serves keyboards and
@@ -247,7 +300,7 @@ export function SteppingPath({
                   ? 'pointer-events-none left-0 top-0 h-8 w-16'
                   : mode === 'still'
                   ? `flex h-[34px] min-w-[72px] items-center justify-center gap-1 px-2 text-16 leading-none ${
-                      isCompleted ? 'bg-ink text-white' : isActive ? 'bg-blue text-white' : 'bg-white'
+                      isCompleted ? 'bg-ink text-white' : isActive ? 'bg-today text-ink' : 'bg-white'
                     }`
                   : 'invisible'
               }`}
@@ -302,6 +355,29 @@ export function SteppingPath({
       >
         {header}
       </div>
+
+      {(doneLine || nextLabel) && (
+        <div
+          className={`mountain-next pointer-events-none absolute inset-x-0 z-20 mx-auto flex max-w-[430px] flex-col gap-3.5 px-7 ${
+            opening === 'film' ? 'animate-fade-in' : ''
+          }`}
+          style={{
+            bottom: 'calc(76px + var(--safe-bottom))',
+            animationDelay: opening === 'film' ? '2100ms' : undefined,
+          }}
+        >
+          {doneLine && <p className="text-center text-20">{doneLine}</p>}
+          {nextLabel && nextStep !== null && (
+            <Button
+              variant="today"
+              className="pointer-events-auto"
+              onClick={() => handleStoneTap(nextStep)}
+            >
+              {nextLabel}
+            </Button>
+          )}
+        </div>
+      )}
 
       {toast && <Toast onClose={() => setToast(null)}>{toast}</Toast>}
 

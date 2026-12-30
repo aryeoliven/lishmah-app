@@ -151,6 +151,13 @@ export const HE = {
     fridayClusterLabel: 'מדרגת ערב שבת',
     unlocksTomorrow: 'נפתח מחר',
     unlocksOnDay: (dayName: string) => `נפתח ביום ${dayName}`,
+    studyTodayBtn: 'ללימוד של היום',
+    studyDayBtn: (dayName: string) => `ללימוד של ${dayName}`,
+    catchUpBtn: (dayName: string) => `להשלים את ${dayName}`,
+    doneForToday: 'סיימת להיום.',
+    dayOpensTomorrow: (dayName: string) => `${dayName} נפתח מחר`,
+    nextOpensTomorrow: 'הלימוד הבא נפתח מחר',
+    nextOpensSunday: 'הלימוד הבא נפתח ביום ראשון',
     aliyot: {
       1: {
         label: 'ראשון',
