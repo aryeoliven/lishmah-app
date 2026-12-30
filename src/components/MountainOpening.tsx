@@ -9,7 +9,7 @@ interface MountainOpeningProps {
   play?: Opening;
   /** The 3D scene is ready underneath */
   isReady?: boolean;
-  /** The tablets are in place and the scene can take over. Keep it stable between renders. */
+  /** Everyone is in place and the scene can take over. Keep it stable between renders. */
   onLanded?: () => void;
 }
 
