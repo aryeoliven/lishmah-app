@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lishmah-shell-v5';
+const CACHE_NAME = 'lishmah-shell-v6';
 // The app page is always stored under '/'. Never '/index.html': Cloudflare
 // redirects it to '/', and browsers refuse a redirected response for a page.
 const APP_PAGE = '/';
@@ -15,6 +15,17 @@ const SHELL_ASSETS = [
   '/illustrations/characters/thanks.webp',
 ];
 
+// For a moment after a release some files are not there yet, and the server answers with the app
+// page instead. Such an answer is never stored as a file.
+const isAppPage = (response) =>
+  (response.headers.get('content-type') || '').includes('text/html');
+
+async function cacheFile(cache, file) {
+  const response = await fetch(file);
+  if (!response.ok || isAppPage(response)) throw new Error(`Missing file: ${file}`);
+  await cache.put(file, response);
+}
+
 // Stores the page together with the script and style files it loads. Their
 // names change on every build, so they are read from the page itself. On a
 // first visit they load before this worker runs, so it would not see them.
@@ -23,7 +34,7 @@ async function cacheAppPage(cache) {
   if (!response.ok || response.redirected) return;
   const html = await response.clone().text();
   const files = html.match(/\/assets\/[^"']+/g) || [];
-  await cache.addAll([...new Set(files)]);
+  await Promise.all([...new Set(files)].map((file) => cacheFile(cache, file)));
   await cache.put(APP_PAGE, response);
   await cacheMountain(cache, files);
 }
@@ -37,7 +48,7 @@ async function cacheMountain(cache, files) {
   );
   const names = scripts.join('').match(/assets\/[\w.-]+\.(?:js|webp|bin)/g) || [];
   const wanted = [...new Set(names)].map((name) => `/${name}`);
-  await Promise.allSettled(wanted.map((file) => cache.add(file)));
+  await Promise.allSettled(wanted.map((file) => cacheFile(cache, file)));
 }
 
 self.addEventListener('install', (event) => {
@@ -117,9 +128,7 @@ self.addEventListener('fetch', (event) => {
         (stored) =>
           stored ||
           fetch(request).then((response) => {
-            // A file that no longer exists gets the app page instead. Never store that.
-            const isPage = (response.headers.get('content-type') || '').includes('text/html');
-            if (response.ok && response.type === 'basic' && !isPage) {
+            if (response.ok && response.type === 'basic' && !isAppPage(response)) {
               const copy = response.clone();
               caches.open(CACHE_NAME).then((cache) => {
                 cache.put(request, copy).catch(() => undefined);
