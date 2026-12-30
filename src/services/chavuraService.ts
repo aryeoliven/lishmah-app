@@ -548,7 +548,8 @@ export async function claimChavuraChestInCloud(options: {
     }
 
     let rpcAwarded = options.expectedBonusPearls;
-    if (typeof data === 'number' && data > 0) {
+    // 0: this parasha's treasure was already received
+    if (typeof data === 'number') {
       rpcAwarded = data;
     } else if (data && typeof data === 'object') {
       const obj = data as Record<string, unknown>;

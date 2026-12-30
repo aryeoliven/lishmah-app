@@ -15,7 +15,7 @@ React 18 + Vite + TypeScript + Tailwind 3, Supabase, texts from the Sefaria API.
 - `src/mountain/`: the 3D Mount Sinai of the path screen (three.js). `loadMountain.ts` loads it once, its code in its own chunk together with `files/`, and `main.tsx` starts that as soon as the app opens; `opening.ts` and `opening/` are the opening shown until the scene is ready: a film on the first visit, a still picture after it (`MountainOpening.tsx` draws it); `MountainScene.ts` is the scene and its touch handling; `framing.ts` is the camera and positions, without three.js; `climber.ts` is the figure that climbs, `celebration.ts` the storm of a completed aliyah. `SteppingPath.tsx` gives it the week and puts the HTML on top. `manifest.json`, `files/` and `opening/` are generated.
 - `src/utils/`: helpers (streak, Hebrew numerals and refs, quiz generation, sound, PWA install, silent auto-update in `appUpdate.ts`).
 - `src/data/fallbackParasha.ts`: offline fallback text. `src/data/shopPrizes.ts`: the prizes and prices of the temporary shop (display only, no purchases). `src/types.ts`: shared types.
-- `public/`: `sw.js` (service worker: stored copy first for the hashed `/assets/`, network first for the rest), manifest, icons, `fonts/` (Secular One and Noto Serif Hebrew Black, with their licenses), `illustrations/`, `audio/`.
+- `public/`: `_headers` (security headers, read by Cloudflare), `sw.js` (service worker: stored copy first for the hashed `/assets/`, network first for the rest), manifest, icons, `fonts/` (Secular One and Noto Serif Hebrew Black, with their licenses), `illustrations/`, `audio/`.
 - `scripts/design-check.mjs` and `scripts/design-check/`: the design check (see "Design check"). `.github/workflows/design-check.yml` runs it on every PR and on `main`, and `vite.config.ts` runs it in every build. `.claude/settings.json` runs it when Claude is about to finish.
 - `scripts/mountain/`: builds the mountain's model, textures and `manifest.json` (Blender, run by hand; see its README). Never edit the generated files.
 - `supabase/migrations/`: SQL for schema changes from fix 9 on. No build runs it; apply it to Supabase separately.
@@ -128,6 +128,7 @@ The database is managed in the Supabase dashboard. Only changes from fix 9 on ar
 Tables:
 - `profiles`: display name, `avatar_url`, `is_admin`, `pearls_balance`.
 - `aliyah_progress`: per user, `parasha_key` + `aliyah_num`, `completed`.
+- `pearl_awards`: what each user already received pearls for (`source`, `ref`), so nothing is given twice. Not readable by clients. See "Pearls" below.
 - `parasha_questions`: curated quiz questions per parasha.
 - `parasha_chests`: Shabbat chest per user per `parasha_key`.
 - `chavurot`, `chavura_members`: study groups and membership.
@@ -142,6 +143,9 @@ Tables:
 - `app_texts`: the admins' text edits (`key` is the path in `HE`, `value`). Everyone reads, also signed out; only admins write, in the `AdminPanel` texts tab. A text without a row uses the code.
 - `app_settings`: single row `id = 1`, global settings (pearl amounts) edited from `AdminPanel`.
 
-RPCs: `create_chavura`, `join_chavura_by_code`, `leave_chavura`, `claim_chavura_chest`, `get_chavura_weekly_dashboard`, `log_visit`, `claim_invite_rewards` (adds waiting invite pearls to the caller's balance), `get_admin_usage` and `get_admin_about_usage` (admins only), `log_shop_view`, `get_admin_shop`, `get_shop_notify_emails` (admins only). Internal: `user_context`.
+Pearls: only the database changes `profiles.pearls_balance`. Triggers on `aliyah_progress`, `parasha_chests` and `shabbat_note_rewards`, and the RPCs `claim_chavura_chest` and `claim_invite_rewards`, count them with the amounts in `app_settings`; a balance or an amount sent by the app is ignored. A new way to earn pearls goes through `grant_pearls` with a new `source`, never through an update from the app.
+A new table: `revoke all ... from anon, authenticated` and grant back only what the app needs, per column for updates. A new `security definer` function: revoke execute from `public, anon, authenticated` and grant only to whoever calls it.
+
+RPCs: `create_chavura`, `join_chavura_by_code`, `leave_chavura`, `claim_chavura_chest`, `get_chavura_weekly_dashboard`, `log_visit`, `claim_invite_rewards` (adds waiting invite pearls to the caller's balance), `get_admin_usage` and `get_admin_about_usage` (admins only), `log_shop_view`, `get_admin_shop`, `get_shop_notify_emails` (admins only). Internal: `user_context`, `grant_pearls`.
 Invite links carry `?join=<code>&by=<first 8 characters of the inviter's id>`, or `?by=` alone for an invite without a group; `src/utils/visitOrigin.ts` saves them before the app strips the address.
-Storage bucket: `avatars`.
+Storage bucket: `avatars` (WebP or JPEG up to 1 MB; opened by address, cannot be listed).
