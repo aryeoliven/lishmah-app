@@ -13,7 +13,7 @@ import {
   getLockedAliyahToast,
 } from '../utils/storage';
 import { MountainOpening } from './MountainOpening';
-import { Button, HitArea, Icon, Kicker, LinkButton, Modal, Toast } from './ui';
+import { Button, HitArea, Icon, InlineLink, Kicker, Modal, Toast } from './ui';
 
 interface SteppingPathProps {
   /** The parasha title, over the sky */
@@ -367,25 +367,24 @@ export function SteppingPath({
           style={{ animationDelay: opening === 'film' ? '2100ms' : undefined }}
         >
           {doneLine && (
-            // Over the button they share a line, so on a short phone they stay below the mountain
-            <div
-              className={`flex items-center justify-center text-center ${
-                buttonLabel ? '-my-3 flex-wrap gap-x-3' : 'flex-col'
-              }`}
-            >
-              <p className="text-20">{doneLine}</p>
+            // Over the button the offer shares the line, so on a short phone both stay below the
+            // mountain. The link's padding is its touch area, and takes no room.
+            <p className="-mx-5 text-center text-20">
+              {doneLine}{' '}
               {onOfferReminder && (
-                <LinkButton
-                  className={`pointer-events-auto ${buttonLabel ? '' : '-mb-3 -mt-1'}`}
+                <InlineLink
+                  className={`pointer-events-auto -my-3 whitespace-nowrap px-1 py-3 ${
+                    buttonLabel ? '' : 'mx-auto block'
+                  }`}
                   onClick={() => {
                     playClick();
                     onOfferReminder();
                   }}
                 >
                   {HE.reminders.offerBtn}
-                </LinkButton>
+                </InlineLink>
               )}
-            </div>
+            </p>
           )}
           {buttonLabel && (
             <Button
