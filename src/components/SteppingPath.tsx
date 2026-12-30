@@ -367,11 +367,16 @@ export function SteppingPath({
           style={{ animationDelay: opening === 'film' ? '2100ms' : undefined }}
         >
           {doneLine && (
-            <div className="text-center">
+            // Over the button they share a line, so on a short phone they stay below the mountain
+            <div
+              className={`flex items-center justify-center text-center ${
+                buttonLabel ? '-my-3 flex-wrap gap-x-3' : 'flex-col'
+              }`}
+            >
               <p className="text-20">{doneLine}</p>
               {onOfferReminder && (
                 <LinkButton
-                  className="pointer-events-auto -mb-3 -mt-1"
+                  className={`pointer-events-auto ${buttonLabel ? '' : '-mb-3 -mt-1'}`}
                   onClick={() => {
                     playClick();
                     onOfferReminder();
