@@ -10,9 +10,10 @@ import tablets from './opening/tablets.webp?url';
 
 /**
  * What the path screen shows while the 3D scene loads. The first time the app is opened it is a
- * short film: the people gather, and the tablets come down and wait above the summit. They land when the scene is ready, so the wait has no fixed
- * length. After that first time it is only a still picture of the same mountain. The layers are cut from the scene itself (`scripts/mountain/opening.mjs`), and only
- * `transform` and `opacity` move, so the phone keeps them smooth while it prepares the 3D.
+ * short film: the people gather, and the tablets come down to the summit in one movement. The last
+ * picture stays until the scene is ready. After that first time it is only a still picture of the
+ * same mountain. The layers are cut from the scene itself (`scripts/mountain/opening.mjs`), and
+ * only `transform` and `opacity` move, so the phone keeps them smooth while it prepares the 3D.
  */
 
 export type Opening = 'film' | 'picture';
@@ -65,7 +66,7 @@ function wasSeen(): boolean {
   }
 }
 
-export function rememberOpening(): void {
+function rememberOpening(): void {
   try {
     localStorage.setItem(SEEN_KEY, '1');
   } catch {
@@ -73,15 +74,15 @@ export function rememberOpening(): void {
   }
 }
 
-/** Where the tablets wait, in their own height above the summit. */
-const HOVER = 'translateY(-125%)';
+/** The tablets come down while the people are still walking in. */
+const DESCENT = { duration: 600, delay: 900 };
 /** Steps of a person who walks in. */
 const STEPS = 14;
 
 export interface OpeningPlayer {
   /** Everyone is in place at once. */
   skip: () => void;
-  /** After the people gathered, the tablets land and the picture gives way to the scene. */
+  /** Once everyone is in place, the picture gives way to the scene. */
   land: () => Promise<void>;
   stop: () => void;
 }
@@ -115,11 +116,11 @@ export function playOpening(frame: HTMLElement): OpeningPlayer {
       [
         { opacity: 0, transform: 'translateY(-480%)' },
         { opacity: 1, offset: 0.2 },
-        { opacity: 1, transform: HOVER },
+        { opacity: 1, transform: 'none' },
       ],
-      { duration: 900, delay: 1200 }
+      DESCENT
     ),
-    animate(light, [{ opacity: 0 }, { opacity: 0.8 }], { duration: 900, delay: 1200 })
+    animate(light, [{ opacity: 0 }, { opacity: 0.8 }, { opacity: 0 }], DESCENT)
   );
   layers('crowd').forEach((group, i) => {
     const walk = Array.from({ length: STEPS + 1 }, (_, step) => {
@@ -134,29 +135,13 @@ export function playOpening(frame: HTMLElement): OpeningPlayer {
   });
 
   const entered = Promise.all(entrance.map((animation) => animation.finished));
-  let hover: Animation | null = null;
-  const float = () => {
-    hover = animate(stone, [{ transform: HOVER }, { transform: 'translateY(-138%)' }], {
-      duration: 1800,
-      easing: 'cubic-bezier(0.42, 0, 0.58, 1)',
-      direction: 'alternate',
-      iterations: Infinity,
-    });
-  };
-  // A stopped opening rejects, and has nothing left to do
-  entered.then(float, () => undefined);
+  // Only an opening that played to its end counts as seen. A stopped one rejects.
+  entered.then(rememberOpening, () => undefined);
 
   return {
     skip: () => entrance.forEach((animation) => animation.finish()),
     land: async () => {
       await entered;
-      const from = getComputedStyle(stone).transform;
-      hover?.cancel();
-      animate(light, [{ opacity: 0 }], { duration: 300 });
-      await animate(stone, [{ transform: from }, { transform: 'none' }], {
-        duration: 300,
-        easing: 'ease-in',
-      }).finished;
       await animate(frame, [{ opacity: 1 }, { opacity: 0 }], { duration: 300 }).finished;
     },
     stop: () => playing.forEach((animation) => animation.cancel()),
