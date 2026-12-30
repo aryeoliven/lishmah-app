@@ -1,4 +1,3 @@
-import { getTodayIsraelDate } from '../utils/streak';
 import boxes from './opening/boxes.json';
 import clouds from './opening/clouds.webp?url';
 import crowd1 from './opening/crowd-1.webp?url';
@@ -10,14 +9,13 @@ import shadows from './opening/shadows.webp?url';
 import tablets from './opening/tablets.webp?url';
 
 /**
- * The opening of the path screen, while the 3D scene loads: the people gather, and the tablets
- * come down and wait above the summit. They land when the scene is ready, so the wait has no fixed
- * length. The layers are cut from the scene itself (`scripts/mountain/opening.mjs`), and only
+ * What the path screen shows while the 3D scene loads. The first time the app is opened it is a
+ * short film: the people gather, and the tablets come down and wait above the summit. They land when the scene is ready, so the wait has no fixed
+ * length. After that first time it is only a still picture of the same mountain. The layers are cut from the scene itself (`scripts/mountain/opening.mjs`), and only
  * `transform` and `opacity` move, so the phone keeps them smooth while it prepares the 3D.
  */
 
-/** `full` is the first entry of the day. `short` only holds the tablets in the air until 3D is ready. */
-export type Opening = 'full' | 'short';
+export type Opening = 'film' | 'picture';
 
 type LayerName = keyof typeof boxes;
 
@@ -55,13 +53,13 @@ const SEEN_KEY = 'lishmah:opening-seen';
 /** Which opening to show now, or null to go straight to the 3D scene. */
 export function chooseOpening(isSceneReady: boolean, isCelebrating: boolean): Opening | null {
   const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!isStill && !isCelebrating && !wasSeenToday()) return 'full';
-  return isSceneReady ? null : 'short';
+  if (!isStill && !isCelebrating && !wasSeen()) return 'film';
+  return isSceneReady ? null : 'picture';
 }
 
-function wasSeenToday(): boolean {
+function wasSeen(): boolean {
   try {
-    return localStorage.getItem(SEEN_KEY) === getTodayIsraelDate();
+    return localStorage.getItem(SEEN_KEY) !== null;
   } catch {
     return true;
   }
@@ -69,9 +67,9 @@ function wasSeenToday(): boolean {
 
 export function rememberOpening(): void {
   try {
-    localStorage.setItem(SEEN_KEY, getTodayIsraelDate());
+    localStorage.setItem(SEEN_KEY, '1');
   } catch {
-    // Without storage the short opening is shown
+    // Without storage only the picture is shown
   }
 }
 
@@ -88,7 +86,7 @@ export interface OpeningPlayer {
   stop: () => void;
 }
 
-export function playOpening(frame: HTMLElement, opening: Opening): OpeningPlayer {
+export function playOpening(frame: HTMLElement): OpeningPlayer {
   const layers = (name: string) => [...frame.querySelectorAll<HTMLElement>(`[data-layer="${name}"]`)];
   const [stone] = layers('tablets');
   const [light] = layers('light');
@@ -104,38 +102,36 @@ export function playOpening(frame: HTMLElement, opening: Opening): OpeningPlayer
     return animation;
   };
 
-  if (opening === 'full') {
-    entrance.push(
-      animate(frame, [{ transform: 'scale(1.2)' }, { transform: 'none' }], { duration: 2600 }),
-      animate(layers('shadows')[0], [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 1800 }),
-      animate(
-        layers('clouds')[0],
-        [{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'none' }],
-        { duration: 1800, delay: 150 }
-      ),
-      animate(
-        stone,
-        [
-          { opacity: 0, transform: 'translateY(-480%)' },
-          { opacity: 1, offset: 0.2 },
-          { opacity: 1, transform: HOVER },
-        ],
-        { duration: 1800, delay: 800 }
-      ),
-      animate(light, [{ opacity: 0 }, { opacity: 0.8 }], { duration: 1800, delay: 800 })
-    );
-    layers('crowd').forEach((group, i) => {
-      const walk = Array.from({ length: STEPS + 1 }, (_, step) => {
-        const left = Math.pow(1 - step / STEPS, 2.4);
-        const lift = step % 2 === 1 ? -0.4 : 0;
-        return {
-          opacity: Math.min(1, (step / STEPS) * 2.5),
-          transform: `translateY(${lift}%) scale(${1 + left * (0.55 + i * 0.06)})`,
-        };
-      });
-      entrance.push(animate(group, walk, { duration: 1800, delay: i * 150, easing: 'linear' }));
+  entrance.push(
+    animate(frame, [{ transform: 'scale(1.2)' }, { transform: 'none' }], { duration: 1800 }),
+    animate(layers('shadows')[0], [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 1500 }),
+    animate(
+      layers('clouds')[0],
+      [{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'none' }],
+      { duration: 1800, delay: 150 }
+    ),
+    animate(
+      stone,
+      [
+        { opacity: 0, transform: 'translateY(-480%)' },
+        { opacity: 1, offset: 0.2 },
+        { opacity: 1, transform: HOVER },
+      ],
+      { duration: 900, delay: 1200 }
+    ),
+    animate(light, [{ opacity: 0 }, { opacity: 0.8 }], { duration: 900, delay: 1200 })
+  );
+  layers('crowd').forEach((group, i) => {
+    const walk = Array.from({ length: STEPS + 1 }, (_, step) => {
+      const left = Math.pow(1 - step / STEPS, 2.4);
+      const lift = step % 2 === 1 ? -0.4 : 0;
+      return {
+        opacity: Math.min(1, (step / STEPS) * 2.5),
+        transform: `translateY(${lift}%) scale(${1 + left * (0.55 + i * 0.06)})`,
+      };
     });
-  }
+    entrance.push(animate(group, walk, { duration: 1800, delay: i * 100, easing: 'linear' }));
+  });
 
   const entered = Promise.all(entrance.map((animation) => animation.finished));
   let hover: Animation | null = null;
@@ -148,8 +144,7 @@ export function playOpening(frame: HTMLElement, opening: Opening): OpeningPlayer
     });
   };
   // A stopped opening rejects, and has nothing left to do
-  if (opening === 'full') entered.then(float, () => undefined);
-  else float();
+  entered.then(float, () => undefined);
 
   return {
     skip: () => entrance.forEach((animation) => animation.finish()),

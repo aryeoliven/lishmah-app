@@ -5,7 +5,7 @@ import { OPENING_LAYERS, playOpening, type Opening, type OpeningPlayer } from '.
 interface MountainOpeningProps {
   /** CSS length of one unit of the scene */
   unit: string;
-  /** Without it, only the picture of the mountain: when 3D is not available */
+  /** Without it, the picture stays: when 3D is not available */
   play?: Opening;
   /** The 3D scene is ready underneath */
   isReady?: boolean;
@@ -16,7 +16,7 @@ interface MountainOpeningProps {
 /** The flat mountain over the 3D scene: the opening of the path screen. See `mountain/opening.ts`. */
 export function MountainOpening({ unit, play, isReady = false, onLanded }: MountainOpeningProps) {
   const frameRef = useRef<HTMLDivElement | null>(null);
-  const [player, setPlayer] = useState<OpeningPlayer | 'calm' | null>(null);
+  const [player, setPlayer] = useState<OpeningPlayer | 'picture' | null>(null);
   const isShown = player !== null;
 
   // It begins only when all the layers are here, so nothing pops in late
@@ -28,11 +28,11 @@ export function MountainOpening({ unit, play, isReady = false, onLanded }: Mount
       .catch(() => undefined)
       .then(() => {
         if (left || !frameRef.current) return;
-        if (!play || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          setPlayer('calm');
+        if (play !== 'film') {
+          setPlayer('picture');
           return;
         }
-        current = playOpening(frameRef.current, play);
+        current = playOpening(frameRef.current);
         setPlayer(current);
       });
     return () => {
@@ -43,11 +43,12 @@ export function MountainOpening({ unit, play, isReady = false, onLanded }: Mount
 
   useEffect(() => {
     if (!isReady || !onLanded) return;
-    if (player === null || player === 'calm') {
-      // The scene came before the pictures, or nothing should move
-      if (player === 'calm' || play === 'short') onLanded();
+    if (play !== 'film') {
+      onLanded();
       return;
     }
+    // The film waits for its pictures, also when the scene came first
+    if (player === null || player === 'picture') return;
     let left = false;
     player.land().then(
       () => {
@@ -65,7 +66,7 @@ export function MountainOpening({ unit, play, isReady = false, onLanded }: Mount
       ref={frameRef}
       // A tap brings everyone to their place, and the scene follows as soon as it is ready
       onPointerDown={() => {
-        if (player && player !== 'calm') player.skip();
+        if (player && player !== 'picture') player.skip();
       }}
       className={`absolute ${isShown ? '' : 'invisible'}`}
       style={{

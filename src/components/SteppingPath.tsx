@@ -31,7 +31,7 @@ interface SteppingPathProps {
   onOpenParashaChest: () => void;
 }
 
-/** `loading` shows the opening, `still` its last picture, and `live` the 3D scene. */
+/** `loading` shows the opening, `still` a picture, and `live` the 3D scene. */
 type StageMode = 'loading' | 'live' | 'still';
 
 /** The mountain is seen first, and only then the stone sinks. */
@@ -174,7 +174,7 @@ export function SteppingPath({
   }, [handleFrame, opening]);
 
   useEffect(() => {
-    if (opening === 'full') rememberOpening();
+    if (opening === 'film') rememberOpening();
   }, [opening]);
 
   const handleLanded = useCallback(() => setMode('live'), []);
@@ -291,13 +291,13 @@ export function SteppingPath({
       </div>
 
       <div
-        // In the full opening the tablets come down through this place, and the title follows them
+        // In the film the tablets come down through this place, and the title follows them
         className={`mountain-title pointer-events-none absolute inset-x-0 z-20 [&_button]:pointer-events-auto ${
-          opening === 'full' ? 'animate-fade-in' : ''
+          opening === 'film' ? 'animate-fade-in' : ''
         }`}
         style={{
           top: 'calc(13.74dvh - 28px + var(--safe-top))',
-          animationDelay: opening === 'full' ? '2600ms' : undefined,
+          animationDelay: opening === 'film' ? '2100ms' : undefined,
         }}
       >
         {header}
