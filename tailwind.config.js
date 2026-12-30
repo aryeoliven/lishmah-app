@@ -20,6 +20,7 @@ export default {
       blue: 'var(--color-blue)',
       'blue-deep': 'var(--color-blue-deep)',
       gold: 'var(--color-gold)',
+      today: 'var(--color-today)',
       red: 'var(--color-red)',
       line: 'var(--color-line)',
       field: 'var(--color-field)',

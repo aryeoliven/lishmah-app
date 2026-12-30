@@ -96,6 +96,7 @@ npm run preview        # serve the built app
 - Fonts: Noto Serif Hebrew Black (`torah-text`) for biblical text only (verses, Onkelos), Secular One for everything else.
 - Icons: the solid set in `src/components/ui/iconPaths.ts`. lucide is for the admin panel only.
 - No green anywhere, except on the mountain of the path screen.
+- Yellow (`today`, `Button variant="today"`) belongs to one button only: the one on the home screen that enters the study. Never use it for another button or screen; every other main button is blue.
 - Copy lives only in `src/i18n/he.ts`; follow "Tone" below. Do not change copy without approval. A new text that users see also gets a row in `editableTexts.ts`. The live wording may differ from the code: admins' edits are in the `app_texts` table.
 - Every change goes through a PR. Merge to `main` only with Shira's approval; Shira can merge and publish without Arye.
 - Supabase schema or RLS changes only with explicit approval, documented in the PR.

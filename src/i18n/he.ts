@@ -118,6 +118,7 @@ export const HE = {
     parashaPrefix: 'פרשת',
     openArchiveAria: 'בחירת פרשה מהפרשות הקודמות',
     pastParashaBadge: 'פרשה קודמת',
+    nextParashaBadge: 'הפרשה הבאה',
     returnToCurrentWeekBtn: 'חזרה לפרשת השבוע',
     fallbackBadge: 'אין חיבור כרגע',
     loadingParasha: 'הפרשה בדרך...',
@@ -151,6 +152,13 @@ export const HE = {
     fridayClusterLabel: 'מדרגת ערב שבת',
     unlocksTomorrow: 'נפתח מחר',
     unlocksOnDay: (dayName: string) => `נפתח ביום ${dayName}`,
+    studyTodayBtn: 'ללימוד של היום',
+    studyDayBtn: (dayName: string) => `ללימוד של ${dayName}`,
+    catchUpBtn: (dayName: string) => `להשלים את ${dayName}`,
+    doneForToday: 'סיימת להיום.',
+    dayOpensTomorrow: (dayName: string) => `${dayName} נפתח מחר`,
+    doneWithParasha: 'איזה כיף, סיימת את כל הפרשה!',
+    nextParashaBtn: (parashaName: string) => `לפרשת ${parashaName}`,
     aliyot: {
       1: {
         label: 'ראשון',

@@ -26,6 +26,11 @@ const MIN_ZOOM = 0.75;
 const MAX_ZOOM = 4;
 /** From here on the title and the menu give way to the mountain. */
 const CLOSE_UP = 1.15;
+/** Entering a stone: how close the camera comes, when it is there and the stone sinks, and how
+ *  long after that the study opens. */
+const ENTRY_ZOOM = 2.4;
+const ENTRY_SINKS_MS = 450;
+const ENTRY_OPENS_MS = 450;
 /** Seconds without a touch before the mountain turns back to its front. */
 const REST_AFTER = 5;
 /** Seconds without a touch before a close-up ends, so the menu always comes back. */
@@ -194,6 +199,8 @@ export class MountainScene {
   private lastFrame = 0;
   private weekTimer = 0;
   private hasWeek = false;
+  /** The stone on its way to open. Touches wait until it does. */
+  private entry: { index: number; closeUp: boolean; pressed: boolean; timer: number } | null = null;
   /** The stone whose storm already began, so a redraw of the screen does not begin it again. */
   private celebrated: number | null = null;
   private mood: Mood = 'calm';
@@ -486,6 +493,8 @@ export class MountainScene {
       this.weekTimer = 0;
       this.hasWeek = false;
     }
+    if (this.entry) window.clearTimeout(this.entry.timer);
+    this.entry = null;
     this.setMood('calm');
     this.pointers.clear();
     this.canvas.remove();
@@ -539,6 +548,45 @@ export class MountainScene {
   /** A locked stone answers with a small push and stays where it is. */
   nudge(index: number) {
     if (!this.reducedMotion.matches) this.stones[index].speed += 1.1;
+  }
+
+  /** The stone sinks, and then `onOpen` runs. With `closeUp` the camera first comes close to it.
+   *  Leaving the screen on the way cancels it. */
+  enter(index: number, closeUp: boolean, onOpen: () => void) {
+    if (this.entry) return;
+    if (this.reducedMotion.matches) {
+      onOpen();
+      return;
+    }
+    this.pointers.clear();
+    this.turnSpeed = 0;
+    this.idle = 0;
+    const entry = { index, closeUp, pressed: false, timer: 0 };
+    this.entry = entry;
+    if (closeUp) {
+      const at = this.placeAtFront(stoneCenter(index));
+      this.zoomTarget = ENTRY_ZOOM;
+      this.panTarget.set(at.x * ENTRY_ZOOM, at.y * ENTRY_ZOOM);
+    }
+    entry.timer = window.setTimeout(() => {
+      entry.pressed = true;
+      this.pulseUniform.value.set(...(manifest.stones[index].center as Point), 0);
+      entry.timer = window.setTimeout(onOpen, ENTRY_OPENS_MS);
+    }, closeUp ? ENTRY_SINKS_MS : 0);
+  }
+
+  /** Where a point falls on the screen, from -1 to 1, when the mountain faces front at zoom 1. */
+  private placeAtFront(point: Point): THREE.Vector3 {
+    const camera = new THREE.PerspectiveCamera(FRAME.fov, this.camera.aspect, 0.5, 80);
+    const pitch = (FRAME.pitch * Math.PI) / 180;
+    camera.position.set(
+      0,
+      FRAME.lookY + Math.sin(pitch) * this.distance,
+      Math.cos(pitch) * this.distance
+    );
+    camera.lookAt(0, FRAME.lookY, 0);
+    camera.updateMatrixWorld();
+    return new THREE.Vector3(...point).project(camera);
   }
 
   resetView = () => {
@@ -606,7 +654,7 @@ export class MountainScene {
   }
 
   private onPointerDown = (event: PointerEvent) => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (this.entry || (event.pointerType === 'mouse' && event.button !== 0)) return;
     if (this.pointers.size === 0) this.travelled = 0;
     this.pointers.set(event.pointerId, [event.clientX, event.clientY]);
     this.pinch = 0;
@@ -656,6 +704,7 @@ export class MountainScene {
 
   private onWheel = (event: WheelEvent) => {
     event.preventDefault();
+    if (this.entry) return;
     // A trackpad pinch arrives as a wheel with ctrlKey
     this.zoomAt(Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0016)), this.toView(event));
   };
@@ -701,13 +750,13 @@ export class MountainScene {
     if (this.pointers.size === 0) {
       this.turn += this.turnSpeed * dt;
       this.turnSpeed *= Math.exp(-dt * 3.2);
-      if (this.idle > REST_AFTER && this.zoomTarget < 1.05) {
+      if (this.entry?.closeUp || (this.idle > REST_AFTER && this.zoomTarget < 1.05)) {
         const front = Math.round(this.turn / TURN) * TURN;
-        this.turn += (front - this.turn) * (still ? 1 : 1 - Math.exp(-dt * 1.6));
+        this.turn += (front - this.turn) * (still ? 1 : 1 - Math.exp(-dt * (this.entry?.closeUp ? 7 : 1.6)));
       }
       if (this.idle > CLOSE_UP_ENDS_AFTER && this.zoomTarget !== 1) this.resetView();
     }
-    const ease = still ? 1 : 1 - Math.exp(-dt * 12);
+    const ease = still ? 1 : 1 - Math.exp(-dt * (this.entry?.closeUp ? 7 : 12));
     this.zoom += (this.zoomTarget - this.zoom) * ease;
     this.pan.lerp(this.panTarget, ease);
     this.moveCamera();
@@ -759,7 +808,9 @@ export class MountainScene {
     const done = this.week.completed[index];
     const today = index === this.week.todayIndex;
     const beat = still ? 0 : Math.max(0, Math.sin(this.time * 2.6)) ** 2;
-    const rest = done ? PRESS_DEPTH : today ? -0.03 - 0.1 * beat : 0;
+    const entered = this.entry?.pressed === true && this.entry.index === index;
+    // Deeper than a completed stone, so it is felt also on a stone that is already in
+    const rest = entered ? PRESS_DEPTH * 1.4 : done ? PRESS_DEPTH : today ? -0.03 - 0.1 * beat : 0;
 
     // A spring: pressed in, a small bounce back, and locked in place
     const steps = Math.max(1, Math.ceil(dt / 0.008));
