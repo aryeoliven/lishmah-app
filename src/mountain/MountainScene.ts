@@ -201,6 +201,8 @@ export class MountainScene {
   private hasWeek = false;
   /** The stone on its way to open. Touches wait until it does. */
   private entry: { index: number; closeUp: boolean; pressed: boolean; timer: number } | null = null;
+  /** The stone whose storm already began, so a redraw of the screen does not begin it again. */
+  private celebrated: number | null = null;
   private mood: Mood = 'calm';
   private week: Week = { completed: new Array(STONES).fill(false), todayIndex: null, labels: [] };
 
@@ -500,13 +502,13 @@ export class MountainScene {
     this.handlers = null;
   }
 
-  /** `celebrate` is the stone that was just completed: it sinks after `delay` ms, with a storm above the mountain,
-   *  and the climber goes on to the next one. */
+  /** `celebrate` is the stone that was just completed, for the first time or again: it sinks after
+   *  `delay` ms, with a storm above the mountain, and the climber goes on to the next one. */
   setWeek(next: Week, celebrate: number | null = null, delay = 0) {
     window.clearTimeout(this.weekTimer);
     this.weekTimer = 0;
-    const alreadyIn = this.hasWeek && celebrate !== null && this.week.completed[celebrate];
-    if (celebrate === null || alreadyIn) {
+    if (celebrate === null) this.celebrated = null;
+    if (celebrate === null || celebrate === this.celebrated) {
       const jump = !this.hasWeek || this.reducedMotion.matches;
       this.week = next;
       this.hasWeek = true;
@@ -523,6 +525,7 @@ export class MountainScene {
     }
     this.weekTimer = window.setTimeout(() => {
       this.weekTimer = 0;
+      this.celebrated = celebrate;
       this.week = next;
       const still = this.reducedMotion.matches;
       const center = new THREE.Vector3(...(manifest.stones[celebrate].center as Point));
