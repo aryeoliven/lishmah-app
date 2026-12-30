@@ -2,8 +2,9 @@ import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  /** primary: the one blue action of a screen. white: on sand. field: on a white surface. */
-  variant?: 'primary' | 'white' | 'field';
+  /** primary: the one blue action of a screen. white: on sand. field: on a white surface.
+      today: one place only, the button on the home screen that enters the study. Nowhere else. */
+  variant?: 'primary' | 'white' | 'field' | 'today';
   icon?: IconName;
   children: ReactNode;
 }
@@ -12,6 +13,7 @@ const VARIANTS = {
   primary: 'blue-grain',
   white: 'bg-white text-ink',
   field: 'bg-field text-ink',
+  today: 'bg-today text-ink',
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(

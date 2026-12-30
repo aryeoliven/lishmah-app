@@ -348,6 +348,34 @@ export function saveCachedParashaArchive(
   }
 }
 
+/** The parasha read `weeks` weeks from now (negative: back). Null for a holiday week or no network. */
+async function fetchParashaWeeksAway(weeks: number): Promise<ParashaCalendarData | null> {
+  const [year, month, day] = getTodayIsraelDate().split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day) + weeks * 7 * 86_400_000);
+  const url = `https://www.sefaria.org/api/calendars?diaspora=0&year=${date.getUTCFullYear()}&month=${
+    date.getUTCMonth() + 1
+  }&day=${date.getUTCDate()}`;
+
+  try {
+    const res = await fetchWithTimeout(url, 8500);
+    if (!res.ok) return null;
+    return parseCalendarPayloadToParasha((await res.json()) as SefariaCalendarsResponse, true);
+  } catch {
+    return null;
+  }
+}
+
+/** The parasha after the current one, for whoever finished it. Holiday weeks are skipped. */
+export async function fetchNextParasha(
+  currentWeekParashaId: string
+): Promise<ParashaCalendarData | null> {
+  for (let weeks = 1; weeks <= 4; weeks++) {
+    const found = await fetchParashaWeeksAway(weeks);
+    if (found && found.parashaId !== currentWeekParashaId) return found;
+  }
+  return null;
+}
+
 /**
  * Steps strictly BACKWARD from today's Israel date in 7-day intervals
  * (never allowing forward browsing past the current week), fetching `weeksToScan`
@@ -368,37 +396,13 @@ export async function fetchPastParashiotBatch(options: {
 
   // Enforce strict backward-only offset >= 1
   const safeStartOffset = Math.max(1, Math.floor(startWeekOffset));
-  const todayKey = getTodayIsraelDate();
-  const [yStr, mStr, dStr] = todayKey.split('-');
-  const baseUtcMs = Date.UTC(
-    Number(yStr),
-    Number(mStr) - 1,
-    Number(dStr)
-  );
-
   const offsets = Array.from(
     { length: weeksToScan },
     (_, idx) => safeStartOffset + idx
   );
 
   const fetchedResults = await Promise.all(
-    offsets.map(async (weekOffset) => {
-      const targetMs = baseUtcMs - weekOffset * 7 * 86_400_000;
-      const dt = new Date(targetMs);
-      const year = dt.getUTCFullYear();
-      const month = dt.getUTCMonth() + 1;
-      const day = dt.getUTCDate();
-      const url = `https://www.sefaria.org/api/calendars?diaspora=0&year=${year}&month=${month}&day=${day}`;
-
-      try {
-        const res = await fetchWithTimeout(url, 8500);
-        if (!res.ok) return null;
-        const json = (await res.json()) as SefariaCalendarsResponse;
-        return parseCalendarPayloadToParasha(json, true);
-      } catch {
-        return null;
-      }
-    })
+    offsets.map((weekOffset) => fetchParashaWeeksAway(-weekOffset))
   );
 
   const seenKeys = new Set<string>([

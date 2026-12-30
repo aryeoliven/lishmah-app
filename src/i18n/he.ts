@@ -118,6 +118,7 @@ export const HE = {
     parashaPrefix: 'פרשת',
     openArchiveAria: 'בחירת פרשה מהפרשות הקודמות',
     pastParashaBadge: 'פרשה קודמת',
+    nextParashaBadge: 'הפרשה הבאה',
     returnToCurrentWeekBtn: 'חזרה לפרשת השבוע',
     fallbackBadge: 'אין חיבור כרגע',
     loadingParasha: 'הפרשה בדרך...',
@@ -151,6 +152,13 @@ export const HE = {
     fridayClusterLabel: 'מדרגת ערב שבת',
     unlocksTomorrow: 'נפתח מחר',
     unlocksOnDay: (dayName: string) => `נפתח ביום ${dayName}`,
+    studyTodayBtn: 'ללימוד של היום',
+    studyDayBtn: (dayName: string) => `ללימוד של ${dayName}`,
+    catchUpBtn: (dayName: string) => `להשלים את ${dayName}`,
+    doneForToday: 'סיימת להיום.',
+    dayOpensTomorrow: (dayName: string) => `${dayName} נפתח מחר`,
+    doneWithParasha: 'איזה כיף, סיימת את כל הפרשה!',
+    nextParashaBtn: (parashaName: string) => `לפרשת ${parashaName}`,
     aliyot: {
       1: {
         label: 'ראשון',
@@ -248,6 +256,29 @@ export const HE = {
     closeBtn: 'סגירה',
   },
 
+  firstStudy: {
+    title: 'איזה כיף שבאת!',
+    body: 'האפליקציה חדשה, ואנחנו בונים אותה יחד עם מי שלומד בה.',
+    likedQuestion: 'איך היה הלימוד הראשון?',
+    liked: { yes: 'אהבתי', okay: 'היה בסדר', no: 'פחות התחברתי' },
+    wayQuestion: 'איך נוח לך ללמוד?',
+    wayBody: 'כל אחד לומד שניים מקרא קצת אחרת. נשמח להתאים את עצמנו גם אליך.',
+    ways: {
+      verse: 'פסוק פעמיים, ואז תרגום',
+      all: 'הכול פעמיים, ואז תרגום',
+      rashi: 'פעמיים מקרא, ואז רש״י',
+      app: 'כמו עכשיו באפליקציה',
+      other: 'יש לי דרך אחרת',
+    },
+    textLabel: 'רוצה לספר לנו עוד?',
+    textPlaceholder: 'הדרך שלך, מה היה טוב ומה חסר',
+    sentBody: 'נקרא הכול, ונשתמש בזה כדי לשפר את הלימוד.',
+    doneBtn: 'סיום',
+    /** Head the answers in the admin feedback list */
+    savedTitle: 'אחרי הלימוד הראשון',
+    savedWay: 'איך נוח ללמוד',
+  },
+
   about: {
     openBtn: 'אודות והודות',
     title: 'מי אנחנו?',
@@ -258,7 +289,7 @@ export const HE = {
 
   legal: {
     /** Also saved with each sign-up, as the version the user accepted */
-    updatedDate: '29.12.2026',
+    updatedDate: '30.12.2026',
     updated: (date: string) => `עודכן ב-${date}`,
     consentBefore: 'קראתי ואני מאשר/ת את',
     consentAnd: 'ואת',
@@ -359,7 +390,7 @@ export const HE = {
               'שימוש: באילו ימים נפתחה האפליקציה וכמה פעמים, סוג המכשיר, האם האפליקציה מותקנת, איך הגעת אלינו, ופתיחה של מסך האודות.',
               'חנות: כמה פעמים בכל יום פתחת את החנות, פרס מסוים או סוג של פרסים. אם ביקשת עדכון במייל על פתיחת החנות, נשמר גם שביקשת ומתי.',
               'הזמנות: מי הזמין אותך, כמה הזמנות שיתפת, מי הצטרף דרכך וכמה מרגליות קיבלת על זה. אנחנו לא יודעים למי שלחת את ההזמנה.',
-              'פידבק: מה שכתבת, מאיזה מסך, ותמונת מצב של נתוני השימוש שלך באותו רגע.',
+              'פידבק: מה שכתבת או סימנת, כולל איך נוח לך ללמוד, מאיזה מסך, ותמונת מצב של נתוני השימוש שלך באותו רגע.',
               'התחברות: מערכת ההתחברות של Supabase שומרת גם כתובת IP וסוג דפדפן, לצורכי אבטחה.',
             ],
           },
@@ -1293,6 +1324,11 @@ export const HE = {
       quizAverage: 'ממוצע מרגליות בחידון (מתוך 3)',
       notesCount: 'פתקי שבת שנכתבו',
       encouragements: 'עידודים שנשלחו',
+      firstStudyTitle: 'אחרי הלימוד הראשון',
+      firstStudyCount: (count: number) =>
+        count === 1 ? 'תשובה אחת' : `${count} תשובות`,
+      firstStudyEmpty: 'עוד לא ענו בתאריכים האלה.',
+      firstStudyError: 'התשובות לא נטענו.',
       aboutTitle: 'מסך אודות',
       aboutPeople: 'אנשים שפתחו אותו',
       aboutOpens: 'פתיחות בסך הכול',

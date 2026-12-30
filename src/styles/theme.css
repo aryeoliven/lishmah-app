@@ -46,6 +46,8 @@
 
   /* One role each: progress, mistake */
   --color-gold: #ECB954;
+  /* One place only: the button on the home screen that enters the study, like its stone */
+  --color-today: #FFD91A;
   --color-red: #E5342F;
 
   /* Surfaces */
@@ -242,12 +244,18 @@
   /* The mountain takes the stage: a close-up hides what lies over it, and the storm tints it */
   [data-app-header],
   .mountain-title,
+  .mountain-next,
   [data-bottom-nav] {
     transition: opacity 300ms ease-out, color 300ms ease-out;
   }
 
-  [data-mountain='close-up'] :is([data-app-header], .mountain-title, [data-bottom-nav]) {
+  [data-mountain='close-up'] :is([data-app-header], .mountain-title, [data-bottom-nav]),
+  :is([data-mountain='close-up'], [data-mountain='storm']) .mountain-next {
     opacity: 0;
+    pointer-events: none;
+  }
+
+  :is([data-mountain='close-up'], [data-mountain='storm']) .mountain-next * {
     pointer-events: none;
   }
 
@@ -258,6 +266,19 @@
   [data-mountain='storm'] [data-bottom-nav] * {
     color: var(--color-storm-blue);
     border-color: transparent;
+  }
+
+  /* The line and the button under the mountain. On a short phone they keep closer to the menu */
+  .mountain-next {
+    bottom: calc(76px + var(--safe-bottom));
+    gap: 14px;
+  }
+
+  @media (max-height: 600px) {
+    .mountain-next {
+      bottom: calc(62px + var(--safe-bottom));
+      gap: 6px;
+    }
   }
 
   /* Long pages melt into the same paper before they reach the menu */

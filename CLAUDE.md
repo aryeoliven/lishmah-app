@@ -96,6 +96,7 @@ npm run preview        # serve the built app
 - Fonts: Noto Serif Hebrew Black (`torah-text`) for biblical text only (verses, Onkelos), Secular One for everything else.
 - Icons: the solid set in `src/components/ui/iconPaths.ts`. lucide is for the admin panel only.
 - No green anywhere, except on the mountain of the path screen.
+- Yellow (`today`, `Button variant="today"`) belongs to one button only: the one on the home screen that enters the study. Never use it for another button or screen; every other main button is blue.
 - Copy lives only in `src/i18n/he.ts`; follow "Tone" below. Do not change copy without approval. A new text that users see also gets a row in `editableTexts.ts`. The live wording may differ from the code: admins' edits are in the `app_texts` table.
 - Every change goes through a PR. Merge to `main` only with Shira's approval; Shira can merge and publish without Arye.
 - Supabase schema or RLS changes only with explicit approval, documented in the PR.
@@ -132,7 +133,7 @@ Tables:
 - `chavurot`, `chavura_members`: study groups and membership.
 - `chavura_interactions`: shkoyach sent between members, no limit (`to_user_id`, `seen`). `chavura_chest_claims`: group chest.
 - `shabbat_notes`, `shabbat_note_likes`, `shabbat_note_rewards`: Shabbat notes and their likes and rewards.
-- `feedback`: in-app feedback (`user_id`, `screen`, `message`, `created_at`, `context`). `message` begins with its kind (הערה, בקשה or תלונה). A trigger fills `context` with a snapshot of the author's usage. Users can only insert their own; only admins can read, in the `AdminPanel` feedback tab.
+- `feedback`: in-app feedback (`user_id`, `screen`, `message`, `created_at`, `context`, and `liked` + `learning_way` for the questions after the first study). `message` begins with its kind (הערה, בקשה or תלונה), or with ״אחרי הלימוד הראשון״ for the one-time questions (`FirstStudyModal`; `src/utils/firstStudy.ts` decides when they open). A trigger fills `context` with a snapshot of the author's usage. Users can only insert their own; only admins can read, in the `AdminPanel` feedback tab.
 - `user_visits`: one row per user per day the app was opened (`visits`, `device`, `installed`). `user_origins`: how each user first arrived (`source`, `inviter_id`; `inferred` marks a guess). Neither is readable by clients: written by `log_visit`, read through `get_admin_usage`.
 - `about_opens`: one row each time a user opens the About screen. Clients can only insert their own; read through `get_admin_about_usage`.
 - `shop_views`: how often each user opened the shop, a prize or a filter, per day. Not readable by clients: written by `log_shop_view`, read through `get_admin_shop`.

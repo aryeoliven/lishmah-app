@@ -6,6 +6,8 @@ import { LinkButton, TitleButton } from './ui';
 interface ParashaBannerProps {
   parasha: ParashaCalendarData | null;
   isPastParasha: boolean;
+  /** The parasha after this week's, open early for whoever finished this one */
+  isNextParasha: boolean;
   onOpenArchive: () => void;
   onReturnToCurrentWeek: () => void;
 }
@@ -14,13 +16,16 @@ interface ParashaBannerProps {
 export function ParashaBanner({
   parasha,
   isPastParasha,
+  isNextParasha,
   onOpenArchive,
   onReturnToCurrentWeek,
 }: ParashaBannerProps) {
   return (
     <section className="flex flex-col items-center">
       <p className="h-5 text-16 leading-none text-ink-soft">
-        {isPastParasha && HE.banner.pastParashaBadge}
+        {isNextParasha
+          ? HE.banner.nextParashaBadge
+          : isPastParasha && HE.banner.pastParashaBadge}
       </p>
 
       <h1 className="max-w-full px-6">
