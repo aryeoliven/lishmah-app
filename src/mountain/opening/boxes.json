@@ -3,31 +3,31 @@
     "left": 0.0,
     "top": 36.45,
     "width": 100.0,
-    "height": 41.9
+    "height": 37.75
   },
   "crowd-1": {
     "left": 0.0,
-    "top": 46.45,
+    "top": 46.6,
     "width": 100.0,
-    "height": 33.75
+    "height": 27.55
   },
   "crowd-2": {
     "left": 0.0,
-    "top": 46.45,
+    "top": 46.6,
     "width": 100.0,
-    "height": 33.75
+    "height": 27.55
   },
   "crowd-3": {
     "left": 0.0,
-    "top": 46.45,
+    "top": 46.6,
     "width": 100.0,
-    "height": 33.75
+    "height": 27.55
   },
   "crowd-4": {
     "left": 0.0,
-    "top": 46.45,
+    "top": 46.6,
     "width": 100.0,
-    "height": 33.75
+    "height": 27.55
   },
   "clouds": {
     "left": 25.098,

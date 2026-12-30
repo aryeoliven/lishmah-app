@@ -2,6 +2,7 @@ import bpy,bmesh,math,random,json,base64,sys,numpy as np
 from mathutils import Vector,noise,Matrix
 from mathutils.bvhtree import BVHTree
 Q=float(sys.argv[1]) if len(sys.argv)>1 else .25
+CROWD='crowd' in sys.argv      # only the people and the ground they stand on; see README.md
 random.seed(7);np.random.seed(7);R=random.random
 def rr(a,b):return a+(b-a)*R()
 B=lambda p:Vector((p[0],-p[2],p[1]))      # three -> blender
@@ -196,12 +197,18 @@ kinds=[person(k) for k in range(4)]
 ppl=[]
 def near_gap(a):return 20<math.degrees(a)%360<35
 tries=0
+def step(a,b,x):t=min(1,max(0,(x-a)/(b-a)));return t*t*(3-2*t)
+# The front stays open, for the button at the bottom of the screen: fewer people, close to the fence.
+# They gather at the sides and behind the mountain instead.
 while len(ppl)<2200 and tries<60000:
     tries+=1
     a=R()*2*math.pi;clump=.5+.5*noise.noise(Vector((math.sin(a)*2.2,math.cos(a)*2.2,3)))
-    r=frad(a)+.16+abs(np.random.normal(0,.85+.6*clump))*(1 if R()<.88 else 1.9)
+    front=step(.1,.85,math.cos(a));back=step(.1,.8,-math.cos(a))
+    if R()<.55*front:continue
+    r=frad(a)+.16+abs(np.random.normal(0,(.85+.6*clump)*(1-.48*front+.25*back)))*(1 if R()<.88 else 1.9-.6*front)
     x,z=math.sin(a)*r,math.cos(a)*r
     if r>7.0:continue
+    if R()<step(4.4,5.35,z+.3*noise.noise(Vector((x*.9,0,5)))):continue
     if any((x-p[0])**2+(z-p[1])**2<.0055 for p in ppl[-1500:]):continue
     ppl.append((x,z,a+math.pi+rr(-.6,.6),int(R()*4),rr(.76,.94),int(R()*12)))
 hv=[];hf=[]
@@ -232,28 +239,31 @@ def save(a,name,q=90):
     a=np.clip(a[...,:3],0,1);a=np.where(a<=.0031308,a*12.92,1.055*np.power(a,1/2.4)-.055);cv2.imwrite(name,(a[...,::-1]*255+.5).astype(np.uint8),[cv2.IMWRITE_JPEG_QUALITY,q])
 def dn(a,s):return cv2.bilateralFilter(a[...,:3].astype(np.float32).copy(),7,.12*s,3)
 AT=2048 if Q>=.9 else 1024
-ia=img('atlas',AT,AT);first=True
-for hi,lo in pairs:
-    m=plain('t'+lo.name,(1,1,1));lo.data.materials.clear();lo.data.materials.append(m);target(m,ia);lo.hide_render=False;
-    for x in los:x.hide_render=x!=lo
-    bpy.ops.object.select_all(action='DESELECT');hi.select_set(True);lo.select_set(True);bpy.context.view_layer.objects.active=lo;sc.cycles.samples=max(6,int(110*Q))
-    lo.visible_shadow=lo.visible_diffuse=lo.visible_camera=False
-    bpy.ops.object.bake(type='COMBINED',use_selected_to_active=True,cage_extrusion=.06,max_ray_distance=.15,use_clear=first,margin=6);first=False
-for x in los:x.hide_render=True
-ra=dn(px(ia),.35);cov=px(ia)[...,3];hole_=((ra.max(axis=2)<.012)).astype(np.uint8)
-ra8=(np.clip(ra,0,1)**(1/2.2)*255).astype(np.uint8);lab,n_=ndi.label(hole_);sz_=ndi.sum(hole_,lab,range(n_+1));sm2=(np.isin(lab,np.where(sz_<900)[0])&(hole_>0)).astype(np.uint8);sm2=cv2.dilate(sm2,np.ones((3,3),np.uint8));ra8=cv2.inpaint(ra8,sm2,4,cv2.INPAINT_TELEA);save((ra8/255.)**2.2,'rocks.jpg',90);print('atlas')
-m=plain('mw',(.8,.8,.8));M.data.materials.clear();M.data.materials.append(m)
-for st in(0,1):
-    for i in range(7):his[i].location=B((0,0,-.40)) if st else (0,0,0)
-    im=img('m%d'%st,1536,768);target(m,im);bake(M,'DIFFUSE',160,pass_filter={'DIRECT','INDIRECT'},margin=8);save(dn(px(im),1)/1.35,'light%d.jpg'%st,90)
-for i in range(7):his[i].location=(0,0,0)
-M.data.materials.clear();M.data.materials.append(DARK);print('mount')
+if not CROWD:
+    ia=img('atlas',AT,AT);first=True
+    for hi,lo in pairs:
+        m=plain('t'+lo.name,(1,1,1));lo.data.materials.clear();lo.data.materials.append(m);target(m,ia);lo.hide_render=False;
+        for x in los:x.hide_render=x!=lo
+        bpy.ops.object.select_all(action='DESELECT');hi.select_set(True);lo.select_set(True);bpy.context.view_layer.objects.active=lo;sc.cycles.samples=max(6,int(110*Q))
+        lo.visible_shadow=lo.visible_diffuse=lo.visible_camera=False
+        bpy.ops.object.bake(type='COMBINED',use_selected_to_active=True,cage_extrusion=.06,max_ray_distance=.15,use_clear=first,margin=6);first=False
+    for x in los:x.hide_render=True
+    ra=dn(px(ia),.35);cov=px(ia)[...,3];hole_=((ra.max(axis=2)<.012)).astype(np.uint8)
+    ra8=(np.clip(ra,0,1)**(1/2.2)*255).astype(np.uint8);lab,n_=ndi.label(hole_);sz_=ndi.sum(hole_,lab,range(n_+1));sm2=(np.isin(lab,np.where(sz_<900)[0])&(hole_>0)).astype(np.uint8);sm2=cv2.dilate(sm2,np.ones((3,3),np.uint8));ra8=cv2.inpaint(ra8,sm2,4,cv2.INPAINT_TELEA);save((ra8/255.)**2.2,'rocks.jpg',90);print('atlas')
+    m=plain('mw',(.8,.8,.8));M.data.materials.clear();M.data.materials.append(m)
+    for st in(0,1):
+        for i in range(7):his[i].location=B((0,0,-.40)) if st else (0,0,0)
+        im=img('m%d'%st,1536,768);target(m,im);bake(M,'DIFFUSE',160,pass_filter={'DIRECT','INDIRECT'},margin=8);save(dn(px(im),1)/1.35,'light%d.jpg'%st,90)
+    for i in range(7):his[i].location=(0,0,0)
+    M.data.materials.clear();M.data.materials.append(DARK);print('mount')
 for o_ in [M,CL]+his[1:]:o_.hide_render=True
 im=img('g',2048,2048);target(WHITE,im);bake(G_,'DIFFUSE',90,pass_filter={'DIRECT','INDIRECT'},margin=2);g=dn(px(im),.6)
 yy_,xx_=np.mgrid[0:2048,0:2048];wx=(xx_+.5)/2048*GS-GS/2;wz=(yy_+.5)/2048*GS-GS/2
 pg=np.array([[(math.sin(math.radians(a_))*r_+GS/2)/GS*2048,(math.cos(math.radians(a_))*r_+GS/2)/GS*2048] for a_,r_ in base_],np.int32)
 ins=np.zeros((2048,2048),np.uint8);cv2.fillPoly(ins,[pg],1);dd=ndi.distance_transform_edt(ins==0)*GS/2048
 ref=np.median(np.concatenate([g[:30].reshape(-1,3),g[-30:].reshape(-1,3)]),axis=0);save((g/ref)*.98*(1-.42*np.exp(-dd/.05)-.16*np.exp(-dd/.22))[...,None],'ground.jpg',92);print('ground')
+if CROWD:
+    json.dump([[round(x,3) if isinstance(x,float) else x for x in p] for p in ppl],open('people.json','w'));print('done');sys.exit()
 sun=Vector((-.60,.86,.20)).normalized()
 def lit(o,base,amb,key,ao):
     me=o.data;bvh=BVHTree.FromObject(o,bpy.context.evaluated_depsgraph_get()) if ao else None;out=np.zeros((len(me.loops),3))
