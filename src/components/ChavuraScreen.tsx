@@ -281,6 +281,7 @@ export function ChavuraScreen({
     setDashboard((prev) =>
       prev ? { ...prev, myChestClaimed: true } : prev
     );
+    if (res.pearlsAwarded === 0) return;
 
     onOpenChavuraChestCelebration({
       initialPearls: prevPearls,
