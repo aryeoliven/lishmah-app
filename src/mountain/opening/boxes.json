@@ -1,0 +1,44 @@
+{
+  "shadows": {
+    "left": 0.0,
+    "top": 36.45,
+    "width": 100.0,
+    "height": 41.9
+  },
+  "crowd-1": {
+    "left": 0.0,
+    "top": 46.45,
+    "width": 100.0,
+    "height": 33.75
+  },
+  "crowd-2": {
+    "left": 0.0,
+    "top": 46.45,
+    "width": 100.0,
+    "height": 33.75
+  },
+  "crowd-3": {
+    "left": 0.0,
+    "top": 46.45,
+    "width": 100.0,
+    "height": 33.75
+  },
+  "crowd-4": {
+    "left": 0.0,
+    "top": 46.45,
+    "width": 100.0,
+    "height": 33.75
+  },
+  "clouds": {
+    "left": 25.098,
+    "top": 39.55,
+    "width": 51.078,
+    "height": 7.8
+  },
+  "tablets": {
+    "left": 44.412,
+    "top": 31.5,
+    "width": 11.176,
+    "height": 6.25
+  }
+}

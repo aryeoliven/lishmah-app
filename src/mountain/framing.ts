@@ -11,6 +11,9 @@ const PITCH = (FRAME.pitch * Math.PI) / 180;
 /** Height of the scene on a 390 by 844 phone. Every window keeps its proportions. */
 export const SCENE_HEIGHT = (FRAME.width * 844) / 390;
 
+/** The flat picture shows a little more than the stage, to fill phones of every length. */
+export const PICTURE_HEIGHT = 17;
+
 export const cameraDistance = (aspect: number) =>
   Math.max(FRAME.width / aspect, SCENE_HEIGHT) / 2 / Math.tan((FRAME.fov * Math.PI) / 360);
 

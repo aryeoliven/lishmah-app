@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lishmah-shell-v4';
+const CACHE_NAME = 'lishmah-shell-v5';
 // The app page is always stored under '/'. Never '/index.html': Cloudflare
 // redirects it to '/', and browsers refuse a redirected response for a page.
 const APP_PAGE = '/';
@@ -25,6 +25,19 @@ async function cacheAppPage(cache) {
   const files = html.match(/\/assets\/[^"']+/g) || [];
   await cache.addAll([...new Set(files)]);
   await cache.put(APP_PAGE, response);
+  await cacheMountain(cache, files);
+}
+
+// The mountain, its code and its opening are named inside the app's script, not in the page.
+async function cacheMountain(cache, files) {
+  const scripts = await Promise.all(
+    files
+      .filter((file) => file.endsWith('.js'))
+      .map((file) => cache.match(file).then((script) => (script ? script.text() : '')))
+  );
+  const names = scripts.join('').match(/assets\/[\w.-]+\.(?:js|webp|bin)/g) || [];
+  const wanted = [...new Set(names)].map((name) => `/${name}`);
+  await Promise.allSettled(wanted.map((file) => cache.add(file)));
 }
 
 self.addEventListener('install', (event) => {
@@ -97,7 +110,29 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin static assets: network-first with cache fallback
+  // Built files carry a hash of their content in the name, so a stored one is always right
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      caches.match(request).then(
+        (stored) =>
+          stored ||
+          fetch(request).then((response) => {
+            // A file that no longer exists gets the app page instead. Never store that.
+            const isPage = (response.headers.get('content-type') || '').includes('text/html');
+            if (response.ok && response.type === 'basic' && !isPage) {
+              const copy = response.clone();
+              caches.open(CACHE_NAME).then((cache) => {
+                cache.put(request, copy).catch(() => undefined);
+              });
+            }
+            return response;
+          })
+      )
+    );
+    return;
+  }
+
+  // Other same-origin files: network-first with cache fallback
   event.respondWith(
     fetch(request)
       .then((response) => {
