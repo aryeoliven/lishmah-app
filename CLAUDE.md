@@ -8,7 +8,7 @@ React 18 + Vite + TypeScript + Tailwind 3, Supabase, texts from the Sefaria API.
 - `src/App.tsx`: app shell, screen routing and top-level state (no router library).
 - `src/components/`: one file per screen or visual piece (`StudyScreen`, `QuizScreen`, `ChavuraScreen`, `AdminPanel`, ...).
 - `src/components/ui/`: the shared pieces every screen is built from: buttons, fields, tabs, modals, the logo and more. The full list is the tables in `docs/design.md`, "רכיבים". Use them; do not draw a button or a modal again.
-- `src/services/`: all Supabase and Sefaria calls (`progressService`, `chavuraService`, `questionService`, `feedbackService`, `inviteService`, `usageService`, `sefaria`). Components should not query Supabase directly.
+- `src/services/`: all Supabase and Sefaria calls (`progressService`, `chavuraService`, `questionService`, `feedbackService`, `inviteService`, `usageService`, `reminderService`, `handoffService`, `sefaria`). Components should not query Supabase directly.
 - `src/lib/supabase.ts`: Supabase client. It is `null` when env vars are missing, so guard with `isSupabaseConfigured`.
 - `src/i18n/he.ts`: all UI copy (`HE` object). Put text here, not inline in components.
 - `src/i18n/editableTexts.ts`: the texts admins can edit in the panel's texts tab, by screen. `textEdits.ts` puts their edits inside `HE` at runtime, so read `HE.x.y` while rendering, never copy a text into a module-level constant (an object such as `HE.shop.notify` is fine). `textService.ts` loads and saves the edits.
@@ -19,6 +19,7 @@ React 18 + Vite + TypeScript + Tailwind 3, Supabase, texts from the Sefaria API.
 - `scripts/design-check.mjs` and `scripts/design-check/`: the design check (see "Design check"). `.github/workflows/design-check.yml` runs it on every PR and on `main`, and `vite.config.ts` runs it in every build. `.claude/settings.json` runs it when Claude is about to finish.
 - `scripts/mountain/`: builds the mountain's model, textures and `manifest.json` (Blender, run by hand; see its README). Never edit the generated files.
 - `supabase/migrations/`: SQL for schema changes from fix 9 on. No build runs it; apply it to Supabase separately.
+- `supabase/functions/`: edge functions, deployed by hand (see its README): `send-reminders` sends the daily reminders, `app-handoff` signs in the iPhone home screen app once.
 - `docs/`: `design.md` (design language), `design/` (pictures of the screens and characters), `fixes.md` (fix list and status).
 - `vite.config.ts` writes `version.json` with a build id on every build; `appUpdate.ts` compares against it to reload installed apps.
 
@@ -82,6 +83,7 @@ npm run dev            # local dev server
 npm run typecheck      # tsc -b (the only type check; the build does not check types)
 npm run check:design   # only design values from docs/design.md (compares with origin/main)
 npm run test:design    # tests of the design check itself
+npm run test:reminders # when reminders are sent: hours, Shabbat, holidays (needs Node 22.18+)
 npm run build          # vite build -> dist/
 npm run preview        # serve the built app
 ```
@@ -89,7 +91,7 @@ npm run preview        # serve the built app
 - No test suite or linter for the app. Before a PR: `npm run typecheck`, `npm run check:design` and `npm run build` must pass, then check the screen in `npm run dev`.
 - The app is hosted on Cloudflare Workers (`lishmah-app`), which builds and publishes `main` on every merge, and builds a test version of every other branch. `wrangler.jsonc` tells it to serve `dist` as a single-page app. Cloudflare redirects `/index.html` to `/`, so `sw.js` stores the app page only under `/`. Netlify is no longer used; `netlify.toml` is left over.
 - The app's address is written once, in `src/data/appAddress.ts`. `vite.config.ts` puts it in `index.html` (the picture and link shown when the app is shared).
-- `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are read at build time from `.env.production` (public values only, never a secret). A build variable with the same name in Cloudflare wins over the file. The Cloudflare address of a branch is `<branch>-lishmah-app.aryeoliven.workers.dev`, with `-` instead of `/`.
+- `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_PUSH_PUBLIC_KEY` (empty: no reminders in the app) are read at build time from `.env.production` (public values only, never a secret). A build variable with the same name in Cloudflare wins over the file. The Cloudflare address of a branch is `<branch>-lishmah-app.aryeoliven.workers.dev`, with `-` instead of `/`.
 
 ## Rules
 
@@ -139,9 +141,10 @@ Tables:
 - `shop_views`: how often each user opened the shop, a prize or a filter, per day. Not readable by clients: written by `log_shop_view`, read through `get_admin_shop`.
 - `invite_shares`: one row per invite a user opened in WhatsApp or copied (`target` group/app); clients can only insert their own. `invite_rewards`: one row per friend who joined through a link (`inviter_id`, `pearls`, `claimed_at`), written by `log_visit`, not readable by clients. Both are shown through `get_admin_usage`.
 - `shop_notify`: users who asked for an email when the shop opens; each user can read, add and remove only their own row. Admins get the addresses through `get_shop_notify_emails`. The app sends no email itself.
+- `reminder_settings` (hour, time zone, on or off), `push_subscriptions` (the phones that agreed), `reminder_events` (each step, for the statistics), `app_handoffs` (hashes of one-time sign-in codes): the daily reminders. None is readable by clients: only through the RPCs below and the edge functions. Two texts of `HE.reminders` (`pushTitle`, `pushBody`) are also written in `send-reminders`.
 - `app_texts`: the admins' text edits (`key` is the path in `HE`, `value`). Everyone reads, also signed out; only admins write, in the `AdminPanel` texts tab. A text without a row uses the code.
 - `app_settings`: single row `id = 1`, global settings (pearl amounts) edited from `AdminPanel`.
 
-RPCs: `create_chavura`, `join_chavura_by_code`, `leave_chavura`, `claim_chavura_chest`, `get_chavura_weekly_dashboard`, `log_visit`, `claim_invite_rewards` (adds waiting invite pearls to the caller's balance), `get_admin_usage` and `get_admin_about_usage` (admins only), `log_shop_view`, `get_admin_shop`, `get_shop_notify_emails` (admins only). Internal: `user_context`.
+RPCs: `create_chavura`, `join_chavura_by_code`, `leave_chavura`, `claim_chavura_chest`, `get_chavura_weekly_dashboard`, `log_visit`, `claim_invite_rewards` (adds waiting invite pearls to the caller's balance), `get_admin_usage` and `get_admin_about_usage` (admins only), `log_shop_view`, `get_admin_shop`, `get_shop_notify_emails` (admins only), `get_my_reminder`, `save_reminder`, `stop_reminder`, `forget_push`, `log_reminder_event`, `get_admin_reminders` (admins only). For the edge functions only: `get_reminder_candidates`, `claim_reminders`, `is_reminders_job`. Internal: `user_context`.
 Invite links carry `?join=<code>&by=<first 8 characters of the inviter's id>`, or `?by=` alone for an invite without a group; `src/utils/visitOrigin.ts` saves them before the app strips the address.
 Storage bucket: `avatars`.

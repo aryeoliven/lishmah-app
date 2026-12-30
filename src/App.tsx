@@ -7,6 +7,7 @@ import { ChavuraScreen } from './components/ChavuraScreen';
 import { AboutModal } from './components/AboutModal';
 import { FeedbackModal } from './components/FeedbackModal';
 import { InviteModal } from './components/InviteModal';
+import { ReminderModal } from './components/ReminderModal';
 import { InviteRewardNotice } from './components/InviteRewardNotice';
 import { FlyingPearls, type ViewportPoint } from './components/FlyingPearls';
 import { OfflineScreen } from './components/OfflineScreen';
@@ -38,6 +39,8 @@ import {
   syncParashaChestClaimToCloud,
   uploadUserAvatarToCloud,
 } from './services/progressService';
+import { continueFromBrowser } from './services/handoffService';
+import { forgetThisPhone } from './services/reminderService';
 import { logVisit } from './services/usageService';
 import {
   fetchNextParasha,
@@ -77,6 +80,7 @@ import {
 } from './utils/storage';
 import { setAppBusyCheck } from './utils/appUpdate';
 import { getTodayIsraelDate } from './utils/streak';
+import { useReminder } from './utils/useReminder';
 
 type AppMode = 'home' | 'study' | 'quiz';
 
@@ -163,10 +167,8 @@ export function App() {
   const handleCloseInvite = useCallback(() => setInviteOpen(false), []);
 
   // Silent auto-update must never reload in the middle of learning, a quiz
-  // writing feedback or reading the About screen
+  // writing feedback, reading the About screen or setting a reminder
   const appBusyRef = useRef(false);
-  appBusyRef.current =
-    mode !== 'home' || feedbackScreen !== null || aboutOpen;
   useEffect(() => {
     setAppBusyCheck(() => appBusyRef.current);
   }, []);
@@ -212,6 +214,14 @@ export function App() {
   });
 
   const activeUserId = session?.user?.id ?? null;
+  const {
+    reminder,
+    setReminder,
+    open: reminderOpen,
+    setOpen: setReminderOpen,
+  } = useReminder(isPasswordRecovery ? null : activeUserId);
+  appBusyRef.current =
+    mode !== 'home' || feedbackScreen !== null || aboutOpen || reminderOpen !== null;
   const isAuthenticatedAdmin = Boolean(
     session?.user && progress.isAdmin === true
   );
@@ -296,7 +306,8 @@ export function App() {
 
     let mounted = true;
 
-    void supabase.auth.getSession().then(({ data }) => {
+    const auth = supabase.auth;
+    void continueFromBrowser().then(() => auth.getSession()).then(({ data }) => {
       if (!mounted) return;
       const currentSession = data.session ?? null;
       setSession(currentSession);
@@ -616,6 +627,7 @@ export function App() {
 
   const handleSignOut = useCallback(async () => {
     if (supabase && session) {
+      await forgetThisPhone();
       await supabase.auth.signOut();
       return;
     }
@@ -1070,6 +1082,15 @@ export function App() {
         />
       )}
 
+      {reminder && reminderOpen && !showAuthGate && (
+        <ReminderModal
+          reminder={reminder}
+          resumed={reminderOpen === 'resumed'}
+          onChange={setReminder}
+          onClose={() => setReminderOpen(null)}
+        />
+      )}
+
       {activeUserId && !showAuthGate && mode === 'home' && (
         <InviteRewardNotice
           key={activeUserId}
@@ -1149,6 +1170,10 @@ export function App() {
                   onOpenInvite={
                     activeUserId ? () => setInviteOpen(true) : undefined
                   }
+                  onOpenReminders={
+                    reminder ? () => setReminderOpen('asked') : undefined
+                  }
+                  reminderTime={reminder?.on ? reminder.time : null}
                   invitePearls={appSettings.invitePearls}
                   onUploadAvatar={handleUploadAvatar}
                   onRemoveAvatar={handleRemoveAvatar}
@@ -1194,6 +1219,11 @@ export function App() {
                     onPrepareStep={handlePrepareStep}
                     onSelectStep={handleSelectStep}
                     onOpenParashaChest={handleOpenParashaChest}
+                    onOfferReminder={
+                      reminder && !reminder.on
+                        ? () => setReminderOpen('asked')
+                        : undefined
+                    }
                   />
                 ) : activeTab === 'shop' ? (
                   <ShopScreen

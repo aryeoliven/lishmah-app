@@ -29,6 +29,9 @@ export interface AccountDrawerProps {
   onOpenFeedback?: () => void;
   onOpenAbout?: () => void;
   onOpenInvite?: () => void;
+  onOpenReminders?: () => void;
+  /** The hour of the daily reminder, while it is on */
+  reminderTime?: string | null;
   /** Pearls for each friend who joins */
   invitePearls: number;
   onUploadAvatar: (file: File) => Promise<boolean>;
@@ -46,6 +49,8 @@ export function AccountDrawer({
   onOpenFeedback,
   onOpenAbout,
   onOpenInvite,
+  onOpenReminders,
+  reminderTime,
   invitePearls,
   onUploadAvatar,
   onRemoveAvatar,
@@ -146,6 +151,15 @@ export function AccountDrawer({
         checked={sfx}
         onChange={() => toggleSfxEnabled()}
       />
+      {onOpenReminders && (
+        <Row
+          icon="clock"
+          label={HE.reminders.menuLabel}
+          note={reminderTime ? HE.reminders.menuOn(reminderTime) : HE.reminders.menuOff}
+          onClick={leaveTo(onOpenReminders)}
+          end={<Icon name="chevron-left" size={22} />}
+        />
+      )}
       {install && (
         <>
           <Row

@@ -13,7 +13,7 @@ import {
   getLockedAliyahToast,
 } from '../utils/storage';
 import { MountainOpening } from './MountainOpening';
-import { Button, HitArea, Icon, Kicker, Modal, Toast } from './ui';
+import { Button, HitArea, Icon, Kicker, LinkButton, Modal, Toast } from './ui';
 
 interface SteppingPathProps {
   /** The parasha title, over the sky */
@@ -34,6 +34,8 @@ interface SteppingPathProps {
   onPrepareStep: (stepNumber: StepNumber) => void;
   onSelectStep: (stepNumber: StepNumber) => void;
   onOpenParashaChest: () => void;
+  /** Left out when reminders are already on, or cannot be offered */
+  onOfferReminder?: () => void;
 }
 
 /** `loading` shows the opening, `still` a picture, and `live` the 3D scene. */
@@ -87,6 +89,7 @@ export function SteppingPath({
   onPrepareStep,
   onSelectStep,
   onOpenParashaChest,
+  onOfferReminder,
 }: SteppingPathProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<MountainScene | null>(null);
@@ -367,7 +370,22 @@ export function SteppingPath({
           }`}
           style={{ animationDelay: opening === 'film' ? '2100ms' : undefined }}
         >
-          {doneLine && <p className="text-center text-20">{doneLine}</p>}
+          {doneLine && (
+            <div className="text-center">
+              <p className="text-20">{doneLine}</p>
+              {onOfferReminder && (
+                <LinkButton
+                  className="pointer-events-auto -mb-3 -mt-1"
+                  onClick={() => {
+                    playClick();
+                    onOfferReminder();
+                  }}
+                >
+                  {HE.reminders.offerBtn}
+                </LinkButton>
+              )}
+            </div>
+          )}
           {buttonLabel && (
             <Button
               variant="today"

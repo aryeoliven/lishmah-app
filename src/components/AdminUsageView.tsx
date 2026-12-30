@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { HE } from '../i18n/he';
-import type { AdminUsage, UsageFrequency, UsageSource } from '../types';
+import type { AdminReminderStats, AdminUsage, UsageFrequency, UsageSource } from '../types';
 import { formatDateKey } from '../utils/dateKey';
 import { toHebrewNumeral } from '../utils/hebrewNum';
 
@@ -13,6 +13,18 @@ const FREQUENCIES: UsageFrequency[] = [
   'monthly',
   'new',
   'dormant',
+];
+const REMINDERS: (keyof AdminReminderStats)[] = [
+  'onNow',
+  'offered',
+  'turnedOn',
+  'turnedOff',
+  'blocked',
+  'homeScreen',
+  'resumed',
+  'sent',
+  'opened',
+  'studied',
 ];
 const SOURCES: UsageSource[] = ['invite', 'link', 'direct', 'unknown'];
 
@@ -244,6 +256,14 @@ export function AdminUsageView({ usage }: { usage: AdminUsage }) {
             label: T.sources[key],
             value: countUsers((u) => u.context.source === key),
           }))}
+        />
+      </Card>
+      <Card title={T.reminders.title}>
+        <NumberList
+          rows={REMINDERS.map((key) => [
+            T.reminders[key],
+            usage.reminders?.[key] ?? T.notRecorded,
+          ])}
         />
       </Card>
       <Card title={T.aboutTitle}>

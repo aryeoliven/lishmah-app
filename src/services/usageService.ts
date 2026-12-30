@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabase';
 import type { AdminUsage, UsageDevice } from '../types';
 import { isRunningStandalone } from '../utils/pwaInstall';
 import { getVisitOrigin } from '../utils/visitOrigin';
+import { fetchAdminReminders } from './reminderService';
 
 const MIN_LOG_INTERVAL_MS = 10 * 60_000;
 let lastLog: { userId: string; at: number } | null = null;
@@ -59,14 +60,16 @@ export async function fetchAdminUsage(input: {
       p_to: input.to,
       p_include_admins: input.includeAdmins,
     };
-    const [usage, about] = await Promise.all([
+    const [usage, about, reminders] = await Promise.all([
       supabase.rpc('get_admin_usage', params),
       supabase.rpc('get_admin_about_usage', params),
+      fetchAdminReminders(params),
     ]);
     if (usage.error || !usage.data) return null;
     return {
-      ...(usage.data as Omit<AdminUsage, 'about'>),
+      ...(usage.data as Omit<AdminUsage, 'about' | 'reminders'>),
       about: about.error ? null : (about.data as AdminUsage['about']),
+      reminders,
     };
   } catch {
     return null;

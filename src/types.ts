@@ -280,9 +280,25 @@ export interface AdminUsage {
   encouragements: number;
   /** From `get_admin_about_usage`; null when it could not be loaded */
   about: { people: number; opens: number } | null;
+  /** From `get_admin_reminders`; null when it could not be loaded */
+  reminders: AdminReminderStats | null;
   invites: { shared: number; sharers: number; joined: number; pearls: number };
   users: AdminUsageUser[];
   feedback: AdminFeedbackItem[];
+}
+
+/** Built by the `get_admin_reminders` database function. The last three count reminders, the rest people. */
+export interface AdminReminderStats {
+  onNow: number;
+  offered: number;
+  turnedOn: number;
+  turnedOff: number;
+  blocked: number;
+  homeScreen: number;
+  resumed: number;
+  sent: number;
+  opened: number;
+  studied: number;
 }
 
 /** Built by the `get_admin_shop` database function. */

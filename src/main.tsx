@@ -4,6 +4,7 @@ import { App } from './App';
 import './styles/theme.css';
 import { initPwaInstallListener } from './utils/pwaInstall';
 import { initAutoUpdate } from './utils/appUpdate';
+import { captureReminderOpening } from './utils/push';
 import { captureVisitOrigin } from './utils/visitOrigin';
 import { loadMountain } from './mountain/loadMountain';
 import { preloadOpening } from './mountain/opening';
@@ -12,6 +13,7 @@ import { initTexts } from './services/textService';
 
 // Before the app renders, because it removes ?join from the address
 captureVisitOrigin();
+captureReminderOpening();
 initPwaInstallListener();
 // Saved text edits apply before the first render, so old wording never flashes
 initTexts();

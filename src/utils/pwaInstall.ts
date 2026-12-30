@@ -28,14 +28,19 @@ export function isRunningStandalone(): boolean {
   return displayStandalone || iosStandalone;
 }
 
-export function isIosSafariDevice(): boolean {
+export function isIosDevice(): boolean {
   if (typeof window === 'undefined') return false;
-  const ua = window.navigator.userAgent || '';
-  const isIos =
-    /iPad|iPhone|iPod/.test(ua) ||
+  return (
+    /iPad|iPhone|iPod/.test(window.navigator.userAgent || '') ||
+    // An iPad presents itself as a Mac, but with a touch screen
     (window.navigator.platform === 'MacIntel' &&
-      window.navigator.maxTouchPoints > 1);
-  if (!isIos) return false;
+      window.navigator.maxTouchPoints > 1)
+  );
+}
+
+export function isIosSafariDevice(): boolean {
+  if (!isIosDevice()) return false;
+  const ua = window.navigator.userAgent || '';
   // Safari on iOS (excludes Chrome/Firefox/Edge wrappers which cannot add to Home Screen natively on older iOS)
   const isOtherBrowser = /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
   return !isOtherBrowser;

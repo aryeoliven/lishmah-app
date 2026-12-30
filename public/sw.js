@@ -156,3 +156,37 @@ self.addEventListener('fetch', (event) => {
       .catch(() => caches.match(request))
   );
 });
+
+// The daily study reminder, sent by supabase/functions/send-reminders. Its words come with it.
+self.addEventListener('push', (event) => {
+  let text = {};
+  try {
+    text = event.data ? event.data.json() : {};
+  } catch {
+    // Something has to be shown anyway: a silent push costs the app its permission
+  }
+  event.waitUntil(
+    self.registration.showNotification(text.title || 'לשמה', {
+      body: text.body,
+      icon: '/icons/icon-192.png',
+      lang: 'he',
+      dir: 'rtl',
+      // Yesterday's reminder, if it is still there, gives its place to this one
+      tag: 'daily-reminder',
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: 'window', includeUncontrolled: true })
+      .then((windows) => {
+        // An open app only comes to the front, because it may be in the middle of learning
+        if (windows.length === 0) return self.clients.openWindow('/?from=reminder');
+        windows[0].postMessage({ type: 'reminder-opened' });
+        return windows[0].focus();
+      })
+  );
+});
