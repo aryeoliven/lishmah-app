@@ -452,6 +452,16 @@ export function ChavuraScreen({
             {chavura.dedication}
           </p>
         )}
+        <LinkButton
+          icon="person-plus"
+          onClick={() => {
+            playClick();
+            setCopiedCode(false);
+            setInviteOpen(true);
+          }}
+        >
+          {HE.chavura.inviteAria}
+        </LinkButton>
       </header>
 
       {/* The shared treasure */}
@@ -560,19 +570,6 @@ export function ChavuraScreen({
           );
         })}
       </ol>
-      <div className="mt-1 text-center">
-        <LinkButton
-          icon="person-plus"
-          onClick={() => {
-            playClick();
-            setCopiedCode(false);
-            setInviteOpen(true);
-          }}
-        >
-          {HE.chavura.inviteAria}
-        </LinkButton>
-      </div>
-
       <ShabbatNotesDeck
         notes={notes}
         currentUserId={userId}

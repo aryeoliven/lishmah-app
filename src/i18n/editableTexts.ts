@@ -222,7 +222,7 @@ export const TEXT_SECTIONS: TextSection[] = [
     ['chavura.creatingBtn', 'פתיחה: בזמן המתנה'],
     ['chavura.welcomeJoinedToast', 'אחרי הצטרפות', 'שם החבורה'],
     ['chavura.welcomeCreatedToast', 'אחרי פתיחה', 'שם החבורה'],
-    ['chavura.inviteAria', 'מתחת לרשימת הלומדים: הזמנה'],
+    ['chavura.inviteAria', 'מתחת לשם החבורה: הזמנה'],
     ['chavura.editGroupAria', 'בתחתית המסך: עריכה'],
     ['chavura.leaveGroupBtn', 'בתחתית המסך: עזיבה'],
     ['ui.optional', 'ליד שדה שאפשר לדלג עליו'],
