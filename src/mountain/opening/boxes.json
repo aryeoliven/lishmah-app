@@ -1,44 +1,44 @@
 {
   "shadows": {
     "left": 0.0,
-    "top": 36.45,
+    "top": 32.8,
     "width": 100.0,
-    "height": 37.75
+    "height": 37.65
   },
   "crowd-1": {
     "left": 0.0,
-    "top": 46.6,
+    "top": 43.5,
     "width": 100.0,
-    "height": 27.55
+    "height": 26.95
   },
   "crowd-2": {
     "left": 0.0,
-    "top": 46.6,
+    "top": 43.5,
     "width": 100.0,
-    "height": 27.55
+    "height": 26.95
   },
   "crowd-3": {
     "left": 0.0,
-    "top": 46.6,
+    "top": 43.5,
     "width": 100.0,
-    "height": 27.55
+    "height": 26.95
   },
   "crowd-4": {
     "left": 0.0,
-    "top": 46.6,
+    "top": 43.5,
     "width": 100.0,
-    "height": 27.55
+    "height": 26.95
   },
   "clouds": {
-    "left": 25.098,
-    "top": 39.55,
-    "width": 51.078,
-    "height": 7.8
+    "left": 24.902,
+    "top": 35.95,
+    "width": 51.373,
+    "height": 7.65
   },
   "tablets": {
     "left": 44.412,
-    "top": 31.5,
+    "top": 27.75,
     "width": 11.176,
-    "height": 6.25
+    "height": 6.3
   }
 }
