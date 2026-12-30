@@ -362,13 +362,10 @@ export function SteppingPath({
 
       {(doneLine || buttonLabel) && (
         <div
-          className={`mountain-next pointer-events-none absolute inset-x-0 z-20 mx-auto flex max-w-[430px] flex-col gap-3.5 px-7 ${
+          className={`mountain-next pointer-events-none absolute inset-x-0 z-20 mx-auto flex max-w-[430px] flex-col px-7 ${
             opening === 'film' ? 'animate-fade-in' : ''
           }`}
-          style={{
-            bottom: 'calc(76px + var(--safe-bottom))',
-            animationDelay: opening === 'film' ? '2100ms' : undefined,
-          }}
+          style={{ animationDelay: opening === 'film' ? '2100ms' : undefined }}
         >
           {doneLine && <p className="text-center text-20">{doneLine}</p>}
           {buttonLabel && (
