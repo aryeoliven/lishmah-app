@@ -1,5 +1,5 @@
 -- Fix 33: runs the send-reminders edge function every 5 minutes.
--- Apply after the function is deployed and its secrets are set (see supabase/functions/README.md).
+-- Apply after both functions are deployed (see supabase/functions/README.md).
 
 create extension if not exists pg_cron;
 create extension if not exists pg_net;

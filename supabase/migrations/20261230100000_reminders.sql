@@ -190,6 +190,21 @@ language sql stable security definer set search_path = '' as $$
     select decrypted_secret from vault.decrypted_secrets where name = 'reminders_job_key'), false);
 $$;
 
+-- The pair of keys that signs the notifications. send-reminders makes it on its first run and
+-- keeps it in the vault, so nobody ever sees or copies the private one.
+create function public.get_push_keys() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select decrypted_secret::jsonb from vault.decrypted_secrets where name = 'push_keys';
+$$;
+
+-- A second pair fails on the unique name: replacing the keys disconnects every phone.
+create function public.save_push_keys(p_public text, p_private text) returns void
+language sql security definer set search_path = '' as $$
+  select vault.create_secret(
+    jsonb_build_object('publicKey', p_public, 'privateKey', p_private)::text, 'push_keys',
+    'Signs the notifications (VAPID). The public key is also in .env.production');
+$$;
+
 -- Admins only. People and counts for the reminders card of the statistics.
 create function public.get_admin_reminders(
   p_from date, p_to date, p_include_admins boolean default true
@@ -234,11 +249,13 @@ revoke execute on function public.get_my_reminder(),
   public.save_reminder(time, text, text, text, text), public.stop_reminder(),
   public.forget_push(text), public.log_reminder_event(text),
   public.get_reminder_candidates(), public.claim_reminders(uuid[]),
-  public.is_reminders_job(text), public.get_admin_reminders(date, date, boolean)
+  public.is_reminders_job(text), public.get_push_keys(), public.save_push_keys(text, text),
+  public.get_admin_reminders(date, date, boolean)
   from public, anon, authenticated;
 grant execute on function public.get_my_reminder(),
   public.save_reminder(time, text, text, text, text), public.stop_reminder(),
   public.forget_push(text), public.log_reminder_event(text),
   public.get_admin_reminders(date, date, boolean) to authenticated;
 grant execute on function public.get_reminder_candidates(), public.claim_reminders(uuid[]),
-  public.is_reminders_job(text) to service_role;
+  public.is_reminders_job(text), public.get_push_keys(), public.save_push_keys(text, text)
+  to service_role;
