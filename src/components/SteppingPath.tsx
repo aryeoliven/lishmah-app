@@ -334,7 +334,7 @@ export function SteppingPath({
             }`}
           >
             {isChestReady && (
-              <span className="blue-grain flex h-11 shrink-0 -translate-y-14 items-center gap-2 whitespace-nowrap rounded-control px-4 text-16 leading-none shadow-soft">
+              <span className="blue-grain flex h-11 shrink-0 translate-y-11 items-center gap-2 whitespace-nowrap rounded-control px-4 text-16 leading-none shadow-soft">
                 <Icon name="gem" size={22} />
                 {HE.steps.treasureTapCallout}
               </span>
