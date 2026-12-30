@@ -3,7 +3,7 @@ import { HE } from '../i18n/he';
 import { projectAtRest, SCENE_HEIGHT, stoneCenter, SUMMIT, FRAME } from '../mountain/framing';
 import { isMountainReady, loadMountain } from '../mountain/loadMountain';
 import type { Anchor, Mood, MountainScene, Week } from '../mountain/MountainScene';
-import { chooseOpening, rememberOpening } from '../mountain/opening';
+import { chooseOpening } from '../mountain/opening';
 import type { StepCompletionRecord, StepNumber } from '../types';
 import { playChestRattle, playClick, playLocked, playNavigate } from '../utils/sound';
 import {
@@ -98,7 +98,7 @@ export function SteppingPath({
   const toastTimerRef = useRef<number | null>(null);
 
   const [mode, setMode] = useState<StageMode>('loading');
-  // The scene waits under the opening until the tablets land
+  // The scene waits under the opening until everyone is in place
   const [isAttached, setAttached] = useState(false);
   const [opening] = useState(() => chooseOpening(isMountainReady(), recentlyCompletedStep !== null));
   const [toast, setToast] = useState<string | null>(null);
@@ -229,10 +229,6 @@ export function SteppingPath({
     };
   }, [handleFrame, opening]);
 
-  useEffect(() => {
-    if (opening === 'film') rememberOpening();
-  }, [opening]);
-
   const handleLanded = useCallback(() => setMode('live'), []);
 
   const labelsKey = ALL_SEVEN_STEPS.map((s) => HE.steps.aliyot[s].label).join('|');
@@ -357,7 +353,7 @@ export function SteppingPath({
         }`}
         style={{
           top: 'calc(13.74dvh - 28px + var(--safe-top))',
-          animationDelay: opening === 'film' ? '2100ms' : undefined,
+          animationDelay: opening === 'film' ? '1500ms' : undefined,
         }}
       >
         {header}
