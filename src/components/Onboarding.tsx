@@ -149,7 +149,7 @@ export function Onboarding({ variant, startAt = 1, onProgress, onFinish, onSignI
                 {(
                   [
                     ['book-open', T.mountain.study],
-                    ['people', T.mountain.chavura],
+                    ['flame', T.mountain.chavura],
                     ['gem', T.mountain.prizes],
                   ] satisfies [IconName, string][]
                 ).map(([icon, text]) => (
