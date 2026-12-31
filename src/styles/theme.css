@@ -241,6 +241,29 @@
     padding-top: calc(12px + var(--safe-top));
   }
 
+  /*
+   * The mountain fills what is really visible, measured like the menu, which is fixed too. Not in
+   * dvh: on some Android phones it is taller than the visible part, and the button under the
+   * mountain went down onto the menu. Sizes inside are in cqh and cqw, of this box.
+   */
+  .mountain-screen {
+    position: fixed;
+    inset: 0;
+    margin-inline: auto;
+    max-width: 430px;
+    overflow: hidden;
+    container-type: size;
+  }
+
+  /* Too low for the mountain, such as a phone on its side: the page scrolls */
+  @media (max-height: 479px) {
+    .mountain-screen {
+      position: absolute;
+      bottom: auto;
+      height: 480px;
+    }
+  }
+
   /* The mountain takes the stage: a close-up hides what lies over it, and the storm tints it */
   [data-app-header],
   .mountain-title,
