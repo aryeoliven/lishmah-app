@@ -94,6 +94,7 @@ export function QuizScreen({
     null
   );
 
+  const scrollAreaRef = useRef<HTMLElement>(null);
   const recordedRef = useRef(false);
   const preVictoryPearlsRef = useRef(0);
 
@@ -159,7 +160,7 @@ export function QuizScreen({
       setQIndex((idx) => idx + 1);
       setSelectedOptionId(null);
       setChecked(false);
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      scrollAreaRef.current?.scrollTo({ top: 0, behavior: 'instant' });
     } else {
       setShowVictory(true);
     }
@@ -221,8 +222,8 @@ export function QuizScreen({
   };
 
   return (
-    <div className="paper-horizon flex min-h-[100dvh] flex-1 select-none flex-col">
-      <header className="pt-safe-3 flex items-center gap-1 px-3.5">
+    <div className="paper-horizon study-screen select-none">
+      <header className="pt-safe-3 flex shrink-0 items-center gap-1 px-3.5">
         {exitButton}
         <ProgressBar
           className="flex-1"
@@ -244,9 +245,13 @@ export function QuizScreen({
         </span>
       </header>
 
-      <main className="flex flex-1 flex-col px-7">
-        {/* The tablets take the room that the question leaves them */}
-        <div className="flex min-h-[120px] flex-1 basis-0 items-center justify-center py-3">
+      <main
+        ref={scrollAreaRef}
+        className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain px-7 pb-6 [&>*]:shrink-0 [mask-image:linear-gradient(black_calc(100%-24px),transparent)]"
+      >
+        {/* A long question fades at the bottom, to show that it goes on. */}
+        {/* The tablets take only the room that the question leaves them, and never lie over it */}
+        <div className="relative my-3 min-h-[96px] flex-1 basis-0">
           <img
             key={isAnswered ? (isSelectedCorrect ? 'right' : 'wrong') : 'ask'}
             src={characterSrc(
@@ -254,8 +259,9 @@ export function QuizScreen({
             )}
             alt=""
             draggable={false}
-            className={`h-full max-h-[260px] min-h-0 object-contain ${isAnswered ? 'animate-pop' : ''}`}
-            style={{ height: 'min(260px, 28dvh)' }}
+            className={`absolute inset-0 m-auto h-full max-h-[260px] w-full object-contain ${
+              isAnswered ? 'animate-pop' : ''
+            }`}
           />
         </div>
 
@@ -287,13 +293,12 @@ export function QuizScreen({
             />
           ))}
         </div>
-
-        <p role="status" className="mt-4 min-h-[28px] text-20 leading-snug">
-          {isAnswered && (isSelectedCorrect ? HE.quiz.correctCaption : HE.quiz.wrongCaption)}
-        </p>
       </main>
 
-      <footer className="pb-safe px-7 pt-3">
+      <footer className="pb-safe shrink-0 px-7 pt-1">
+        <p role="status" className="mb-3 min-h-[28px] text-20 leading-snug">
+          {isAnswered && (isSelectedCorrect ? HE.quiz.correctCaption : HE.quiz.wrongCaption)}
+        </p>
         {isAnswered ? (
           <Button onClick={handleNextQuestion}>
             {isLast ? HE.quiz.finishQuizBtn : HE.quiz.continueBtn}
