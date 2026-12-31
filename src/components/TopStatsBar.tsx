@@ -3,10 +3,11 @@ import type { RefObject } from 'react';
 import { HE } from '../i18n/he';
 import { playClick } from '../utils/sound';
 import { AccountDrawer, type AccountDrawerProps } from './AccountDrawer';
+import { InstallGuide } from './InstallGuide';
 import { GuestAvatar, MemberAvatar } from './MemberAvatar';
 import { BrandLogo, Button, IconButton, Kicker, Modal, StatButton } from './ui';
 
-interface TopStatsBarProps extends Omit<AccountDrawerProps, 'onClose' | 'displayName'> {
+interface TopStatsBarProps extends Omit<AccountDrawerProps, 'onClose' | 'displayName' | 'onOpenInstallGuide'> {
   streak: number;
   longestStreak: number;
   studiedToday: boolean;
@@ -36,7 +37,7 @@ export function TopStatsBar({
   onKeepPearls,
   ...account
 }: TopStatsBarProps) {
-  const [open, setOpen] = useState<'streak' | 'pearls' | 'account' | null>(null);
+  const [open, setOpen] = useState<'streak' | 'pearls' | 'account' | 'install' | null>(null);
   const name = displayName?.trim() || HE.account.defaultReaderName;
 
   useEffect(() => setOpen(null), [closeSignal]);
@@ -133,8 +134,15 @@ export function TopStatsBar({
       )}
 
       {open === 'account' && (
-        <AccountDrawer {...account} displayName={name} onClose={() => setOpen(null)} />
+        <AccountDrawer
+          {...account}
+          displayName={name}
+          onOpenInstallGuide={() => setOpen('install')}
+          onClose={() => setOpen(null)}
+        />
       )}
+
+      {open === 'install' && <InstallGuide isGuest={Boolean(account.onSignIn)} onClose={close} />}
     </header>
   );
 }

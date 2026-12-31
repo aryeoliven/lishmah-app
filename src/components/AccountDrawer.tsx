@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
 import { HE } from '../i18n/he';
 import {
-  getDeferredInstallPrompt,
-  isIosSafariDevice,
-  isRunningStandalone,
+  getInstallWay,
   subscribePwaInstall,
   triggerNativeInstallPrompt,
 } from '../utils/pwaInstall';
@@ -29,6 +27,8 @@ export interface AccountDrawerProps {
   onOpenFeedback?: () => void;
   onOpenAbout?: () => void;
   onOpenInvite?: () => void;
+  /** The steps for adding the app to the home screen, when the browser does not ask by itself */
+  onOpenInstallGuide: () => void;
   onOpenReminders?: () => void;
   /** Under the row of the notifications: when they come, or that they are off */
   reminderNote?: string;
@@ -42,7 +42,7 @@ export interface AccountDrawerProps {
   onClose: () => void;
 }
 
-/** The main menu: who I am, inviting friends, sounds, and everything about the app */
+/** The main menu: who I am, adding the app to the home screen, sounds, and everything about the app */
 export function AccountDrawer({
   displayName,
   avatarUrl,
@@ -51,6 +51,7 @@ export function AccountDrawer({
   onOpenFeedback,
   onOpenAbout,
   onOpenInvite,
+  onOpenInstallGuide,
   onOpenReminders,
   reminderNote,
   invitePearls,
@@ -64,14 +65,13 @@ export function AccountDrawer({
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [music, setMusic] = useState(isMusicEnabled);
   const [sfx, setSfx] = useState(isSfxEnabled);
-  const [install, setInstall] = useState(readInstall);
-  const [iosHint, setIosHint] = useState(false);
+  const [install, setInstall] = useState(getInstallWay);
 
   useEffect(() => {
     const stops = [
       subscribeMusicEnabled(setMusic),
       subscribeSfxEnabled(setSfx),
-      subscribePwaInstall(() => setInstall(readInstall())),
+      subscribePwaInstall(() => setInstall(getInstallWay())),
     ];
     return () => stops.forEach((stop) => stop());
   }, []);
@@ -138,7 +138,29 @@ export function AccountDrawer({
       )}
       {avatarFailed && <FormError>{HE.account.avatarUploadError}</FormError>}
 
-      {onOpenInvite && (
+      {/* One banner only: inviting friends is also in the pearls window, so it waits its turn */}
+      {install && (
+        <CardButton
+          tone="blue"
+          className="mb-3.5 mt-1"
+          onClick={() => {
+            if (install === 'guide') {
+              leaveTo(onOpenInstallGuide)();
+              return;
+            }
+            playClick();
+            void triggerNativeInstallPrompt().then((accepted) => accepted && onClose());
+          }}
+        >
+          <img src="/icons/icon-192.png" alt="" className="h-12 w-12 shrink-0 rounded-card" />
+          <span className="flex-1">
+            <span className="block text-22">{HE.install.bannerTitle}</span>
+            <span className="mt-1 block text-16 leading-snug">{HE.install.bannerBody}</span>
+          </span>
+          <Icon name="chevron-left" size={22} />
+        </CardButton>
+      )}
+      {!install && onOpenInvite && (
         <CardButton tone="blue" className="mb-3.5 mt-1" onClick={leaveTo(onOpenInvite)}>
           <span className="flex-1">
             <span className="block text-22">{HE.invite.bannerTitle}</span>
@@ -176,22 +198,6 @@ export function AccountDrawer({
           end={<Icon name="chevron-left" size={22} />}
         />
       )}
-      {install && (
-        <>
-          <Row
-            icon="phone"
-            label={HE.account.installAppBtn}
-            aria-expanded={install === 'ios' ? iosHint : undefined}
-            onClick={() => {
-              playClick();
-              if (install === 'ios') setIosHint((shown) => !shown);
-              else void triggerNativeInstallPrompt().then((accepted) => accepted && onClose());
-            }}
-            end={<Icon name={iosHint ? 'chevron-up' : 'chevron-left'} size={22} />}
-          />
-          {iosHint && <p className="pb-4 text-16">{HE.account.installIosHint}</p>}
-        </>
-      )}
       {onOpenAdmin && (
         <Row
           icon="sliders"
@@ -221,11 +227,4 @@ export function AccountDrawer({
       )}
     </Drawer>
   );
-}
-
-/** How this phone can put the app on its home screen, if it can and has not yet */
-function readInstall(): 'prompt' | 'ios' | null {
-  if (isRunningStandalone()) return null;
-  if (getDeferredInstallPrompt() !== null) return 'prompt';
-  return isIosSafariDevice() ? 'ios' : null;
 }
