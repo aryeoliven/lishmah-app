@@ -18,6 +18,8 @@ let initialized = false;
 let userUnlocked = false;
 let loadFailed = false;
 let musicEnabled = true;
+/** Silent for now, whatever the setting is */
+let isHeld = false;
 let currentContext: MusicContext = 'ambient';
 
 let rafId: number | null = null;
@@ -188,7 +190,7 @@ function rampVolumeTo(
 }
 
 function startOrResumePlayback(fadeMs: number): void {
-  if (!musicEnabled || !userUnlocked || loadFailed) return;
+  if (isHeld || !musicEnabled || !userUnlocked || loadFailed) return;
   if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
     return;
   }
@@ -209,7 +211,7 @@ function startOrResumePlayback(fadeMs: number): void {
       if (playPromise && typeof playPromise.then === 'function') {
         void playPromise
           .then(() => {
-            if (!musicEnabled || document.visibilityState === 'hidden') {
+            if (isHeld || !musicEnabled || document.visibilityState === 'hidden') {
               el.pause();
               return;
             }
@@ -242,7 +244,7 @@ function pauseImmediately(): void {
 }
 
 function handleFirstUserGesture(): void {
-  if (userUnlocked) return;
+  if (userUnlocked || isHeld) return;
   userUnlocked = true;
 
   if (typeof window !== 'undefined') {
@@ -290,6 +292,17 @@ export function initMusicPlayer(initialEnabled: boolean): void {
   });
 
   document.addEventListener('visibilitychange', handleVisibilityChange);
+}
+
+/**
+ * Keeps the music off while a screen has to be silent, without touching the user's setting.
+ * If nothing was tapped before, it starts with the first tap after the hold ends.
+ */
+export function holdMusic(held: boolean): void {
+  if (isHeld === held) return;
+  isHeld = held;
+  if (held) pauseImmediately();
+  else startOrResumePlayback(RESUME_FADE_MS);
 }
 
 export function getMusicEnabled(): boolean {

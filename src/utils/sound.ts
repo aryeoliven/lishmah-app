@@ -1,5 +1,6 @@
 import {
   MUSIC_ENABLED_STORAGE_KEY,
+  holdMusic,
   initMusicPlayer,
   setMusicContext,
   setMusicEnabled as setMusicPlayerEnabled,
@@ -163,7 +164,7 @@ export function isSoundMuted(): boolean {
   return !isSoundEnabled();
 }
 
-export { setMusicContext, type MusicContext };
+export { holdMusic, setMusicContext, type MusicContext };
 
 function getAudioGraph(): { ctx: AudioContext; out: AudioNode } | null {
   if (!sfxEnabledPref || typeof window === 'undefined') {

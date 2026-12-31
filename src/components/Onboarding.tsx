@@ -4,7 +4,7 @@ import { HE } from '../i18n/he';
 import type { OnboardingState, OnboardingVariant } from '../utils/onboarding';
 import { useBackGesture } from '../utils/backGesture';
 import { getPushSupport, isPushConfigured } from '../utils/push';
-import { playClick, playPearlCollect, playShkoyach, playStamp } from '../utils/sound';
+import { holdMusic } from '../utils/sound';
 import { DEFAULT_TIME } from './ReminderSettings';
 import {
   BrandLogo,
@@ -56,19 +56,22 @@ export function Onboarding({ variant, startAt = 1, onProgress, onFinish, onSignI
   const screen = screens[index];
 
   const back = () => {
-    playClick();
     setIndex(index - 1);
   };
   useBackGesture(index > 0, back);
 
   const next = (answers: Answers = {}) => {
     const isLast = index === screens.length - 1;
-    if (isLast) playStamp();
-    else playClick();
     onProgress(isLast ? index + 1 : index + 2, answers);
     if (isLast) onFinish();
     else setIndex(index + 1);
   };
+
+  // No sounds here. The background music waits for the first tap inside the app.
+  useEffect(() => {
+    holdMusic(true);
+    return () => holdMusic(false);
+  }, []);
 
   // The pictures of the next screens are ready before they are needed
   useEffect(() => {
@@ -80,7 +83,6 @@ export function Onboarding({ variant, startAt = 1, onProgress, onFinish, onSignI
     <LinkButton
       className="self-center"
       onClick={() => {
-        playClick();
         onSignIn();
       }}
     >
@@ -209,7 +211,6 @@ export function Onboarding({ variant, startAt = 1, onProgress, onFinish, onSignI
                     selected={hour === HOURS[key]}
                     className="w-full"
                     onClick={() => {
-                      playClick();
                       setHour(HOURS[key]);
                     }}
                   >
@@ -285,7 +286,6 @@ function Members() {
             <IconButton
               label={T.likeAria(T.members[key])}
               onClick={() => {
-                playShkoyach();
                 setLikes({ ...likes, [key]: likes[key] + 1 });
               }}
             >
@@ -316,7 +316,6 @@ function StudyCard() {
         aria-controls="onboarding-rashi"
         end={<Icon name={isOpen ? 'chevron-up' : 'chevron-down'} />}
         onClick={() => {
-          playClick();
           setIsOpen(!isOpen);
         }}
       />
@@ -348,7 +347,6 @@ function Prizes() {
             className="justify-center shadow-soft"
             aria-label={`${HE.shop.prizes[prize.id].name}, ${HE.shop.priceAria(prize.price)}`}
             onClick={() => {
-              playPearlCollect(0);
               setTaps({ ...taps, [prize.id]: (taps[prize.id] ?? 0) + 1 });
             }}
           >
