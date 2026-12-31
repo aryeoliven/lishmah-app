@@ -6,12 +6,25 @@ export interface MyReminder {
   on: boolean;
   /** HH:MM, also after reminders were turned off; null before the first time */
   time: string | null;
+  /** 0 is Sunday; null is every day */
+  weekday: number | null;
+  /** One was already sent today */
+  sentToday: boolean;
+  /** Asked for an email when the app has notifications of its own */
+  waitsForApp: boolean;
   /** Went to add the app to the home screen, and did not come back to finish */
   resume: boolean;
 }
 
 /** What the app reports. The database writes the rest by itself. */
-export type ReminderEvent = 'offer' | 'home_screen' | 'resumed' | 'blocked' | 'opened';
+export type ReminderEvent =
+  | 'offer'
+  | 'home_screen'
+  | 'resumed'
+  | 'blocked'
+  | 'opened'
+  | 'lost'
+  | 'regained';
 
 /** Null when unknown: signed out, offline, or before reminders are set up. */
 export async function fetchMyReminder(): Promise<MyReminder | null> {
@@ -25,7 +38,7 @@ export async function fetchMyReminder(): Promise<MyReminder | null> {
 }
 
 /** Turns reminders on for this phone, after the user agreed. Returns false when not saved. */
-export async function saveReminder(time: string): Promise<boolean> {
+export async function saveReminder(time: string, weekday: number | null): Promise<boolean> {
   if (!supabase) return false;
   try {
     const subscription = await subscribeToPush();
@@ -36,6 +49,7 @@ export async function saveReminder(time: string): Promise<boolean> {
       p_endpoint: subscription.endpoint,
       p_p256dh: p256dh,
       p_auth: auth,
+      p_weekday: weekday,
     });
     return !error;
   } catch {
@@ -68,12 +82,37 @@ export async function forgetThisPhone(): Promise<void> {
 }
 
 /** Counts a step for the admin panel. Never throws. */
-export async function logReminderEvent(kind: ReminderEvent): Promise<void> {
+export async function logReminderEvent(kind: ReminderEvent, textId?: string): Promise<void> {
   if (!supabase || !isPushConfigured) return;
   try {
-    await supabase.rpc('log_reminder_event', { p_kind: kind });
+    await supabase.rpc('log_reminder_event', {
+      p_kind: kind,
+      p_text: textId || null,
+    });
   } catch {
     // Offline: this step is not counted
+  }
+}
+
+/** Joins or leaves the list for the email about notifications of our own. False when not saved. */
+export async function setAppNotify(on: boolean): Promise<boolean> {
+  if (!supabase) return false;
+  try {
+    const { error } = await supabase.rpc('set_app_notify', { p_on: on });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+/** Addresses of everyone on that list. Admins only. */
+export async function fetchAppNotifyEmails(): Promise<string[] | null> {
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase.rpc('get_app_notify_emails');
+    return error ? null : (data as string[]);
+  } catch {
+    return null;
   }
 }
 

@@ -1,13 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  hasStudyLeft,
+  aliyotLeft,
   isRestDay,
   isTime,
+  isWeeklyDay,
+  nextReminder,
   parashaKey,
   sendMinute,
   sunset,
 } from '../supabase/functions/send-reminders/schedule.ts';
+import { chooseReminder, fill, isDue } from '../supabase/functions/send-reminders/choose.ts';
+import { PUSH_TEXTS } from '../src/i18n/reminderTexts.ts';
+
+const hasStudyLeft = (...args) => aliyotLeft(...args).length > 0;
 
 const IL = 'Asia/Jerusalem';
 const NY = 'America/New_York';
@@ -93,4 +99,101 @@ test('only from the chosen hour, and for an hour', () => {
   assert.ok(!isTime(at('2026-12-29T18:29Z'), '20:30', IL));
   assert.ok(isTime(at('2026-12-29T19:29Z'), '20:30', IL));
   assert.ok(!isTime(at('2026-12-29T19:30Z'), '20:30', IL));
+});
+
+test('once a week: the chosen day, or the day before a holiday', () => {
+  assert.ok(isWeeklyDay(at('2027-01-01T06:00Z'), 5, IL));
+  assert.ok(!isWeeklyDay(at('2026-12-31T06:00Z'), 5, IL));
+  // The seventh day of Pesach 5787 is a Wednesday
+  assert.ok(isWeeklyDay(at('2027-04-27T06:00Z'), 3, IL));
+  assert.ok(!isWeeklyDay(at('2027-04-28T06:00Z'), 3, IL));
+  // A chosen Sunday is not brought forward from the Shabbat before it
+  assert.ok(!isWeeklyDay(at('2027-01-01T06:00Z'), 0, IL));
+  assert.ok(isWeeklyDay(at('2027-01-03T06:00Z'), 0, IL));
+});
+
+test('the settings screen shows the next one', () => {
+  const thursday = at('2026-12-31T08:00Z');
+  assert.deepEqual(nextReminder(thursday, '20:30', null, IL, false), { daysAhead: 0, weekday: 4, time: '20:30' });
+  assert.equal(nextReminder(thursday, '20:30', null, IL, true).daysAhead, 1);
+  // After Shabbat has begun, Friday's hour moves back
+  assert.match(nextReminder(thursday, '20:30', null, IL, true).time, /^15:/);
+  assert.equal(nextReminder(thursday, '09:00', null, IL, false).daysAhead, 1);
+  assert.equal(nextReminder(at('2027-01-01T15:00Z'), '20:30', null, IL, false).weekday, 0);
+  assert.deepEqual(nextReminder(thursday, '10:00', 3, IL, false), { daysAhead: 6, weekday: 3, time: '10:00' });
+});
+
+const SHEMOT = { key: 'shemot', hebrew: 'שמות' };
+const TUESDAY = at('2026-12-29T18:31Z');
+const daysAgo = (days, from = TUESDAY) => new Date(from.getTime() - days * 86_400_000).toISOString();
+const person = (more = {}) => ({
+  time: '20:30', zone: IL, weekday: null, onSince: daysAgo(100), lastText: null,
+  lastSentAt: daysAgo(1), lastStudyAt: daysAgo(1), streak: 0, groupToday: 0, done: [], ...more,
+});
+/** Every text that can come out */
+const all = (who, now = TUESDAY, parasha = SHEMOT) => {
+  const ids = new Set();
+  for (let i = 0; i < 40; i++) ids.add(chooseReminder(now, person(who), parasha, () => (i % 20) / 20)?.id ?? null);
+  return [...ids].sort();
+};
+
+test('a text for each situation', () => {
+  assert.deepEqual(all(), ['daily', 'fixed', 'fixedTimes', 'whenFree', 'worldToCome']);
+  assert.deepEqual(all({ lastSentAt: null }), ['first']);
+  assert.deepEqual(all({ streak: 5, groupToday: 3 }), ['group', 'streak']);
+  assert.ok(!all({ streak: 5, lastText: 'streak' }).includes('streak'));
+  assert.deepEqual(all({ groupToday: 1, lastText: 'daily' }), ['fixed', 'fixedTimes', 'whenFree', 'worldToCome']);
+  assert.deepEqual(all({ lastStudyAt: daysAgo(2) }), ['allGood', 'ifNotNow', 'inHand']);
+  assert.deepEqual(all({ lastStudyAt: daysAgo(5) }), ['knocking', 'notHurt', 'notToFinish', 'onkelos', 'whereAreYou']);
+  assert.deepEqual(all({ done: [{ parasha: 'shemot', aliyah: 3, at: daysAgo(0) }] }), [null]);
+});
+
+test('Shabbat is not a missed day, and Sunday opens the parasha', () => {
+  const sunday = at('2026-12-27T18:31Z');
+  assert.deepEqual(all({ lastStudyAt: '2026-12-25T10:00Z' }, sunday), ['newParasha']);
+  // Friday was missed: nothing about "yesterday", which was Shabbat
+  assert.deepEqual(all({ lastStudyAt: '2026-12-24T10:00Z' }, sunday), ['inHand', 'whenFree', 'worldToCome']);
+});
+
+test('one aliyah to the end of the parasha', () => {
+  const friday = at('2027-01-01T11:01Z');
+  const done = [1, 2, 3, 4, 5, 6].map((aliyah) => ({ parasha: 'shemot', aliyah, at: '2026-12-31T10:00Z' }));
+  const choice = chooseReminder(friday, person({ done, lastStudyAt: '2026-12-31T10:00Z' }), SHEMOT);
+  assert.equal(choice.id, 'almost');
+  assert.equal(fill(PUSH_TEXTS.almost.body, choice.values), 'נשאר רק שביעי, וסיימת את פרשת שמות.');
+});
+
+test('fewer reminders after a quiet week, one last after a month, and again after a study', () => {
+  assert.deepEqual(all({ lastStudyAt: daysAgo(9) }), [null]);
+  const quiet = { lastStudyAt: daysAgo(13), lastSentAt: daysAgo(7) };
+  assert.deepEqual(all(quiet), ['eaten', 'longTime', 'past', 'savedPlace']);
+  assert.deepEqual(all({ lastStudyAt: daysAgo(34), lastSentAt: daysAgo(7) }), ['last']);
+  assert.deepEqual(all({ lastStudyAt: daysAgo(50), lastSentAt: daysAgo(16), lastText: 'last' }), [null]);
+  assert.ok(!all({ lastStudyAt: daysAgo(1), lastSentAt: daysAgo(16), lastText: 'last' }).includes(null));
+  // Turned on again, without a study yet
+  assert.ok(!all({ lastStudyAt: daysAgo(50), onSince: daysAgo(1), lastText: 'last' }).includes(null));
+});
+
+test('once a week: until everything that is open was studied', () => {
+  const friday = at('2027-01-01T08:01Z');
+  const weekly = (more) => ({ weekday: 5, time: '10:00', lastStudyAt: '2026-12-25T10:00Z', lastSentAt: '2026-12-25T08:00Z', ...more });
+  assert.ok(isDue(friday, person(weekly())));
+  assert.ok(!isDue(at('2026-12-31T08:01Z'), person(weekly())));
+  assert.deepEqual(all(weekly(), friday), ['weekly', 'weeklyQuote']);
+  assert.deepEqual(all(weekly({ lastStudyAt: '2026-12-18T10:00Z' }), friday), ['weeklyMissed']);
+  const done = [2, 3, 4, 5, 6, 7].map((aliyah) => ({ parasha: 'shemot', aliyah, at: '2026-12-31T10:00Z' }));
+  assert.ok(!all(weekly({ done }), friday).includes(null));
+  assert.deepEqual(all(weekly({ done: [...done, { ...done[0], aliyah: 1 }] }), friday), [null]);
+});
+
+test('without the parasha, no text is sent with a hole in it', () => {
+  const cases = [{}, { lastSentAt: null }, { lastStudyAt: daysAgo(5) }, { lastStudyAt: daysAgo(13), lastSentAt: daysAgo(7) }, { weekday: 2 }, { streak: 4, groupToday: 2 }];
+  for (const parasha of [null, SHEMOT]) {
+    for (const who of cases) {
+      for (let i = 0; i < 10; i++) {
+        const { id, values } = chooseReminder(TUESDAY, person(who), parasha, () => i / 10);
+        assert.doesNotMatch(fill(PUSH_TEXTS[id].title + PUSH_TEXTS[id].body, values), /[{}]/, id);
+      }
+    }
+  }
 });

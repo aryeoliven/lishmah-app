@@ -83,7 +83,7 @@ npm run dev            # local dev server
 npm run typecheck      # tsc -b (the only type check; the build does not check types)
 npm run check:design   # only design values from docs/design.md (compares with origin/main)
 npm run test:design    # tests of the design check itself
-npm run test:reminders # when reminders are sent: hours, Shabbat, holidays (needs Node 22.18+)
+npm run test:reminders # when reminders are sent and which text: hours, Shabbat, holidays, quiet days (needs Node 22.18+)
 npm run build          # vite build -> dist/
 npm run preview        # serve the built app
 ```
@@ -142,13 +142,14 @@ Tables:
 - `shop_views`: how often each user opened the shop, a prize or a filter, per day. Not readable by clients: written by `log_shop_view`, read through `get_admin_shop`.
 - `invite_shares`: one row per invite a user opened in WhatsApp or copied (`target` group/app); clients can only insert their own. `invite_rewards`: one row per friend who joined through a link (`inviter_id`, `pearls`, `claimed_at`), written by `log_visit`, not readable by clients. Both are shown through `get_admin_usage`.
 - `shop_notify`: users who asked for an email when the shop opens; each user can read, add and remove only their own row. Admins get the addresses through `get_shop_notify_emails`. The app sends no email itself.
-- `reminder_settings` (hour, time zone, on or off), `push_subscriptions` (the phones that agreed), `reminder_events` (each step, for the statistics), `app_handoffs` (hashes of one-time sign-in codes): the daily reminders. None is readable by clients: only through the RPCs below and the edge functions. Two texts of `HE.reminders` (`pushTitle`, `pushBody`) are also written in `send-reminders`.
+- `app_notify`: users who do not want the browser's notifications and asked for an email when the app has its own. Written by `set_app_notify`; admins get the addresses through `get_app_notify_emails`. When a native app with its own notifications is built, remind Shira of this list and of the email.
+- `reminder_settings` (hour, weekday or every day, time zone, on or off, last text), `push_subscriptions` (the phones that agreed), `reminder_events` (each step, for the statistics), `app_handoffs` (hashes of one-time sign-in codes): the daily reminders. None is readable by clients: only through the RPCs below and the edge functions. The texts of the notifications are in `src/i18n/reminderTexts.ts`, which `send-reminders` imports too; `choose.ts` there decides who gets which.
 - `app_texts`: the admins' text edits (`key` is the path in `HE`, `value`). Everyone reads, also signed out; only admins write, in the `AdminPanel` texts tab. A text without a row uses the code.
 - `app_settings`: single row `id = 1`, global settings (pearl amounts) edited from `AdminPanel`.
 
 Pearls: only the database changes `profiles.pearls_balance`. Triggers on `aliyah_progress`, `parasha_chests` and `shabbat_note_rewards`, and the RPCs `claim_chavura_chest` and `claim_invite_rewards`, count them with the amounts in `app_settings`; a balance or an amount sent by the app is ignored. A new way to earn pearls goes through `grant_pearls` with a new `source`, never through an update from the app.
 A new table: `revoke all ... from anon, authenticated` and grant back only what the app needs, per column for updates. A new `security definer` function: revoke execute from `public, anon, authenticated` and grant only to whoever calls it.
 
-RPCs: `create_chavura`, `join_chavura_by_code`, `leave_chavura`, `claim_chavura_chest`, `get_chavura_weekly_dashboard`, `log_visit`, `claim_invite_rewards` (adds waiting invite pearls to the caller's balance), `get_admin_usage` and `get_admin_about_usage` (admins only), `log_shop_view`, `get_admin_shop`, `get_shop_notify_emails` (admins only), `get_my_reminder`, `save_reminder`, `stop_reminder`, `forget_push`, `log_reminder_event`, `get_admin_reminders` (admins only). For the edge functions only: `get_reminder_candidates`, `claim_reminders`, `is_reminders_job`, `get_push_keys`, `save_push_keys`. Internal: `user_context`, `grant_pearls`.
+RPCs: `create_chavura`, `join_chavura_by_code`, `leave_chavura`, `claim_chavura_chest`, `get_chavura_weekly_dashboard`, `log_visit`, `claim_invite_rewards` (adds waiting invite pearls to the caller's balance), `get_admin_usage` and `get_admin_about_usage` (admins only), `log_shop_view`, `get_admin_shop`, `get_shop_notify_emails` (admins only), `get_my_reminder`, `save_reminder`, `stop_reminder`, `forget_push`, `log_reminder_event`, `set_app_notify`, `get_admin_reminders` and `get_app_notify_emails` (admins only). For the edge functions only: `get_reminder_candidates`, `claim_reminders`, `is_reminders_job`, `get_push_keys`, `save_push_keys`. Internal: `user_context`, `grant_pearls`.
 Invite links carry `?join=<code>&by=<first 8 characters of the inviter's id>`, or `?by=` alone for an invite without a group; `src/utils/visitOrigin.ts` saves them before the app strips the address.
 Storage bucket: `avatars` (WebP or JPEG up to 1 MB; opened by address, cannot be listed).

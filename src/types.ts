@@ -298,18 +298,24 @@ export interface AdminUsage {
   firstStudy: FirstStudyAnswers[] | null;
 }
 
-/** Built by the `get_admin_reminders` database function. The last three count reminders, the rest people. */
+/** Built by the `get_admin_reminders` database function. `sent`, `opened` and `studied` count reminders, the rest people. */
 export interface AdminReminderStats {
   onNow: number;
+  weekly: number;
   offered: number;
   turnedOn: number;
   turnedOff: number;
   blocked: number;
+  /** Turned notifications off outside the app, and turned them on again */
+  lost: number;
+  regained: number;
   homeScreen: number;
   resumed: number;
   sent: number;
   opened: number;
   studied: number;
+  /** By text, a key of PUSH_TEXTS */
+  texts: { id: string; sent: number; opened: number; studied: number }[];
 }
 
 /** Built by the `get_admin_shop` database function. */

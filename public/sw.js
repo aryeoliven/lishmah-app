@@ -173,19 +173,21 @@ self.addEventListener('push', (event) => {
       dir: 'rtl',
       // Yesterday's reminder, if it is still there, gives its place to this one
       tag: 'daily-reminder',
+      data: { id: text.id || '' },
     })
   );
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const id = event.notification.data?.id ?? '';
   event.waitUntil(
     self.clients
       .matchAll({ type: 'window', includeUncontrolled: true })
       .then((windows) => {
         // An open app only comes to the front, because it may be in the middle of learning
-        if (windows.length === 0) return self.clients.openWindow('/?from=reminder');
-        windows[0].postMessage({ type: 'reminder-opened' });
+        if (windows.length === 0) return self.clients.openWindow(`/?from=reminder&text=${encodeURIComponent(id)}`);
+        windows[0].postMessage({ type: 'reminder-opened', text: id });
         return windows[0].focus();
       })
   );

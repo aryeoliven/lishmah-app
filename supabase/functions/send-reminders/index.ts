@@ -1,9 +1,11 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import webpush from 'npm:web-push@3.6.7';
-import { hasStudyLeft, isTime, parashaKey, type Completed } from './schedule.ts';
+import { PUSH_TEXTS } from '../../../src/i18n/reminderTexts.ts';
+import { chooseReminder, fill, isDue, type Choice, type Parasha, type Person } from './choose.ts';
+import { parashaKey } from './schedule.ts';
 
 /**
- * Sends the daily study reminders. A job in the database calls it every 5 minutes
+ * Sends the study reminders. A job in the database calls it every 5 minutes
  * (supabase/migrations/20261230100100_reminders_job.sql). Setup: supabase/functions/README.md.
  */
 
@@ -12,19 +14,11 @@ interface Phone {
   p256dh: string;
   auth: string;
 }
-interface Candidate {
+interface Candidate extends Person {
   userId: string;
-  time: string;
-  zone: string;
-  done: Completed[];
   phones: Phone[];
 }
 
-/** The same as HE.reminders in the app. The admins' edits, in app_texts, win over it. */
-const TEXTS = {
-  'reminders.pushTitle': 'הלימוד של היום מחכה לך',
-  'reminders.pushBody': 'כמה דקות, ועוד מדרגה בהר מאחוריך.',
-};
 /** Who the browsers' services can write to about our notifications: the app's public mailbox */
 const CONTACT = 'mailto:lishmaapp@gmail.com';
 /** After these the phone gets nothing: a reminder from the morning is no use at night */
@@ -44,7 +38,7 @@ async function call<T>(name: string, args?: Record<string, unknown>): Promise<T>
 }
 
 /** The parasha of this week, from the same place as the app. Null when it cannot be read. */
-async function fetchParasha(): Promise<string | null> {
+async function fetchParasha(): Promise<Parasha | null> {
   try {
     const response = await fetch('https://www.sefaria.org/api/calendars?diaspora=0', {
       signal: AbortSignal.timeout(8000),
@@ -52,8 +46,9 @@ async function fetchParasha(): Promise<string | null> {
     const { calendar_items: items } = await response.json();
     const name = items.find(
       (item: { title?: { en?: string } }) => item.title?.en === 'Parashat Hashavua'
-    )?.displayValue?.en;
-    return name ? parashaKey(name) : null;
+    )?.displayValue;
+    if (!name?.en || !name.he) return null;
+    return { key: parashaKey(name.en), hebrew: name.he.replace(/^(פרשת|פָּרָשַׁת)\s+/u, '').trim() };
   } catch {
     return null;
   }
@@ -112,30 +107,36 @@ Deno.serve(async (request) => {
 
     const keys = await pushKeys();
     const now = new Date();
-    const timely = (await call<Candidate[]>('get_reminder_candidates')).filter((c) =>
-      isTime(now, c.time, c.zone)
-    );
+    const timely = (await call<Candidate[]>('get_reminder_candidates')).filter((c) => isDue(now, c));
     const parasha = timely.length > 0 ? await fetchParasha() : null;
-    const due = timely.filter((c) => hasStudyLeft(now, c.done, parasha));
+    const due = timely.flatMap((person) => {
+      const choice = chooseReminder(now, person, parasha);
+      return choice ? [{ ...person, choice }] : [];
+    });
     if (due.length === 0) return Response.json({ sent: 0 });
 
-    const { data: edits } = await db.from('app_texts').select('key, value').in('key', Object.keys(TEXTS));
-    const texts = { ...TEXTS, ...Object.fromEntries((edits ?? []).map((e) => [e.key, e.value])) };
-    const payload = JSON.stringify({
-      title: texts['reminders.pushTitle'],
-      body: texts['reminders.pushBody'],
-    });
+    // The admins' edits win over the code
+    const { data: edits } = await db.from('app_texts').select('key, value').like('key', 'reminders.push.%');
+    const edited = new Map((edits ?? []).map((e) => [e.key, e.value as string]));
+    const payloadOf = ({ id, values }: Choice) => {
+      const text = (part: 'title' | 'body') =>
+        fill(edited.get(`reminders.push.${id}.${part}`) ?? PUSH_TEXTS[id][part], values);
+      return JSON.stringify({ id, title: text('title'), body: text('body') });
+    };
 
     const claimed = new Set(
       await call<string[]>('claim_reminders', { p_users: due.map((c) => c.userId) })
     );
     const waiting = due.filter((c) => claimed.has(c.userId));
-    const sent: { user_id: string; kind: 'sent' }[] = [];
+    const sent: { user_id: string; kind: 'sent'; text_id: string }[] = [];
     for (let i = 0; i < waiting.length; i += AT_ONCE) {
       await Promise.all(
-        waiting.slice(i, i + AT_ONCE).map(async ({ userId, phones }) => {
+        waiting.slice(i, i + AT_ONCE).map(async ({ userId, phones, choice }) => {
+          const payload = payloadOf(choice);
           const results = await Promise.all(phones.map((phone) => push(phone, payload, keys)));
-          if (results.includes(true)) sent.push({ user_id: userId, kind: 'sent' });
+          if (!results.includes(true)) return;
+          sent.push({ user_id: userId, kind: 'sent', text_id: choice.id });
+          await db.from('reminder_settings').update({ last_text: choice.id }).eq('user_id', userId);
         })
       );
     }

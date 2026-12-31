@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { HE } from '../i18n/he';
 import type {
-  AdminReminderStats,
   AdminUsage,
   LearningWay,
   StudyLiked,
@@ -11,6 +10,7 @@ import type {
 } from '../types';
 import { formatDateKey } from '../utils/dateKey';
 import { toHebrewNumeral } from '../utils/hebrewNum';
+import { AdminReminderCard } from './AdminReminderCard';
 
 const T = HE.admin.feedbackTab;
 
@@ -20,18 +20,6 @@ const FREQUENCIES: UsageFrequency[] = [
   'monthly',
   'new',
   'dormant',
-];
-const REMINDERS: (keyof AdminReminderStats)[] = [
-  'onNow',
-  'offered',
-  'turnedOn',
-  'turnedOff',
-  'blocked',
-  'homeScreen',
-  'resumed',
-  'sent',
-  'opened',
-  'studied',
 ];
 const SOURCES: UsageSource[] = ['invite', 'link', 'direct', 'unknown'];
 
@@ -142,7 +130,7 @@ export function BarList({
   );
 }
 
-function NumberList({ rows }: { rows: [string, string | number][] }) {
+export function NumberList({ rows }: { rows: [string, string | number][] }) {
   return (
     <dl className="flex flex-col gap-2 text-14">
       {rows.map(([label, value]) => (
@@ -293,14 +281,7 @@ export function AdminUsageView({ usage }: { usage: AdminUsage }) {
           }))}
         />
       </Card>
-      <Card title={T.reminders.title}>
-        <NumberList
-          rows={REMINDERS.map((key) => [
-            T.reminders[key],
-            usage.reminders?.[key] ?? T.notRecorded,
-          ])}
-        />
-      </Card>
+      <AdminReminderCard stats={usage.reminders} />
       <Card title={T.aboutTitle}>
         <NumberList rows={about} />
       </Card>

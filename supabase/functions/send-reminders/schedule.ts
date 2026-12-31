@@ -94,7 +94,9 @@ export function sendMinute(now: Date, time: string, zone: string): number | null
   const chosen = hours * 60 + minutes;
   if (!isRestDay(new Date(today.getTime() + DAY_MS), zone)) return chosen;
   const evening = sunset(now, zone);
-  return Math.min(chosen, evening === null ? FALLBACK_CUTOFF_MIN : evening - BEFORE_SUNSET_MIN);
+  const cutoff = evening === null ? FALLBACK_CUTOFF_MIN : evening - BEFORE_SUNSET_MIN;
+  // A round hour, as the job runs every 5 minutes and the settings screen shows it
+  return Math.min(chosen, Math.floor(cutoff / 5) * 5);
 }
 
 /** Whether today's reminder goes out now */
@@ -106,6 +108,51 @@ export function isTime(now: Date, time: string, zone: string): boolean {
   return minute >= at && minute < at + WINDOW_MIN;
 }
 
+/**
+ * Whether a weekly reminder belongs to today. When the chosen day is a holiday, it comes on the
+ * last regular day before it.
+ */
+export function isWeeklyDay(now: Date, weekday: number, zone: string): boolean {
+  const today = wallClock(now, zone);
+  const ahead = (weekday - today.getUTCDay() + 7) % 7;
+  if (isRestDay(today, zone)) return false;
+  for (let i = 1; i <= ahead; i++) {
+    if (!isRestDay(new Date(today.getTime() + i * DAY_MS), zone)) return false;
+  }
+  return true;
+}
+
+/** When the next one comes, for the settings screen: 0 is today. Null when nothing is near. */
+export function nextReminder(
+  now: Date,
+  time: string,
+  weekday: number | null,
+  zone: string,
+  notToday: boolean
+): { daysAhead: number; weekday: number; time: string } | null {
+  const wall = wallClock(now, zone);
+  for (let daysAhead = 0; daysAhead <= 21; daysAhead++) {
+    const day = new Date(now.getTime() + daysAhead * DAY_MS);
+    const minute = sendMinute(day, time, zone);
+    if (minute === null || (weekday !== null && !isWeeklyDay(day, weekday, zone))) continue;
+    if (daysAhead === 0 && (notToday || minute <= wall.getUTCHours() * 60 + wall.getUTCMinutes())) {
+      continue;
+    }
+    const two = (value: number) => String(value).padStart(2, '0');
+    return {
+      daysAhead,
+      weekday: wallClock(day, zone).getUTCDay(),
+      time: `${two(Math.floor(minute / 60))}:${two(minute % 60)}`,
+    };
+  }
+  return null;
+}
+
+/** Midnight of a moment's day in Israel: the app's day, for everyone */
+export function israelDay(moment: Date): Date {
+  return new Date(wallClock(moment, 'Asia/Jerusalem').setUTCHours(0, 0, 0, 0));
+}
+
 export interface Completed {
   parasha: string;
   aliyah: number;
@@ -114,19 +161,26 @@ export interface Completed {
 }
 
 /**
- * Whether the aliyah of today still waits. The app's day is the day in Israel, for everyone.
- * `parasha` is this week's; when it is not known, whatever was completed since Sunday counts.
+ * The aliyot that are open and still wait: today's, or for a weekly reminder all of the week's.
+ * The app's day is the day in Israel, for everyone. `parasha` is this week's; when it is not
+ * known, whatever was completed since Sunday counts.
  */
-export function hasStudyLeft(now: Date, done: Completed[], parasha: string | null): boolean {
-  const day = wallClock(now, 'Asia/Jerusalem').getUTCDay();
+export function aliyotLeft(
+  now: Date,
+  done: Completed[],
+  parasha: string | null,
+  wholeWeek = false
+): number[] {
+  const today = israelDay(now);
+  const day = today.getUTCDay();
   const isThisWeek = (item: Completed) =>
     parasha !== null
       ? item.parasha === parasha
-      : (wallClock(now, 'Asia/Jerusalem').setUTCHours(0, 0, 0, 0) -
-          wallClock(new Date(item.at), 'Asia/Jerusalem').setUTCHours(0, 0, 0, 0)) / DAY_MS <= day;
+      : (today.getTime() - israelDay(new Date(item.at)).getTime()) / DAY_MS <= day;
   const completed = done.filter(isThisWeek).map((item) => item.aliyah);
-  const today = day >= 5 ? [6, 7] : [day + 1];
-  return today.some((aliyah) => !completed.includes(aliyah));
+  const last = day >= 5 ? 7 : day + 1;
+  const first = wholeWeek ? 1 : day >= 5 ? 6 : last;
+  return [1, 2, 3, 4, 5, 6, 7].filter((n) => n >= first && n <= last && !completed.includes(n));
 }
 
 /** The same key as `normalizeParashaKey` in src/services/sefaria.ts */

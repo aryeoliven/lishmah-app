@@ -21,6 +21,55 @@ export function getPushSupport(): PushSupport {
   return Notification.permission === 'denied' ? 'blocked' : 'ready';
 }
 
+const PUSH_KEY = 'lishmah:push';
+
+/**
+ * What this phone remembers: 'on' once notifications were agreed to on it, and 'told' after we
+ * said that they are off now. A phone that never agreed has nothing, and is not asked about it.
+ */
+function remembered(): string | null {
+  try {
+    return localStorage.getItem(PUSH_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function remember(value: 'on' | 'told' | null): void {
+  try {
+    if (value) localStorage.setItem(PUSH_KEY, value);
+    else localStorage.removeItem(PUSH_KEY);
+  } catch {
+    // Private mode: this phone will not notice when they are turned off
+  }
+}
+
+export const isPushAllowed = (): boolean =>
+  'Notification' in window && Notification.permission === 'granted';
+
+/**
+ * Notifications were turned off on this phone, for the app or for the whole browser. Chrome on
+ * Android reports both the same way.
+ */
+export const isPushOff = (): boolean =>
+  'Notification' in window &&
+  Notification.permission !== 'granted' &&
+  (Notification.permission === 'denied' || remembered() !== null);
+
+/** Off since the last time we looked, and the user was not told yet */
+export const isPushNewlyOff = (): boolean => isPushOff() && remembered() === 'on';
+export const markPushTold = (): void => remember('told');
+
+/** Where the notifications are turned on: each place has another way there */
+export type PushPlace = 'iphone' | 'androidApp' | 'chrome' | 'browser';
+export function getPushPlace(): PushPlace {
+  if (isIosDevice()) return 'iphone';
+  const agent = navigator.userAgent;
+  if (!/Android/i.test(agent)) return 'browser';
+  if (isRunningStandalone()) return 'androidApp';
+  return /Chrome\//.test(agent) && !/EdgA|OPR|SamsungBrowser/.test(agent) ? 'chrome' : 'browser';
+}
+
 /** The phone's own question. An iPhone shows it only right after a tap, so call this first. */
 export async function askForNotifications(): Promise<boolean> {
   return (await Notification.requestPermission()) === 'granted';
@@ -36,6 +85,7 @@ export async function subscribeToPush(): Promise<PushSubscription> {
   await navigator.serviceWorker.register('/sw.js');
   const { pushManager } = await navigator.serviceWorker.ready;
   const options = { userVisibleOnly: true, applicationServerKey: keyBytes() };
+  remember('on');
   try {
     return await pushManager.subscribe(options);
   } catch (error) {
@@ -55,6 +105,7 @@ export function getPushKeys(subscription: PushSubscription): { p256dh: string; a
 
 /** Returns the address that was let go, or null when there was none */
 export async function unsubscribeFromPush(): Promise<string | null> {
+  remember(null);
   if (!('serviceWorker' in navigator)) return null;
   const registration = await navigator.serviceWorker.getRegistration();
   const subscription = await registration?.pushManager?.getSubscription();
@@ -63,27 +114,29 @@ export async function unsubscribeFromPush(): Promise<string | null> {
   return subscription.endpoint;
 }
 
-let openedByReminder = false;
+/** The id of the text that was tapped, or '' when it had none */
+let openedByReminder: string | null = null;
 
 /** Before the app renders: remembers that a reminder opened it, and cleans the address */
 export function captureReminderOpening(): void {
   const url = new URL(window.location.href);
   if (url.searchParams.get('from') !== 'reminder') return;
-  openedByReminder = true;
+  openedByReminder = url.searchParams.get('text') ?? '';
   url.searchParams.delete('from');
+  url.searchParams.delete('text');
   window.history.replaceState(window.history.state, '', url);
 }
 
 /** Runs once for every reminder that was tapped: the one that opened the app, and later ones */
-export function onReminderOpened(count: () => void): () => void {
-  if (openedByReminder) {
-    openedByReminder = false;
-    count();
+export function onReminderOpened(open: (textId: string) => void): () => void {
+  if (openedByReminder !== null) {
+    open(openedByReminder);
+    openedByReminder = null;
   }
   const { serviceWorker } = navigator;
   if (!serviceWorker) return () => undefined;
   const listen = (event: MessageEvent) => {
-    if (event.data?.type === 'reminder-opened') count();
+    if (event.data?.type === 'reminder-opened') open(event.data.text ?? '');
   };
   serviceWorker.addEventListener('message', listen);
   return () => serviceWorker.removeEventListener('message', listen);

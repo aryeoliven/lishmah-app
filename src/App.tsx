@@ -9,6 +9,7 @@ import { FeedbackModal } from './components/FeedbackModal';
 import { FirstStudyModal } from './components/FirstStudyModal';
 import { InviteModal } from './components/InviteModal';
 import { ReminderModal } from './components/ReminderModal';
+import { describePlan } from './components/ReminderSettings';
 import { InviteRewardNotice } from './components/InviteRewardNotice';
 import { FlyingPearls, type ViewportPoint } from './components/FlyingPearls';
 import { OfflineScreen } from './components/OfflineScreen';
@@ -16,6 +17,7 @@ import { ParashaArchiveDrawer } from './components/ParashaArchiveDrawer';
 import { ParashaBanner } from './components/ParashaBanner';
 import { QuizScreen } from './components/QuizScreen';
 import { ShabbatChestModal } from './components/ShabbatChestModal';
+import { Toast } from './components/ui';
 import { ShkoyachPopup } from './components/ShkoyachPopup';
 import { ShopScreen } from './components/ShopScreen';
 import { SteppingPath } from './components/SteppingPath';
@@ -82,6 +84,7 @@ import {
 import { setAppBusyCheck } from './utils/appUpdate';
 import { noteStudyCompleted, takeFirstStudyPopup } from './utils/firstStudy';
 import { getTodayIsraelDate } from './utils/streak';
+import { isPushOff } from './utils/push';
 import { useReminder } from './utils/useReminder';
 
 type AppMode = 'home' | 'study' | 'quiz';
@@ -222,7 +225,17 @@ export function App() {
     setReminder,
     open: reminderOpen,
     setOpen: setReminderOpen,
+    isLost: isReminderLost,
+    openLost: openLostReminder,
+    wantsStudy,
+    studyOpened,
   } = useReminder(isPasswordRecovery ? null : activeUserId);
+  const [reminderToast, setReminderToast] = useState<string | null>(null);
+  useEffect(() => {
+    if (!reminderToast) return;
+    const timer = window.setTimeout(() => setReminderToast(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [reminderToast]);
   appBusyRef.current =
     mode !== 'home' ||
     feedbackScreen !== null ||
@@ -996,10 +1009,53 @@ export function App() {
     reminderOpen === null;
   useEffect(() => {
     if (!activeUserId || !canOpenByItself) return;
+    // Someone who came to learn learns first
+    if (wantsStudy) return;
+    if (isReminderLost) {
+      openLostReminder();
+      return;
+    }
     const popup = takeFirstStudyPopup(activeUserId);
     if (popup === 'feedback') setFirstStudyOpen(true);
     if (popup === 'invite') setInviteOpen(true);
-  }, [activeUserId, canOpenByItself]);
+  }, [activeUserId, canOpenByItself, wantsStudy, isReminderLost, openLostReminder]);
+
+  const currentWeekRecords = progress.parashaProgress[currentWeekKey] ?? {};
+  const todayStep = getPrimaryActiveAliyah(currentWeekRecords);
+  const isTodayStudied = currentWeekRecords[todayStep]?.completed === true;
+
+  // A tapped reminder goes straight to the study. Once a week, it begins with whatever is first.
+  useEffect(() => {
+    if (!wantsStudy || !currentWeekParasha || showAuthGate) return;
+    // Without the calendar it would open the wrong parasha
+    if (mode !== 'home' || currentWeekParasha.isFallback) {
+      studyOpened();
+      return;
+    }
+    if (activeTab !== 'path') setActiveTab('path');
+    if (selectedPastParasha) setSelectedPastParasha(null);
+    if (activeTab !== 'path' || selectedPastParasha || !canOpenByItself || !reminder) return;
+    studyOpened();
+    const step =
+      reminder.weekday === null
+        ? todayStep
+        : ALL_SEVEN_STEPS.find((s) => s <= maxUnlockedStep && !currentWeekRecords[s]?.completed);
+    if (step && !currentWeekRecords[step]?.completed) handleSelectStep(step);
+  }, [
+    wantsStudy,
+    studyOpened,
+    currentWeekParasha,
+    showAuthGate,
+    mode,
+    activeTab,
+    selectedPastParasha,
+    canOpenByItself,
+    reminder,
+    todayStep,
+    maxUnlockedStep,
+    currentWeekRecords,
+    handleSelectStep,
+  ]);
 
   const showOffline =
     offline && activeTab === 'path' && currentWeekParasha !== null;
@@ -1110,10 +1166,16 @@ export function App() {
       {reminder && reminderOpen && !showAuthGate && (
         <ReminderModal
           reminder={reminder}
-          resumed={reminderOpen === 'resumed'}
+          opening={reminderOpen}
+          studiedToday={isTodayStudied}
           onChange={setReminder}
+          onSaved={setReminderToast}
           onClose={() => setReminderOpen(null)}
         />
+      )}
+
+      {reminderToast && (
+        <Toast onClose={() => setReminderToast(null)}>{reminderToast}</Toast>
       )}
 
       {activeUserId && !showAuthGate && mode === 'home' && (
@@ -1198,7 +1260,13 @@ export function App() {
                   onOpenReminders={
                     reminder ? () => setReminderOpen('asked') : undefined
                   }
-                  reminderTime={reminder?.on ? reminder.time : null}
+                  reminderNote={
+                    !reminder?.on || !reminder.time
+                      ? HE.reminders.menuOff
+                      : isPushOff()
+                        ? HE.reminders.menuLost
+                        : describePlan({ time: reminder.time, weekday: reminder.weekday })
+                  }
                   invitePearls={appSettings.invitePearls}
                   onUploadAvatar={handleUploadAvatar}
                   onRemoveAvatar={handleRemoveAvatar}
