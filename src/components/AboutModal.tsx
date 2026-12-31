@@ -8,7 +8,7 @@ import { Button, LinkButton, Modal } from './ui';
 const DOC_KEYS = Object.keys(HE.legal.docs) as LegalDocKey[];
 
 interface AboutModalProps {
-  userId: string;
+  userId: string | null;
   onOpenFeedback: () => void;
   onClose: () => void;
 }
@@ -17,7 +17,7 @@ export function AboutModal({ userId, onOpenFeedback, onClose }: AboutModalProps)
   const [doc, setDoc] = useState<LegalDocKey | null>(null);
 
   useEffect(() => {
-    void logAboutOpen(userId);
+    if (userId) void logAboutOpen(userId);
   }, [userId]);
 
   if (doc) return <LegalDocModal doc={doc} onClose={() => setDoc(null)} />;

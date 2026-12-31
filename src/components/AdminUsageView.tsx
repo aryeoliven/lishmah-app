@@ -246,14 +246,18 @@ export function AdminUsageView({ usage }: { usage: AdminUsage }) {
                 value: firstStudy.filter((answer) => answer.liked === key).length,
               }))}
             />
-            <h4 className="text-14 text-ink-soft">{HE.firstStudy.savedWay}</h4>
-            <BarList
-              rows={(Object.keys(HE.firstStudy.ways) as LearningWay[]).map((key) => ({
-                id: key,
-                label: HE.firstStudy.ways[key],
-                value: firstStudy.filter((answer) => answer.way === key).length,
-              }))}
-            />
+            {firstStudy.some((answer) => answer.way) && (
+              <>
+                <h4 className="text-14 text-ink-soft">{T.learningWayTitle}</h4>
+                <BarList
+                  rows={(Object.keys(T.learningWays) as LearningWay[]).map((key) => ({
+                    id: key,
+                    label: T.learningWays[key],
+                    value: firstStudy.filter((answer) => answer.way === key).length,
+                  }))}
+                />
+              </>
+            )}
           </>
         )}
       </Card>

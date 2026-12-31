@@ -54,6 +54,8 @@ const ALIYOT = [1, 2, 3, 4, 5, 6, 7];
 
 interface ChavuraScreenProps {
   userId: string | null;
+  /** Without a chavura yet: which form opens first */
+  startAt?: 'join' | 'create';
   isLocalMode: boolean;
   currentWeekParasha: ParashaCalendarData;
   appSettings: AppSettingsConfig;
@@ -76,6 +78,7 @@ interface ChavuraScreenProps {
 
 export function ChavuraScreen({
   userId,
+  startAt,
   isLocalMode,
   currentWeekParasha,
   appSettings,
@@ -499,6 +502,7 @@ export function ChavuraScreen({
     return (
       <>
         <ChavuraEmptyState
+          startAt={startAt}
           onGroupEntered={(chavura, mode) => {
             if (chavura) {
               showToast(

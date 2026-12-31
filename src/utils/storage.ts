@@ -1,4 +1,5 @@
 import { HE } from '../i18n/he';
+import { isSupabaseConfigured } from '../lib/supabase';
 import type {
   AppSettingsConfig,
   CompletionEvaluation,
@@ -15,6 +16,8 @@ import {
 
 const LOCAL_STORAGE_KEY = 'kavius_user_progress_v1';
 const USER_STORAGE_PREFIX = 'kavius_cloud_user_v1_';
+/** Before signing up. Not the old key, which may hold trials from before there were accounts. */
+const GUEST_STORAGE_KEY = 'lishmah:guest-progress';
 const SETTINGS_CACHE_KEY = 'kavius_app_settings_v1';
 
 export const DEFAULT_APP_SETTINGS: AppSettingsConfig = {
@@ -45,10 +48,38 @@ export const DEFAULT_PROGRESS: UserProgress = {
   muted: false,
   showTaamim: false,
   fontSizeStep: 1,
+  translationMode: 'onkelos',
 };
 
 function getStorageKey(userId?: string | null): string {
-  return userId ? `${USER_STORAGE_PREFIX}${userId}` : LOCAL_STORAGE_KEY;
+  if (userId) return `${USER_STORAGE_PREFIX}${userId}`;
+  return isSupabaseConfigured ? GUEST_STORAGE_KEY : LOCAL_STORAGE_KEY;
+}
+
+/** Someone had an account on this device */
+export function hasUserOnDevice(): boolean {
+  try {
+    return Object.keys(localStorage).some((key) => key.startsWith(USER_STORAGE_PREFIX));
+  } catch {
+    return false;
+  }
+}
+
+/** What was done here without an account; `null` when there is nothing */
+export function readGuestProgress(): UserProgress | null {
+  try {
+    return localStorage.getItem(GUEST_STORAGE_KEY) === null ? null : loadUserProgress(null);
+  } catch {
+    return null;
+  }
+}
+
+export function clearGuestProgress(): void {
+  try {
+    localStorage.removeItem(GUEST_STORAGE_KEY);
+  } catch {
+    // Storage unavailable: there was nothing
+  }
 }
 
 function normalizeFontSizeStep(val: unknown): VerseFontSizeStep {
@@ -199,6 +230,10 @@ export function loadUserProgress(userId?: string | null): UserProgress {
       muted: Boolean(parsed.muted),
       showTaamim: Boolean(parsed.showTaamim),
       fontSizeStep: normalizeFontSizeStep(parsed.fontSizeStep),
+      translationMode:
+        parsed.translationMode === 'rashi' || parsed.translationMode === 'en'
+          ? parsed.translationMode
+          : 'onkelos',
     };
   } catch {
     return { ...DEFAULT_PROGRESS };
@@ -389,6 +424,7 @@ export function resetProgressForDev(
     muted: current.muted,
     showTaamim: current.showTaamim,
     fontSizeStep: current.fontSizeStep,
+    translationMode: current.translationMode,
   };
   saveUserProgress(next, userId);
   return next;

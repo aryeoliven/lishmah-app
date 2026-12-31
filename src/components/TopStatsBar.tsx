@@ -3,7 +3,7 @@ import type { RefObject } from 'react';
 import { HE } from '../i18n/he';
 import { playClick } from '../utils/sound';
 import { AccountDrawer, type AccountDrawerProps } from './AccountDrawer';
-import { MemberAvatar } from './MemberAvatar';
+import { GuestAvatar, MemberAvatar } from './MemberAvatar';
 import { BrandLogo, Button, IconButton, Kicker, Modal, StatButton } from './ui';
 
 interface TopStatsBarProps extends Omit<AccountDrawerProps, 'onClose' | 'displayName'> {
@@ -19,6 +19,8 @@ interface TopStatsBarProps extends Omit<AccountDrawerProps, 'onClose' | 'display
   closeSignal: number;
   /** Tapping the logo takes the user home */
   onBrandClick: () => void;
+  /** Without an account the pearls are not kept yet, and tapping them says so */
+  onKeepPearls?: () => void;
 }
 
 export function TopStatsBar({
@@ -31,6 +33,7 @@ export function TopStatsBar({
   impactNonce,
   closeSignal,
   onBrandClick,
+  onKeepPearls,
   ...account
 }: TopStatsBarProps) {
   const [open, setOpen] = useState<'streak' | 'pearls' | 'account' | null>(null);
@@ -69,7 +72,11 @@ export function TopStatsBar({
           icon="gem"
           iconSize={24}
           label={`${HE.stats.pearlsAria}: ${pearls}`}
-          onClick={() => show('pearls')}
+          onClick={() => {
+            if (pearls === 0 || !onKeepPearls) return show('pearls');
+            playClick();
+            onKeepPearls();
+          }}
         >
           <span key={impactNonce} className={impactNonce > 0 ? 'animate-pop' : ''}>
             {pearls}
@@ -80,7 +87,11 @@ export function TopStatsBar({
           aria-haspopup="dialog"
           onClick={() => show('account')}
         >
-          <MemberAvatar displayName={name} avatarUrl={account.avatarUrl} size={36} />
+          {account.onSignIn ? (
+            <GuestAvatar size={36} />
+          ) : (
+            <MemberAvatar displayName={name} avatarUrl={account.avatarUrl} size={36} />
+          )}
         </IconButton>
       </div>
 
@@ -106,7 +117,7 @@ export function TopStatsBar({
         <Modal onClose={close} label={HE.stats.pearlsAria} character="juggler" characterWidth={180}>
           <h2 className="text-30">{HE.stats.pearlsPopoverTitle(pearls)}</h2>
           <p className="mt-3 text-20">{HE.stats.pearlsPopoverDesc}</p>
-          {account.onOpenInvite && (
+          {account.onOpenInvite && !account.onSignIn && (
             <Button
               icon="gem"
               className="mt-6"

@@ -18,8 +18,8 @@ import {
   toggleMusicEnabled,
   toggleSfxEnabled,
 } from '../utils/sound';
-import { MemberAvatar } from './MemberAvatar';
-import { CardButton, Drawer, FileButton, FormError, Icon, LinkButton, Row, ToggleRow } from './ui';
+import { GuestAvatar, MemberAvatar } from './MemberAvatar';
+import { Button, CardButton, Drawer, FileButton, FormError, Icon, LinkButton, Row, ToggleRow } from './ui';
 
 export interface AccountDrawerProps {
   displayName: string;
@@ -37,6 +37,8 @@ export interface AccountDrawerProps {
   onUploadAvatar: (file: File) => Promise<boolean>;
   onRemoveAvatar: () => Promise<boolean>;
   onSignOut: () => void;
+  /** Only without an account: a button to sign in, in place of the name and the photo */
+  onSignIn?: () => void;
   onClose: () => void;
 }
 
@@ -55,6 +57,7 @@ export function AccountDrawer({
   onUploadAvatar,
   onRemoveAvatar,
   onSignOut,
+  onSignIn,
   onClose,
 }: AccountDrawerProps) {
   const [savingAvatar, setSavingAvatar] = useState(false);
@@ -95,6 +98,18 @@ export function AccountDrawer({
 
   return (
     <Drawer onClose={close} label={HE.account.buttonAria}>
+      {onSignIn ? (
+        <div className="mb-4 flex items-center gap-3.5">
+          <GuestAvatar size={60} />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-24 leading-tight">{HE.guest.menuTitle}</h2>
+            <p className="mt-1 text-15 text-ink-soft">{HE.guest.menuNote}</p>
+          </div>
+          <div className="shrink-0">
+            <Button onClick={leaveTo(onSignIn)}>{HE.guest.signInBtn}</Button>
+          </div>
+        </div>
+      ) : (
       <div className="mb-4 flex items-center gap-3.5">
         <MemberAvatar displayName={displayName} avatarUrl={avatarUrl} size={60} />
         <div className="min-w-0 flex-1">
@@ -120,6 +135,7 @@ export function AccountDrawer({
           )}
         </div>
       </div>
+      )}
       {avatarFailed && <FormError>{HE.account.avatarUploadError}</FormError>}
 
       {onOpenInvite && (
@@ -200,7 +216,9 @@ export function AccountDrawer({
           end={<Icon name="chevron-left" size={22} />}
         />
       )}
-      <Row icon="logout" label={HE.account.signOutBtn} onClick={leaveTo(onSignOut)} />
+      {!onSignIn && (
+        <Row icon="logout" label={HE.account.signOutBtn} onClick={leaveTo(onSignOut)} />
+      )}
     </Drawer>
   );
 }

@@ -36,6 +36,8 @@ interface SteppingPathProps {
   onOpenParashaChest: () => void;
   /** Left out when reminders are already on, or cannot be offered */
   onOfferReminder?: () => void;
+  /** Before the very first study, without an account: one line that invites to begin */
+  isFirstTime?: boolean;
 }
 
 /** `loading` shows the opening, `still` a picture, and `live` the 3D scene. */
@@ -90,6 +92,7 @@ export function SteppingPath({
   onSelectStep,
   onOpenParashaChest,
   onOfferReminder,
+  isFirstTime = false,
 }: SteppingPathProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<MountainScene | null>(null);
@@ -141,11 +144,13 @@ export function SteppingPath({
     }
     const { label } = HE.steps.aliyot[nextStep];
     if (!isActiveOpen) return HE.steps.catchUpBtn(label);
-    return isPastParasha ? HE.steps.studyDayBtn(label) : HE.steps.studyTodayBtn;
+    if (isPastParasha) return HE.steps.studyDayBtn(label);
+    return isFirstTime ? HE.steps.firstStudyBtn : HE.steps.studyTodayBtn;
   };
 
   /** After today's study: what opens tomorrow, or a good word when the whole parasha is done */
   const doneText = () => {
+    if (isFirstTime && isActiveOpen && !isPastParasha) return HE.steps.firstStudyLine;
     if (isWeekDone) return HE.steps.doneWithParasha;
     if (isActiveOpen || isPastParasha || maxUnlockedStep === 7) return null;
     const opens = HE.steps.dayOpensTomorrow(

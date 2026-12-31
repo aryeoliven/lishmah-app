@@ -7,7 +7,7 @@ import { fetchAdminReminders } from './reminderService';
 const MIN_LOG_INTERVAL_MS = 10 * 60_000;
 let lastLog: { userId: string; at: number } | null = null;
 
-function getDevice(): UsageDevice {
+export function getDevice(): UsageDevice {
   const ua = navigator.userAgent;
   if (/Android/i.test(ua)) return 'android';
   // An iPad presents itself as a Mac, but with a touch screen
