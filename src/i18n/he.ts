@@ -1001,7 +1001,6 @@ export const HE = {
       fontSizeAria: (step: number, total: number) => `גודל ${step} מתוך ${total}`,
       taamimLabel: 'טעמי המקרא',
       soundLabel: 'צלילים',
-      restart: 'חזרה לתחילת העלייה',
     },
     lockedHint: 'כדי להמשיך, פותחים את התרגום',
     noOnkelos: 'אין כאן תרגום אונקלוס',

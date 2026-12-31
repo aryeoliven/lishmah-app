@@ -182,7 +182,6 @@ export const TEXT_SECTIONS: TextSection[] = [
     ['study.settings.fontSizeLabel', 'הגדרות: גודל הכתב'],
     ['study.settings.taamimLabel', 'הגדרות: טעמים'],
     ['study.settings.soundLabel', 'הגדרות: צלילים'],
-    ['study.settings.restart', 'הגדרות: קריאה מההתחלה'],
   ]),
   section('חידון וסיום עלייה', [
     ['quiz.loadingQuiz', 'טעינה'],

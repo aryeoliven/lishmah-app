@@ -180,18 +180,6 @@ export function StudyScreen({
     );
   }, [placeRound, placeVerseId, firstVerseId, onPlace]);
 
-  const handleRestart = () => {
-    playPageTurn();
-    setSettingsOpen(false);
-    setRound(1);
-    setCurrentIndex(0);
-    setTranslatedIds(new Set());
-    setDrawerOpen(false);
-    setHighlightTranslateBtn(false);
-    setEnterDir('prev');
-    setShakeKey(0);
-  };
-
   // Every new card (and the start of round 2) begins at the top of the verse
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -743,7 +731,6 @@ export function StudyScreen({
           onChangeFontSize={onChangeFontSize}
           showTaamim={showTaamim}
           onToggleTaamim={onToggleTaamim}
-          onRestart={round === 2 || currentIndex > 0 ? handleRestart : undefined}
           onOpenFeedback={onOpenFeedback}
           onClose={() => {
             playTap();

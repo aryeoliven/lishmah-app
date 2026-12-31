@@ -14,8 +14,6 @@ interface StudySettingsProps {
   onChangeFontSize: (step: VerseFontSizeStep) => void;
   showTaamim: boolean;
   onToggleTaamim: () => void;
-  /** Back to the first verse; missing when the study is there already */
-  onRestart?: () => void;
   onOpenFeedback?: () => void;
   onClose: () => void;
 }
@@ -27,7 +25,6 @@ export function StudySettings({
   onChangeFontSize,
   showTaamim,
   onToggleTaamim,
-  onRestart,
   onOpenFeedback,
   onClose,
 }: StudySettingsProps) {
@@ -109,7 +106,6 @@ export function StudySettings({
         checked={sfx}
         onChange={() => toggleSfxEnabled()}
       />
-      {onRestart && <Row icon="back" label={HE.study.settings.restart} onClick={onRestart} />}
       {onOpenFeedback && (
         <Row
           icon="message"
