@@ -7,7 +7,7 @@ import {
   stopReminder,
   type MyReminder,
 } from '../services/reminderService';
-import { askForNotifications, getPushSupport, isPushOff, type PushSupport } from '../utils/push';
+import { askForNotifications, getPushSupport, isPushAllowed, isPushOff, markPushTold, type PushSupport } from '../utils/push';
 import {
   getDeferredInstallPrompt,
   isRunningStandalone,
@@ -19,9 +19,10 @@ import { NotificationsOff } from './NotificationsOff';
 import { DEFAULT_TIME, describePlan, ReminderPlanFields, type ReminderPlan } from './ReminderSettings';
 import { NotificationsWhy } from './NotificationsWhy';
 import { ReminderSteps } from './ReminderSteps';
+import { ReminderTrial } from './ReminderTrial';
 import { Button, FormError, Icon, Kicker, LinkButton, Modal } from './ui';
 
-type Step = PushSupport | 'guide' | 'done' | 'stopped' | 'left';
+type Step = PushSupport | 'guide' | 'done' | 'stopped' | 'left' | 'trial';
 
 interface ReminderModalProps {
   userId: string;
@@ -50,8 +51,11 @@ export function ReminderModal({
 }: ReminderModalProps) {
   const resumed = opening === 'resumed';
   const T = HE.reminders;
+  // Whoever did not ask for it hears first what it is for
+  const offerTitle = opening === 'first' ? T.firstTitle : T.title;
+  const offerBody = opening === 'first' ? T.firstBody : T.body;
   const [step, setStep] = useState<Step>(() =>
-    opening === 'left' ? 'left' : reminder.on && isPushOff() ? 'blocked' : getPushSupport()
+    opening === 'left' ? 'left' : opening === 'quiet' ? 'trial' : reminder.on && isPushOff() ? 'blocked' : getPushSupport()
   );
   const [plan, setPlan] = useState<ReminderPlan>({
     time: reminder.time ?? DEFAULT_TIME,
@@ -94,7 +98,7 @@ export function ReminderModal({
     if (!saved) {
       playLocked();
       // Also after turning them on in the phone, so what went wrong is seen
-      setStep('ready');
+      if (step !== 'trial') setStep('ready');
       return;
     }
     playStamp();
@@ -133,9 +137,9 @@ export function ReminderModal({
 
   if (step === 'home-screen') {
     return (
-      <Modal onClose={close} label={T.title} character="thumbs-up" characterWidth={150}>
-        <h2 className="text-30">{T.title}</h2>
-        <p className="mt-3 text-18">{T.body}</p>
+      <Modal onClose={close} label={offerTitle} character="thumbs-up" characterWidth={150}>
+        <h2 className="text-30">{offerTitle}</h2>
+        <p className={`mt-3 text-18 ${opening === 'first' ? 'text-start' : ''}`}>{offerBody}</p>
         <p className="mt-3 text-18">{T.homeScreenBody}</p>
         <Button className="mt-6" icon="phone" disabled={isSaving} onClick={() => void showGuide()}>
           {T.homeScreenBtn}
@@ -174,6 +178,11 @@ export function ReminderModal({
         waitsForApp={reminder.waitsForApp}
         onWaitsForApp={(waitsForApp) => onChange({ ...reminder, waitsForApp })}
         onAllowed={() => {
+          // It said so before too, so only one that appears proves it
+          if (reminder.on && isPushOff()) {
+            setStep('trial');
+            return;
+          }
           // Reminders that were on go on as they were. Otherwise there is still an hour to choose.
           if (reminder.on) {
             void logReminderEvent('regained');
@@ -181,6 +190,31 @@ export function ReminderModal({
           } else {
             setStep('ready');
           }
+        }}
+        onClose={close}
+      />
+    );
+  }
+
+  if (step === 'trial') {
+    return (
+      <ReminderTrial
+        isSaving={isSaving}
+        failed={failed}
+        onArrived={() => {
+          if (isPushOff()) {
+            void logReminderEvent('regained');
+            void save();
+            return;
+          }
+          playClick();
+          onSaved(T.trial.okToast);
+          onClose();
+        }}
+        onMissing={() => {
+          if (!isPushOff()) void logReminderEvent('lost');
+          markPushTold();
+          setStep('blocked');
         }}
         onClose={close}
       />
@@ -240,16 +274,16 @@ export function ReminderModal({
   return (
     <Modal
       onClose={close}
-      label={T.title}
+      label={reminder.on ? T.settingsTitle : resumed ? T.resumedTitle : offerTitle}
       character={resumed ? 'hiker' : 'thumbs-up'}
       characterWidth={resumed ? 190 : 150}
     >
       {resumed && <Kicker as="p">{T.resumedKicker}</Kicker>}
       <h2 className={`text-30 leading-tight ${resumed ? 'mt-4' : ''}`}>
-        {reminder.on ? T.settingsTitle : resumed ? T.resumedTitle : T.title}
+        {reminder.on ? T.settingsTitle : resumed ? T.resumedTitle : offerTitle}
       </h2>
-      <p className="mt-2 text-18">
-        {reminder.on ? T.settingsBody : resumed ? T.resumedBody : T.body}
+      <p className={`mt-2 text-18 ${opening === 'first' ? 'text-start' : ''}`}>
+        {reminder.on ? T.settingsBody : resumed ? T.resumedBody : offerBody}
       </p>
       <ReminderPlanFields
         plan={plan}
@@ -264,13 +298,24 @@ export function ReminderModal({
       >
         {!reminder.on ? T.agreeBtn : isChanged ? T.saveBtn : T.okBtn}
       </Button>
-      <LinkButton
-        className="-mb-3 mt-1"
-        disabled={isSaving}
-        onClick={reminder.on && !isChanged ? () => void stop() : close}
-      >
-        {!reminder.on ? T.laterBtn : isChanged ? T.cancelBtn : T.stopBtn}
-      </LinkButton>
+      <div className="-mb-3 mt-1 flex justify-center gap-2">
+        <LinkButton
+          disabled={isSaving}
+          onClick={reminder.on && !isChanged ? () => void stop() : close}
+        >
+          {!reminder.on ? T.laterBtn : isChanged ? T.cancelBtn : T.stopBtn}
+        </LinkButton>
+        {reminder.on && !isChanged && isPushAllowed() && (
+          <LinkButton
+            onClick={() => {
+              playClick();
+              setStep('trial');
+            }}
+          >
+            {T.trial.openBtn}
+          </LinkButton>
+        )}
+      </div>
     </Modal>
   );
 }

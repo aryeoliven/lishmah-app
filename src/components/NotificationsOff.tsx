@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { HE } from '../i18n/he';
 import { forgetThisPhone, setAppNotify } from '../services/reminderService';
-import { askForNotifications, getBrowser, getPushPlace, getPushSupport, isOnlyOursOff, markPushTold } from '../utils/push';
+import { askForNotifications, getBrowser, getPushPlace, getPushSupport, isOnlyOursOff, isPushAllowed, markPushTold } from '../utils/push';
 import { playClick, playLocked } from '../utils/sound';
 import { Button, FormError, LinkButton, Modal } from './ui';
 import { ReminderSteps } from './ReminderSteps';
@@ -29,7 +29,9 @@ export function NotificationsOff({ waitsForApp, onWaitsForApp, onAllowed, onClos
     void isOnlyOursOff().then((only) => setOnlyOurs(isApp || only));
   }, [isApp]);
   // Sometimes the browser still agrees to ask, and then there is nothing to explain
-  const [canAsk, setCanAsk] = useState(() => getPushSupport() === 'ready');
+  const [canAsk, setCanAsk] = useState(() => getPushSupport() === 'ready' && !isPushAllowed());
+  // The browser says they are allowed, and it was the user who saw that nothing arrives
+  const [isGuess] = useState(isPushAllowed);
   const [stillOff, setStillOff] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -78,7 +80,7 @@ export function NotificationsOff({ waitsForApp, onWaitsForApp, onAllowed, onClos
     );
   }
 
-  const title = T.title(isApp ? T.places.phone : T.places[browser.id]);
+  const title = (isGuess ? T.guessTitle : T.title)(isApp ? T.places.phone : T.places[browser.id]);
   const { first, second, third } = T[place];
   return (
     <Modal onClose={onClose} label={title}>

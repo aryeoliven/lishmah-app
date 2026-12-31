@@ -268,6 +268,9 @@ export const HE = {
     dayLetters: { 0: 'א׳', 1: 'ב׳', 2: 'ג׳', 3: 'ד׳', 4: 'ה׳', 5: 'ו׳' },
     title: 'עשית בשכל',
     body: 'כדי להתמיד בלימוד צריך תזכורות, מה לעשות.',
+    // Opens by itself after the first study
+    firstTitle: 'שנזכיר לך ללמוד?',
+    firstBody: 'הלימוד הראשון כבר מאחוריך. עכשיו רק להתמיד, ובשביל זה יש תזכורות.',
     settingsTitle: 'קבעת עיתים לתורה',
     settingsBody: 'כל הכבוד! כאן משנים מתי נזכיר לך.',
     frequencyAria: 'באיזו תדירות',
@@ -304,8 +307,20 @@ export const HE = {
     doneBody: (when: string) =>
       `נזכיר לך ${when}, אם עוד לא למדת. בשבת ובחג לא נשלח כלום, וביום שלפניהם נזכיר עוד לפני הכניסה.`,
     doneChange: 'אפשר לשנות או לכבות בתפריט, בשורה ״התראות״.',
+    // One notification sent now, to see whether they appear
+    trial: {
+      openBtn: 'לא מגיעות?',
+      title: 'ההתראות מגיעות אליך?',
+      body: 'שלחנו לך עכשיו התראת ניסיון. אם היא לא הופיעה, כנראה שההתראות כבויות בטלפון.',
+      yesBtn: 'כן, היא הגיעה',
+      noBtn: 'לא הגיע כלום',
+      okToast: 'מעולה, הכול עובד',
+      pushTitle: 'הגענו!',
+      pushBody: 'ככה ייראו התזכורות של לשמה.',
+    },
     // Notifications were turned off outside the app
     off: {
+      guessTitle: (place: string) => `כנראה שההתראות כבויות ${place}`,
       title: (place: string) => `ראינו שההתראות כבויות ${place}`,
       body: 'זה אומר שגם התזכורות ללימוד לא יגיעו אליך.',
       browserBody:
@@ -380,7 +395,7 @@ export const HE = {
   firstStudy: {
     title: 'איזה כיף שבאת!',
     body: 'האפליקציה חדשה, ואנחנו בונים אותה יחד עם מי שלומד בה.',
-    likedQuestion: 'איך היה הלימוד הראשון?',
+    likedQuestion: 'איך הלימוד עד עכשיו?',
     liked: { yes: 'אהבתי', okay: 'היה בסדר', no: 'פחות התחברתי' },
     wayQuestion: 'איך נוח לך ללמוד?',
     wayBody: 'כל אחד לומד שניים מקרא קצת אחרת. נשמח להתאים את עצמנו גם אליך.',

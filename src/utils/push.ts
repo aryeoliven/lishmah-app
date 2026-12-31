@@ -24,8 +24,9 @@ export function getPushSupport(): PushSupport {
 const PUSH_KEY = 'lishmah:push';
 
 /**
- * What this phone remembers: 'on' once notifications were agreed to on it, and 'told' after we
- * said that they are off now. A phone that never agreed has nothing, and is not asked about it.
+ * What this phone remembers: 'on' once notifications were agreed to on it, 'told' after we said
+ * that they are off now, and 'silent' when the browser says they are allowed but the user saw that
+ * nothing arrives. A phone that never agreed has nothing, and is not asked about it.
  */
 function remembered(): string | null {
   try {
@@ -35,7 +36,7 @@ function remembered(): string | null {
   }
 }
 
-function remember(value: 'on' | 'told' | null): void {
+function remember(value: 'on' | 'told' | 'silent' | null): void {
   try {
     if (value) localStorage.setItem(PUSH_KEY, value);
     else localStorage.removeItem(PUSH_KEY);
@@ -48,19 +49,71 @@ export const isPushAllowed = (): boolean =>
   'Notification' in window && Notification.permission === 'granted';
 
 /**
- * Notifications were turned off on this phone, for the app or for the whole browser. By its code,
- * Chrome on Android reports both the same way; other browsers may not report the second.
+ * Notifications were turned off on this phone. When the whole browser is off in the phone's
+ * settings it may still answer "allowed" (seen in Chrome on a Samsung, 31.12.2026), and then only
+ * the user can tell: see `isReminderQuiet` and `sendTrial`.
  */
 export const isPushOff = (): boolean =>
   'Notification' in window &&
-  Notification.permission !== 'granted' &&
-  (Notification.permission === 'denied' || remembered() !== null);
+  (remembered() === 'silent' ||
+    (Notification.permission !== 'granted' &&
+      (Notification.permission === 'denied' || remembered() !== null)));
 
 /** Off since the last time we looked, and the user was not told yet */
 export const isPushNewlyOff = (): boolean => isPushOff() && remembered() === 'on';
-export const markPushTold = (): void => remember('told');
+/** The user knows that they are off, by our finding or by their own answer */
+export const markPushTold = (): void => remember(isPushAllowed() ? 'silent' : 'told');
 /** Allowed again after we said they were off: the phone needs a new address */
 export const isPushBack = (): boolean => isPushAllowed() && remembered() === 'told';
+
+const QUIET_KEY = 'lishmah:push-quiet';
+const QUIET_DAYS = 2;
+/** After asking once, this many more days of silence before asking again */
+const REST_DAYS = 30;
+const today = () => new Date().toLocaleDateString('en-CA');
+
+/** The days on which a reminder was sent and the app was opened, but not from the reminder */
+function readQuiet(): { days: number; last: string } {
+  try {
+    const [days, last] = (localStorage.getItem(QUIET_KEY) ?? '').split('|');
+    return { days: Number(days) || 0, last: last ?? '' };
+  } catch {
+    return { days: 0, last: '' };
+  }
+}
+
+function writeQuiet(days: number): void {
+  try {
+    localStorage.setItem(QUIET_KEY, `${days}|${today()}`);
+  } catch {
+    // Private mode: this phone is not asked whether they arrive
+  }
+}
+
+/** Call when the app opens after today's reminder was sent. Counts a day once. */
+export function noteReminderSent(): void {
+  const { days, last } = readQuiet();
+  if (last !== today()) writeQuiet(days + 1);
+}
+
+/** Sent again and again, and never tapped: maybe they do not arrive at all */
+export const isReminderQuiet = (): boolean =>
+  isPushAllowed() && remembered() === 'on' && readQuiet().days >= QUIET_DAYS;
+export const markQuietAsked = (): void => writeQuiet(-REST_DAYS);
+
+/** Shows a notification from this phone itself, so the user can see whether they appear */
+export async function sendTrial(title: string, body: string): Promise<void> {
+  await navigator.serviceWorker.register('/sw.js');
+  const registration = await navigator.serviceWorker.ready;
+  await registration.showNotification(title, {
+    body,
+    icon: '/icons/icon-192.png',
+    lang: 'he',
+    dir: 'rtl',
+    // sw.js knows it by this name: a tap on it does not count as a reminder
+    tag: 'trial',
+  });
+}
 
 /**
  * The browser by name, so the explanation speaks about the one in the user's hand. `app` is how
@@ -169,7 +222,12 @@ export function captureReminderOpening(): void {
 }
 
 /** Runs once for every reminder that was tapped: the one that opened the app, and later ones */
-export function onReminderOpened(open: (textId: string) => void): () => void {
+export function onReminderOpened(onOpen: (textId: string) => void): () => void {
+  const open = (textId: string) => {
+    // It arrived
+    writeQuiet(0);
+    onOpen(textId);
+  };
   if (openedByReminder !== null) {
     open(openedByReminder);
     openedByReminder = null;

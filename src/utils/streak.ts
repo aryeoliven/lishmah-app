@@ -84,6 +84,35 @@ export function getCalendarDayDiff(
   return Math.round((toMs - fromMs) / 86_400_000);
 }
 
+/** Does studying today go on from the last study? Yesterday, or Friday when today is Sunday. */
+function continuesStreak(
+  lastStudyDate: string,
+  todayIsrael: string,
+  shabbatSafeStreak: boolean
+): boolean {
+  const diffDays = getCalendarDayDiff(lastStudyDate, todayIsrael);
+  if (diffDays === 1) return true;
+  return (
+    shabbatSafeStreak &&
+    diffDays === 2 &&
+    getWeekdayFromDateKey(lastStudyDate) === 5 &&
+    getWeekdayFromDateKey(todayIsrael) === 0
+  );
+}
+
+/** The streak to show now. The saved one is from the last study, and may have ended since. */
+export function getCurrentStreak(
+  streak: number,
+  lastStudyDate: string | null,
+  shabbatSafeStreak: boolean,
+  todayIsrael = getTodayIsraelDate()
+): number {
+  if (!lastStudyDate) return 0;
+  // Later than today: the clock of the device was changed
+  if (lastStudyDate >= todayIsrael) return streak;
+  return continuesStreak(lastStudyDate, todayIsrael, shabbatSafeStreak) ? streak : 0;
+}
+
 /**
  * Evaluates Shabbat-safe daily streak & separate spendable Flame wallet update:
  * - Same day (lastStudyDate === todayIsrael): no change to streak or flames.
@@ -116,27 +145,10 @@ export function calculateShabbatSafeStreak(
     };
   }
 
-  let newStreak = 1;
-
-  if (lastStudyDate) {
-    const diffDays = getCalendarDayDiff(lastStudyDate, todayIsrael);
-    const prevWeekday = getWeekdayFromDateKey(lastStudyDate);
-    const todayWeekday = getWeekdayFromDateKey(todayIsrael);
-
-    if (diffDays === 1) {
-      newStreak = Math.max(1, currentStreak + 1);
-    } else if (
-      diffDays === 2 &&
-      prevWeekday === 5 &&
-      todayWeekday === 0 &&
-      shabbatSafeStreak
-    ) {
-      // Skipped day was Saturday (Shabbat) — streak is protected!
-      newStreak = Math.max(1, currentStreak + 1);
-    } else {
-      newStreak = 1;
-    }
-  }
+  const newStreak =
+    lastStudyDate && continuesStreak(lastStudyDate, todayIsrael, shabbatSafeStreak)
+      ? Math.max(1, currentStreak + 1)
+      : 1;
 
   const newLongestStreak = Math.max(longestStreak, newStreak);
   const newFlamesBalance = flamesBalance + 1;

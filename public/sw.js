@@ -193,6 +193,8 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  // Only a trial, sent from the app to see that notifications appear
+  if (event.notification.tag === 'trial') return;
   const id = event.notification.data?.id ?? '';
   event.waitUntil(
     self.clients

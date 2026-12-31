@@ -11,7 +11,11 @@ import {
   isPushAllowed,
   isPushBack,
   isPushNewlyOff,
+  isPushOff,
+  isReminderQuiet,
   markPushTold,
+  markQuietAsked,
+  noteReminderSent,
   onReminderOpened,
 } from './push';
 import { isRunningStandalone } from './pwaInstall';
@@ -24,14 +28,15 @@ const LOOKS_MS = [0, 1000, 3000, 8000, 20_000];
 const SURE_AFTER_MS = 3000;
 
 /**
- * asked: from the menu or an offer. resumed: back from the home screen. lost: the whole browser's
- * notifications were found turned off. left: only ours were, so there is something to learn.
+ * asked: from the menu or an offer. first: offered by itself after the first study. resumed: back
+ * from the home screen. lost: the whole browser's notifications were found turned off. left: only
+ * ours were, so there is something to learn. quiet: none is ever tapped, so we ask if they arrive.
  */
-export type ReminderOpening = 'asked' | 'resumed' | 'lost' | 'left';
+export type ReminderOpening = 'asked' | 'first' | 'resumed' | 'lost' | 'left' | 'quiet';
 
 /** This phone goes on getting the reminders: its address or its time zone may have changed */
 async function keepThisPhone({ on, time, weekday }: MyReminder): Promise<void> {
-  if (!on || !time || getPushSupport() !== 'ready' || !isPushAllowed()) return;
+  if (!on || !time || getPushSupport() !== 'ready' || !isPushAllowed() || isPushOff()) return;
   if (isPushBack()) void logReminderEvent('regained');
   await saveReminder(time, weekday);
 }
@@ -46,7 +51,7 @@ export function useReminder(userId: string | null) {
   const [isLoaded, setIsLoaded] = useState(false);
   const [open, setOpen] = useState<ReminderOpening | null>(null);
   // Turned off in the phone since the last visit. The app shows it when nothing else is on screen.
-  const [lost, setLost] = useState<'lost' | 'left' | null>(null);
+  const [lost, setLost] = useState<'lost' | 'left' | 'quiet' | null>(null);
   // Once in every opening, and again whenever they are turned back on in the phone
   const isPhoneKept = useRef(false);
   // A reminder was tapped: the study of the day opens as soon as it can
@@ -66,6 +71,7 @@ export function useReminder(userId: string | null) {
       if (!mine) return;
       setReminder(mine);
       isPhoneKept.current = !mine.on;
+      if (mine.on && mine.sentToday) noteReminderSent();
       if (mine.resume && isRunningStandalone()) setOpen('resumed');
     });
     const stop = onReminderOpened((textId) => {
@@ -89,7 +95,9 @@ export function useReminder(userId: string | null) {
         isPhoneKept.current = true;
         void keepThisPhone(reminder);
       }
-      const found = isPushNewlyOff() ? ((await isOnlyOursOff()) ? 'left' : 'lost') : null;
+      let found: typeof lost = null;
+      if (isPushNewlyOff()) found = (await isOnlyOursOff()) ? 'left' : 'lost';
+      else if (isReminderQuiet()) found = 'quiet';
       if (!left) setLost(found);
     };
     let timers: number[] = [];
@@ -111,9 +119,13 @@ export function useReminder(userId: string | null) {
   }, [reminder]);
 
   const openLost = useCallback(() => {
-    markPushTold();
     setLost(null);
     setOpen(lost);
+    if (lost === 'quiet') {
+      markQuietAsked();
+      return;
+    }
+    markPushTold();
     void logReminderEvent('lost');
   }, [lost]);
   const studyOpened = useCallback(() => setWantsStudy(false), []);

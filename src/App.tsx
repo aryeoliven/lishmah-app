@@ -84,9 +84,10 @@ import {
   saveUserProgress,
 } from './utils/storage';
 import { setAppBusyCheck } from './utils/appUpdate';
+import { useBackGesture } from './utils/backGesture';
 import { noteStudyCompleted, takeFirstStudyPopup } from './utils/firstStudy';
-import { getTodayIsraelDate } from './utils/streak';
-import { isPushOff } from './utils/push';
+import { getCurrentStreak, getTodayIsraelDate } from './utils/streak';
+import { getPushSupport, isPushConfigured, isPushOff } from './utils/push';
 import { useReminder } from './utils/useReminder';
 import { readStudyPlace, saveStudyPlace, type StudyPlace } from './utils/studyPlace';
 
@@ -495,6 +496,16 @@ export function App() {
       cancelled = true;
     };
   }, [session, activeParasha, activeParashaId, isPasswordRecovery, syncNonce]);
+
+  // Left open overnight: the streak and the aliyah of the day move to the new day
+  const [, setToday] = useState(getTodayIsraelDate);
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') setToday(getTodayIsraelDate());
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
 
   // Usage: log a visit when the app is opened or brought back to the front
   useEffect(() => {
@@ -1177,6 +1188,14 @@ export function App() {
     (!isSupabaseConfigured && !localPreviewActive) ||
     (isSupabaseConfigured && (!session || isPasswordRecovery));
 
+  // The phone's back gesture: study to the mountain, a tab to the path tab, and another
+  // parasha to this week's. Only from there it leaves the app.
+  useBackGesture(!showAuthGate && selectedPastParasha !== null, handleReturnToCurrentWeek);
+  useBackGesture(!showAuthGate && activeTab !== 'path', () => handleChangeNavTab('path'));
+  useBackGesture(!showAuthGate && mode !== 'home', () =>
+    mode === 'quiz' ? handleExitQuiz() : handleReturnHome()
+  );
+
   // After the first studies something opens by itself, once the celebration on
   // the mountain is over and nothing else is on the screen
   const canOpenByItself =
@@ -1199,10 +1218,24 @@ export function App() {
       openLostReminder();
       return;
     }
-    const popup = takeFirstStudyPopup(activeUserId);
+    // Without the server's answer it is not known whether to offer reminders, so all wait for it
+    if (isPushConfigured && !reminder) return;
+    const support = getPushSupport();
+    const canOfferReminder =
+      reminder !== null && !reminder.on && (support === 'ready' || support === 'home-screen');
+    const popup = takeFirstStudyPopup(activeUserId, canOfferReminder);
+    if (popup === 'reminder') setReminderOpen('first');
     if (popup === 'feedback') setFirstStudyOpen(true);
     if (popup === 'invite') setInviteOpen(true);
-  }, [activeUserId, canOpenByItself, wantsStudy, lostReminder, openLostReminder]);
+  }, [
+    activeUserId,
+    canOpenByItself,
+    wantsStudy,
+    lostReminder,
+    openLostReminder,
+    reminder,
+    setReminderOpen,
+  ]);
 
   const currentWeekRecords = progress.parashaProgress[currentWeekKey] ?? {};
   const todayStep = getPrimaryActiveAliyah(currentWeekRecords);
@@ -1426,7 +1459,11 @@ export function App() {
             {mode === 'home' && (
               <>
                 <TopStatsBar
-                  streak={progress.streak}
+                  streak={getCurrentStreak(
+                    progress.streak,
+                    progress.lastStudyDate,
+                    appSettings.shabbatSafeStreak
+                  )}
                   longestStreak={progress.longestStreak}
                   studiedToday={
                     progress.lastStudyDate === getTodayIsraelDate()
