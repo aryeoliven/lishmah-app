@@ -372,7 +372,7 @@ export function ChavuraScreen({
     existingNoteId: string | null,
     originPoint: ViewportPoint
   ): Promise<boolean> => {
-    if (!dashboard || !userId) return false;
+    if (!dashboard || !userId || !navigator.onLine) return false;
 
     const res = await publishShabbatNoteInCloud({
       chavuraId: dashboard.chavura.id,
@@ -661,6 +661,8 @@ export function ChavuraScreen({
       <ShabbatNotesDeck
         notes={notes}
         currentUserId={userId}
+        chavuraId={chavura.id}
+        parashaKey={currentParashaKey}
         hasClaimedWeeklyNoteReward={hasClaimedNoteReward}
         shabbatNotePearls={appSettings.shabbatNotePearls}
         onPublishNote={handlePublishNote}

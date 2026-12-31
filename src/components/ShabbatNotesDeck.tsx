@@ -1,17 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { HE } from '../i18n/he';
 import type { ShabbatNoteItem } from '../types';
+import { readNoteDraft, saveNoteDraft } from '../utils/noteDraft';
 import { playClick, playLocked, playShkoyach } from '../utils/sound';
 import { getTodayIsraelDate } from '../utils/streak';
 import type { ViewportPoint } from './FlyingPearls';
 import { MemberAvatar } from './MemberAvatar';
-import { Button, Chip, Icon, IconButton, Kicker, LinkButton, Modal, TextArea } from './ui';
+import { Button, Chip, FormError, Icon, IconButton, Kicker, LinkButton, Modal, TextArea } from './ui';
 
 const MAX_NOTE_CHARS = 240;
 
 interface ShabbatNotesDeckProps {
   notes: ShabbatNoteItem[];
   currentUserId: string;
+  chavuraId: string;
+  parashaKey: string;
   hasClaimedWeeklyNoteReward: boolean;
   shabbatNotePearls: number;
   onPublishNote: (
@@ -53,6 +56,8 @@ function formatNoteDayLabel(isoTimestamp: string): string {
 export function ShabbatNotesDeck({
   notes,
   currentUserId,
+  chavuraId,
+  parashaKey,
   hasClaimedWeeklyNoteReward,
   shabbatNotePearls,
   onPublishNote,
@@ -66,6 +71,7 @@ export function ShabbatNotesDeck({
   const [draftText, setDraftText] = useState('');
   const [confirmPublishStep, setConfirmPublishStep] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [publishFailed, setPublishFailed] = useState(false);
   const publishConfirmBtnRef = useRef<HTMLButtonElement | null>(null);
 
   // Always sort newest/latest-edited first (updated_at DESC)
@@ -97,10 +103,24 @@ export function ShabbatNotesDeck({
     scrollContainerRef.current?.scrollTo({ left: 0, behavior: 'smooth' });
   }, [topNoteKey]);
 
+  const draftPlace = (note: ShabbatNoteItem | null) => ({
+    chavuraId,
+    parashaKey,
+    noteId: note?.id ?? null,
+  });
+
+  const handleDraftChange = (value: string) => {
+    const text = value.slice(0, MAX_NOTE_CHARS);
+    setDraftText(text);
+    saveNoteDraft(currentUserId, draftPlace(editingNote), text);
+  };
+
   const openWriter = (targetToEdit: ShabbatNoteItem | null) => {
     playClick();
     setEditingNote(targetToEdit);
-    setDraftText(targetToEdit?.content ?? '');
+    const draft = readNoteDraft(currentUserId, draftPlace(targetToEdit));
+    setDraftText(draft ?? targetToEdit?.content ?? '');
+    setPublishFailed(false);
     setConfirmPublishStep(false);
     setWriterOpen(true);
   };
@@ -131,6 +151,7 @@ export function ShabbatNotesDeck({
     }
 
     playClick();
+    setPublishFailed(false);
     setPublishing(true);
 
     const rect = publishConfirmBtnRef.current?.getBoundingClientRect();
@@ -146,10 +167,12 @@ export function ShabbatNotesDeck({
     setPublishing(false);
 
     if (ok) {
+      saveNoteDraft(currentUserId, draftPlace(editingNote), '');
       setWriterOpen(false);
       setConfirmPublishStep(false);
     } else {
       playLocked();
+      setPublishFailed(true);
     }
   };
 
@@ -257,7 +280,7 @@ export function ShabbatNotesDeck({
             maxLength={MAX_NOTE_CHARS}
             readOnly={publishing || confirmPublishStep}
             value={draftText}
-            onChange={(event) => setDraftText(event.target.value.slice(0, MAX_NOTE_CHARS))}
+            onChange={(event) => handleDraftChange(event.target.value)}
             label={writerTitle}
             hideLabel
             placeholder={HE.chavura.writerPlaceholder}
@@ -267,6 +290,7 @@ export function ShabbatNotesDeck({
           {confirmPublishStep ? (
             <div role="group" aria-label={HE.chavura.confirmPublishPrompt}>
               <p className="mt-4 text-20">{HE.chavura.confirmPublishPrompt}</p>
+              {publishFailed && <FormError>{HE.chavura.errors.notePublishFailed}</FormError>}
               <Button
                 ref={publishConfirmBtnRef}
                 className="mt-3.5"
@@ -280,6 +304,7 @@ export function ShabbatNotesDeck({
                 disabled={publishing}
                 onClick={() => {
                   playClick();
+                  setPublishFailed(false);
                   setConfirmPublishStep(false);
                 }}
               >
