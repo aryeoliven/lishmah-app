@@ -28,7 +28,7 @@ export function UserSettings({
   const [name, setName] = useState(displayName);
   const [saving, setSaving] = useState<'name' | 'avatar' | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
-  const [avatarFailed, setAvatarFailed] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
 
   // Closed before the answer came: the menu must not open again by itself
   const isOpen = useRef(false);
@@ -42,13 +42,13 @@ export function UserSettings({
   const newName = name.trim().replace(/\s+/g, ' ');
   const isChanged = newName !== displayName;
 
-  const saveAvatar = async (save: () => Promise<boolean>) => {
+  const saveAvatar = async (save: () => Promise<boolean>, error: string) => {
     if (saving) return;
-    setAvatarFailed(false);
+    setAvatarError(null);
     setSaving('avatar');
     const ok = await save();
     setSaving(null);
-    setAvatarFailed(!ok);
+    setAvatarError(ok ? null : error);
     if (ok) playStamp();
     else playLocked();
   };
@@ -86,7 +86,9 @@ export function UserSettings({
           accept="image/*"
           disabled={saving !== null}
           onOpen={playClick}
-          onFile={(file) => void saveAvatar(() => onUploadAvatar(file))}
+          onFile={(file) =>
+            void saveAvatar(() => onUploadAvatar(file), HE.account.avatarUploadError)
+          }
         >
           {saving === 'avatar'
             ? HE.account.uploadingAvatarBtn
@@ -98,13 +100,13 @@ export function UserSettings({
           <LinkButton
             tone="quiet"
             disabled={saving !== null}
-            onClick={() => void saveAvatar(onRemoveAvatar)}
+            onClick={() => void saveAvatar(onRemoveAvatar, HE.account.avatarRemoveError)}
           >
             {HE.account.removeAvatarBtn}
           </LinkButton>
         )}
       </div>
-      {avatarFailed && <FormError>{HE.account.avatarUploadError}</FormError>}
+      {avatarError && <FormError>{avatarError}</FormError>}
 
       <form className="mt-4 text-start" noValidate onSubmit={(event) => void saveName(event)}>
         <Field

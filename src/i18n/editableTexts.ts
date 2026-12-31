@@ -637,6 +637,7 @@ export const TEXT_SECTIONS: TextSection[] = [
     ['account.uploadingAvatarBtn', 'תמונה: בזמן העלאה'],
     ['account.removeAvatarBtn', 'תמונה'],
     ['account.avatarUploadError', 'תמונה: שגיאה'],
+    ['account.avatarRemoveError', 'תמונה: כשהמחיקה לא הצליחה'],
     ['account.musicLabel', 'מוזיקה'],
     ['account.sfxLabel', 'צלילים'],
     ['account.signOutBtn', 'יציאה מהחשבון'],
