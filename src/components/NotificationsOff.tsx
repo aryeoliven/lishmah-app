@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { HE } from '../i18n/he';
 import { forgetThisPhone, setAppNotify } from '../services/reminderService';
-import { askForNotifications, getPushPlace, getPushSupport } from '../utils/push';
+import { askForNotifications, getBrowser, getPushPlace, getPushSupport } from '../utils/push';
 import { playClick, playLocked } from '../utils/sound';
 import { Button, FormError, LinkButton, Modal } from './ui';
 import { ReminderSteps } from './ReminderSteps';
@@ -21,6 +21,9 @@ interface NotificationsOffProps {
 export function NotificationsOff({ waitsForApp, onWaitsForApp, onAllowed, onClose }: NotificationsOffProps) {
   const T = HE.reminders.off;
   const [place] = useState(getPushPlace);
+  const [browser] = useState(getBrowser);
+  // On the home screen only our own notifications are off, and there is nothing else to wait for
+  const isApp = place === 'iphone' || place === 'androidApp';
   // Sometimes the browser still agrees to ask, and then there is nothing to explain
   const [canAsk, setCanAsk] = useState(() => getPushSupport() === 'ready');
   const [stillOff, setStillOff] = useState(false);
@@ -67,16 +70,16 @@ export function NotificationsOff({ waitsForApp, onWaitsForApp, onAllowed, onClos
     );
   }
 
-  const title = T.title(T.places[place]);
-  const steps = T[place];
+  const title = T.title(isApp ? T.places.phone : T.places[browser.id]);
+  const { first, second, third } = T[place];
   return (
     <Modal onClose={onClose} label={title}>
       <h2 className="text-24 leading-tight">{title}</h2>
-      <p className="mt-3 text-18">{T.body}</p>
+      <p className={`mt-3 text-18 ${isApp ? '' : 'text-start'}`}>{isApp ? T.body : T.browserBody}</p>
       {!canAsk && (
         <>
           <p className="mt-5 text-start text-16 text-ink-soft">{T.howTitle}</p>
-          <ReminderSteps className="mt-2" steps={[steps.first, steps.second, steps.third]} />
+          <ReminderSteps className="mt-2" steps={[first, typeof second === 'string' ? second : second(browser.app || T.anyBrowser), third]} />
         </>
       )}
       {stillOff && <FormError>{T.stillOff}</FormError>}
@@ -87,9 +90,9 @@ export function NotificationsOff({ waitsForApp, onWaitsForApp, onAllowed, onClos
       <LinkButton
         className="-mb-3 mt-2 !leading-snug"
         disabled={isSaving}
-        onClick={() => void changeList(!waitsForApp)}
+        onClick={() => (isApp && !waitsForApp ? onClose() : void changeList(!waitsForApp))}
       >
-        {waitsForApp ? T.leaveListBtn : T.waitBtn}
+        {waitsForApp ? T.leaveListBtn : isApp ? HE.reminders.laterBtn : T.waitBtn}
       </LinkButton>
     </Modal>
   );

@@ -34,6 +34,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Test the check itself
         run: npm run test:design
+      - name: Every text users see can be edited in the admin panel
+        run: npm run test:texts
       - name: Check the design values
         run: npm run check:design -- --base "$BASE"
         env:

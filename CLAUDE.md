@@ -84,6 +84,7 @@ npm run typecheck      # tsc -b (the only type check; the build does not check t
 npm run check:design   # only design values from docs/design.md (compares with origin/main)
 npm run test:design    # tests of the design check itself
 npm run test:reminders # when reminders are sent and which text: hours, Shabbat, holidays, quiet days (needs Node 22.18+)
+npm run test:texts     # every text users see can be edited in the admin panel
 npm run build          # vite build -> dist/
 npm run preview        # serve the built app
 ```
@@ -99,7 +100,7 @@ npm run preview        # serve the built app
 - Icons: the solid set in `src/components/ui/iconPaths.ts`. lucide is for the admin panel only.
 - No green anywhere, except on the mountain of the path screen.
 - Yellow (`today`, `Button variant="today"`) belongs to one button only: the one on the home screen that enters the study. Never use it for another button or screen; every other main button is blue.
-- Copy lives only in `src/i18n/he.ts`; follow "Tone" below. Do not change copy without approval. A new text that users see also gets a row in `editableTexts.ts`. The live wording may differ from the code: admins' edits are in the `app_texts` table.
+- Copy lives only in `src/i18n/he.ts`; follow "Tone" below. Do not change copy without approval. A new text that users see also gets a row in `editableTexts.ts`, so Shira can edit it in the admin panel without asking (her rule, 31.12.2026); `npm run test:texts` fails on every PR without it. The live wording may differ from the code: admins' edits are in the `app_texts` table.
 - Every change goes through a PR. Merge to `main` only with Shira's approval; Shira can merge and publish without Arye.
 - Supabase schema or RLS changes only with explicit approval, documented in the PR.
 - The privacy policy, terms and accessibility statement are `HE.legal` in `he.ts`. A change in what is stored about users, who sees it, or which outside services are used updates the privacy policy (and `HE.legal.updatedDate`) in the same PR. For every new feature, check all three documents: if it matters for any of them, add it there in the same PR and tell Shira what was added.

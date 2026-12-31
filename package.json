@@ -10,7 +10,8 @@
     "typecheck": "tsc -b",
     "check:design": "node scripts/design-check.mjs",
     "test:design": "node --test scripts/design-check.test.mjs",
-    "test:reminders": "node --test scripts/reminders.test.mjs"
+    "test:reminders": "node --test scripts/reminders.test.mjs",
+    "test:texts": "node --test scripts/texts.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

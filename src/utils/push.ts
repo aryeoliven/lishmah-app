@@ -48,8 +48,8 @@ export const isPushAllowed = (): boolean =>
   'Notification' in window && Notification.permission === 'granted';
 
 /**
- * Notifications were turned off on this phone, for the app or for the whole browser. Chrome on
- * Android reports both the same way.
+ * Notifications were turned off on this phone, for the app or for the whole browser. By its code,
+ * Chrome on Android reports both the same way; other browsers may not report the second.
  */
 export const isPushOff = (): boolean =>
   'Notification' in window &&
@@ -60,14 +60,36 @@ export const isPushOff = (): boolean =>
 export const isPushNewlyOff = (): boolean => isPushOff() && remembered() === 'on';
 export const markPushTold = (): void => remember('told');
 
+/**
+ * The browser by name, so the explanation speaks about the one in the user's hand. `app` is how
+ * the phone's settings call it. The order matters: most browsers also call themselves Chrome.
+ */
+const BROWSERS = [
+  { id: 'other', app: '', mark: /Vivaldi|YaBrowser|DuckDuckGo|Ddg\/|UCBrowser|MiuiBrowser|HuaweiBrowser|; wv\)/ },
+  { id: 'samsung', app: 'Samsung Internet', mark: /SamsungBrowser/ },
+  { id: 'edge', app: 'Edge', mark: /Edg(A|iOS)?\// },
+  { id: 'opera', app: 'Opera', mark: /OPR\// },
+  { id: 'firefox', app: 'Firefox', mark: /Firefox\// },
+  { id: 'chrome', app: 'Chrome', mark: /Chrome\// },
+  { id: 'safari', app: 'Safari', mark: /Safari\// },
+] as const;
+type Browser = (typeof BROWSERS)[number];
+
+export function getBrowser(): Pick<Browser, 'id' | 'app'> {
+  // Brave hides behind Chrome's name everywhere but here
+  const found = 'brave' in navigator ? null : BROWSERS.find((b) => b.mark.test(navigator.userAgent));
+  return found ?? BROWSERS[0];
+}
+
 /** Where the notifications are turned on: each place has another way there */
-export type PushPlace = 'iphone' | 'androidApp' | 'chrome' | 'browser';
+export type PushPlace = 'iphone' | 'androidApp' | 'chrome' | 'androidBrowser' | 'browser';
 export function getPushPlace(): PushPlace {
   if (isIosDevice()) return 'iphone';
-  const agent = navigator.userAgent;
-  if (!/Android/i.test(agent)) return 'browser';
-  if (isRunningStandalone()) return 'androidApp';
-  return /Chrome\//.test(agent) && !/EdgA|OPR|SamsungBrowser/.test(agent) ? 'chrome' : 'browser';
+  if (!/Android/i.test(navigator.userAgent)) return 'browser';
+  const { id } = getBrowser();
+  // Firefox puts only a shortcut on the home screen: the notifications stay its own
+  if (isRunningStandalone() && id !== 'firefox') return 'androidApp';
+  return id === 'chrome' ? 'chrome' : 'androidBrowser';
 }
 
 /** The phone's own question. An iPhone shows it only right after a tap, so call this first. */

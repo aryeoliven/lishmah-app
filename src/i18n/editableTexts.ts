@@ -2,8 +2,8 @@ import { HE } from './he';
 
 /**
  * Every text the admins can edit in the admin panel, by screen. A new text
- * that users see gets a row here. Left out on purpose: the admin panel, screen
- * reader texts, the sign-up consent sentence and the app name.
+ * that users see gets a row here, and `npm run test:texts` fails without it.
+ * What is left out on purpose is listed there, with the reason.
  */
 
 type TextPath<T, P extends string = ''> = {
@@ -40,6 +40,10 @@ const section = (title: string, rows: Row[]): TextSection => ({
   title,
   texts: rows.map(([path, where, ...tokens]) => ({ path, where, tokens })),
 });
+
+const WEEKDAY_ROWS = HE.chavura.weekdayLabels.map(
+  (day, i) => [`chavura.weekdayLabels.${i}`, `תאריך הרעיון: ${day}`] as unknown as Row
+);
 
 const prizeTexts = Object.entries(HE.shop.prizes).flatMap(([id, prize]) => {
   const row = (key: string, where: string): EditableText => ({
@@ -117,6 +121,13 @@ export const TEXT_SECTIONS: TextSection[] = [
     ['steps.dayOpensTomorrow', 'אחרי הלימוד: מה נפתח מחר', 'יום'],
     ['steps.doneWithParasha', 'אחרי שמסיימים את כל הפרשה'],
     ['steps.nextParashaBtn', 'הכפתור הצהוב, אחרי שמסיימים את כל הפרשה', 'שם הפרשה'],
+    ['steps.aliyot.1.unlockDayName', 'היום של עלייה 1, בשורות ״נפתח״'],
+    ['steps.aliyot.2.unlockDayName', 'היום של עלייה 2, בשורות ״נפתח״'],
+    ['steps.aliyot.3.unlockDayName', 'היום של עלייה 3, בשורות ״נפתח״'],
+    ['steps.aliyot.4.unlockDayName', 'היום של עלייה 4, בשורות ״נפתח״'],
+    ['steps.aliyot.5.unlockDayName', 'היום של עלייה 5, בשורות ״נפתח״'],
+    ['steps.aliyot.6.unlockDayName', 'היום של עלייה 6, בשורות ״נפתח״'],
+    ['steps.aliyot.7.unlockDayName', 'היום של עלייה 7, בשורות ״נפתח״'],
     ['steps.aliyot.1.label', 'שם העלייה הראשונה'],
     ['steps.aliyot.2.label', 'שם העלייה השנייה'],
     ['steps.aliyot.3.label', 'שם העלייה השלישית'],
@@ -171,9 +182,31 @@ export const TEXT_SECTIONS: TextSection[] = [
     ['reminders.resumedBody', 'אייפון, אחרי ההוספה: הסבר'],
     ['reminders.doneTitle', 'אחרי האישור: כותרת'],
     ['reminders.doneBody', 'אחרי האישור: הסבר', 'מתי'],
+    ['reminders.days.0', 'שם היום: ראשון'],
+    ['reminders.days.1', 'שם היום: שני'],
+    ['reminders.days.2', 'שם היום: שלישי'],
+    ['reminders.days.3', 'שם היום: רביעי'],
+    ['reminders.days.4', 'שם היום: חמישי'],
+    ['reminders.days.5', 'שם היום: שישי'],
+    ['reminders.dayLetters.0', 'כפתור היום: ראשון'],
+    ['reminders.dayLetters.1', 'כפתור היום: שני'],
+    ['reminders.dayLetters.2', 'כפתור היום: שלישי'],
+    ['reminders.dayLetters.3', 'כפתור היום: רביעי'],
+    ['reminders.dayLetters.4', 'כפתור היום: חמישי'],
+    ['reminders.dayLetters.5', 'כפתור היום: שישי'],
     ['reminders.doneChange', 'אחרי האישור: איפה משנים'],
     ['reminders.off.title', 'כבויות בטלפון: כותרת', 'איפה'],
-    ['reminders.off.body', 'כבויות בטלפון: הסבר'],
+    ['reminders.off.body', 'כבויות באפליקציה ממסך הבית: הסבר'],
+    ['reminders.off.browserBody', 'כבויות בדפדפן: הסבר'],
+    ['reminders.off.places.phone', 'כבויות, איפה: אפליקציה ממסך הבית'],
+    ['reminders.off.places.chrome', 'כבויות, איפה: כרום'],
+    ['reminders.off.places.samsung', 'כבויות, איפה: סמסונג'],
+    ['reminders.off.places.firefox', 'כבויות, איפה: פיירפוקס'],
+    ['reminders.off.places.edge', 'כבויות, איפה: אדג׳'],
+    ['reminders.off.places.opera', 'כבויות, איפה: אופרה'],
+    ['reminders.off.places.safari', 'כבויות, איפה: ספארי'],
+    ['reminders.off.places.other', 'כבויות, איפה: דפדפן אחר'],
+    ['reminders.off.anyBrowser', 'כבויות: כשלא יודעים איזה דפדפן'],
     ['reminders.off.howTitle', 'כבויות בטלפון: כותרת הצעדים'],
     ['reminders.off.chrome.first', 'כבויות בכרום: צעד 1'],
     ['reminders.off.chrome.second', 'כבויות בכרום: צעד 2'],
@@ -184,9 +217,12 @@ export const TEXT_SECTIONS: TextSection[] = [
     ['reminders.off.iphone.first', 'כבויות, אייפון: צעד 1'],
     ['reminders.off.iphone.second', 'כבויות, אייפון: צעד 2'],
     ['reminders.off.iphone.third', 'כבויות, אייפון: צעד 3'],
-    ['reminders.off.browser.first', 'כבויות, דפדפן אחר: צעד 1'],
-    ['reminders.off.browser.second', 'כבויות, דפדפן אחר: צעד 2'],
-    ['reminders.off.browser.third', 'כבויות, דפדפן אחר: צעד 3'],
+    ['reminders.off.androidBrowser.first', 'כבויות, דפדפן אחר באנדרואיד: צעד 1'],
+    ['reminders.off.androidBrowser.second', 'כבויות, דפדפן אחר באנדרואיד: צעד 2', 'דפדפן'],
+    ['reminders.off.androidBrowser.third', 'כבויות, דפדפן אחר באנדרואיד: צעד 3'],
+    ['reminders.off.browser.first', 'כבויות, מחשב: צעד 1'],
+    ['reminders.off.browser.second', 'כבויות, מחשב: צעד 2'],
+    ['reminders.off.browser.third', 'כבויות, מחשב: צעד 3'],
     ['reminders.off.againBtn', 'כבויות בטלפון: כפתור, כשאפשר לשאול שוב'],
     ['reminders.off.checkBtn', 'כבויות בטלפון: כפתור, אחרי הצעדים'],
     ['reminders.off.stillOff', 'כבויות בטלפון: כשהן עדיין כבויות'],
@@ -307,6 +343,8 @@ export const TEXT_SECTIONS: TextSection[] = [
     ['quiz.binaryOrderPrompt', 'שאלת סדר הפסוקים'],
     ['quiz.optionCardA', 'סדר הפסוקים: תשובה ראשונה'],
     ['quiz.optionCardB', 'סדר הפסוקים: תשובה שנייה'],
+    ['quiz.curatedBinaryBadgeA', 'שאלה של שתי תשובות: האות הראשונה'],
+    ['quiz.curatedBinaryBadgeB', 'שאלה של שתי תשובות: האות השנייה'],
     ['quiz.checkBtn', 'כפתור אחרי בחירת תשובה'],
     ['quiz.correctCaption', 'תשובה נכונה'],
     ['quiz.wrongCaption', 'תשובה לא נכונה'],
@@ -393,6 +431,8 @@ export const TEXT_SECTIONS: TextSection[] = [
     ['chavura.publishingBtn', 'בזמן פרסום'],
     ['chavura.notePublishedToast', 'אחרי פרסום'],
     ['chavura.noteUpdatedToast', 'אחרי עריכה'],
+    // The day names are a list, which the type above skips
+    ...WEEKDAY_ROWS,
     ['chavura.todayLabel', 'תאריך הרעיון'],
     ['chavura.yesterdayLabel', 'תאריך הרעיון'],
     ['chavura.errors.groupNotFound', 'שגיאה: קוד לא נמצא'],
@@ -514,6 +554,7 @@ export const TEXT_SECTIONS: TextSection[] = [
     ['auth.displayNameLabel', 'שדה השם'],
     ['auth.displayNamePlaceholder', 'רמז בשדה השם'],
     ['auth.emailLabel', 'שדה המייל'],
+    ['auth.emailPlaceholder', 'שדה המייל: דוגמה'],
     ['auth.passwordLabel', 'שדה הסיסמה'],
     ['auth.passwordPlaceholder', 'רמז בשדה הסיסמה'],
     ['auth.newPasswordLabel', 'שדה סיסמה חדשה'],
