@@ -199,7 +199,7 @@ export function AuthScreen({
         const { error } = await supabase.auth.resetPasswordForEmail(
           trimmedEmail,
           {
-            redirectTo: getAppOrigin(),
+            redirectTo: `${getAppOrigin()}/`,
           }
         );
         if (error) {
