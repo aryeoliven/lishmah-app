@@ -627,6 +627,12 @@ export const TEXT_SECTIONS: TextSection[] = [
   { title: 'הפרסים בחנות', texts: prizeTexts },
   section('פרופיל', [
     ['account.localModeTag', 'תגית בלי חשבון'],
+    ['account.settingsTitle', 'הגדרות משתמש: השורה בתפריט והכותרת'],
+    ['account.settingsNote', 'הגדרות משתמש: הסבר מתחת לשם'],
+    ['account.saveNameBtn', 'שם: כפתור'],
+    ['account.savingNameBtn', 'שם: בזמן שמירה'],
+    ['account.nameSaveError', 'שם: שגיאה'],
+    ['account.addAvatarBtn', 'תמונה: כשעוד אין'],
     ['account.changeAvatarBtn', 'תמונה'],
     ['account.uploadingAvatarBtn', 'תמונה: בזמן העלאה'],
     ['account.removeAvatarBtn', 'תמונה'],

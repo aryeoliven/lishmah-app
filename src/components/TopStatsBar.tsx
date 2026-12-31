@@ -5,9 +5,15 @@ import { playClick } from '../utils/sound';
 import { AccountDrawer, type AccountDrawerProps } from './AccountDrawer';
 import { InstallGuide } from './InstallGuide';
 import { GuestAvatar, MemberAvatar } from './MemberAvatar';
+import { UserSettings, type UserSettingsProps } from './UserSettings';
 import { BrandLogo, Button, IconButton, Kicker, Modal, StatButton } from './ui';
 
-interface TopStatsBarProps extends Omit<AccountDrawerProps, 'onClose' | 'displayName' | 'onOpenInstallGuide'> {
+interface TopStatsBarProps
+  extends Omit<
+      AccountDrawerProps,
+      'onClose' | 'displayName' | 'onOpenInstallGuide' | 'onOpenUserSettings'
+    >,
+    Pick<UserSettingsProps, 'onRename' | 'onUploadAvatar' | 'onRemoveAvatar'> {
   streak: number;
   longestStreak: number;
   studiedToday: boolean;
@@ -35,9 +41,14 @@ export function TopStatsBar({
   closeSignal,
   onBrandClick,
   onKeepPearls,
+  onRename,
+  onUploadAvatar,
+  onRemoveAvatar,
   ...account
 }: TopStatsBarProps) {
-  const [open, setOpen] = useState<'streak' | 'pearls' | 'account' | 'install' | null>(null);
+  const [open, setOpen] = useState<'streak' | 'pearls' | 'account' | 'install' | 'user' | null>(
+    null
+  );
   const name = displayName?.trim() || HE.account.defaultReaderName;
 
   useEffect(() => setOpen(null), [closeSignal]);
@@ -138,7 +149,25 @@ export function TopStatsBar({
           {...account}
           displayName={name}
           onOpenInstallGuide={() => setOpen('install')}
+          onOpenUserSettings={
+            account.onSignIn || account.isLocalMode ? undefined : () => setOpen('user')
+          }
           onClose={() => setOpen(null)}
+        />
+      )}
+
+      {/* Closes back to the menu, where the new name and photo are seen */}
+      {open === 'user' && (
+        <UserSettings
+          displayName={name}
+          avatarUrl={account.avatarUrl}
+          onRename={onRename}
+          onUploadAvatar={onUploadAvatar}
+          onRemoveAvatar={onRemoveAvatar}
+          onClose={() => {
+            playClick();
+            setOpen('account');
+          }}
         />
       )}
 
