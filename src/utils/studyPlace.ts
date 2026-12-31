@@ -49,6 +49,17 @@ export function readStudyPlace(
   return null;
 }
 
+/** After signing in: the places that were kept without an account */
+export function adoptGuestPlaces(userId: string): void {
+  try {
+    const joined = { ...readAll(null), ...readAll(userId) };
+    localStorage.setItem(storageKey(userId), JSON.stringify(joined));
+    localStorage.removeItem(storageKey(null));
+  } catch {
+    // Only the place is lost, not what was studied
+  }
+}
+
 /** `null` forgets the place: the aliyah opens from its beginning. */
 export function saveStudyPlace(
   userId: string | null,

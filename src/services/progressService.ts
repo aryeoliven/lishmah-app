@@ -18,6 +18,7 @@ import {
   saveCachedAppSettings,
   saveUserProgress,
 } from '../utils/storage';
+import { joinStreaks } from '../utils/streak';
 import { normalizeParashaKey } from './sefaria';
 
 interface ProfileRow {
@@ -127,6 +128,58 @@ async function pushMissingProgress(userId: string, local: UserProgress): Promise
   }
 }
 
+const SETTINGS_COLUMNS =
+  'base_aliyah_pearls, chest_bonus_pearls, shabbat_safe_streak, shabbat_note_pearls, group_chest_pearls, invite_pearls';
+
+/** Also remembers them on the device */
+function keepSettings(settingsData: AppSettingsRow | null): AppSettingsConfig {
+  // Without an answer, the last known amounts stay
+  const known = loadCachedAppSettings();
+  const settings: AppSettingsConfig = {
+    baseAliyahPearls:
+      typeof settingsData?.base_aliyah_pearls === 'number'
+        ? settingsData.base_aliyah_pearls
+        : known.baseAliyahPearls,
+    chestBonusPearls:
+      typeof settingsData?.chest_bonus_pearls === 'number'
+        ? settingsData.chest_bonus_pearls
+        : known.chestBonusPearls,
+    shabbatSafeStreak:
+      typeof settingsData?.shabbat_safe_streak === 'boolean'
+        ? settingsData.shabbat_safe_streak
+        : known.shabbatSafeStreak,
+    shabbatNotePearls:
+      typeof settingsData?.shabbat_note_pearls === 'number'
+        ? settingsData.shabbat_note_pearls
+        : known.shabbatNotePearls,
+    groupChestPearls:
+      typeof settingsData?.group_chest_pearls === 'number'
+        ? settingsData.group_chest_pearls
+        : known.groupChestPearls,
+    invitePearls:
+      typeof settingsData?.invite_pearls === 'number'
+        ? settingsData.invite_pearls
+        : known.invitePearls,
+  };
+  saveCachedAppSettings(settings);
+  return settings;
+}
+
+/** For whoever is not signed in. The rest get them with their progress. */
+export async function fetchAppSettings(): Promise<AppSettingsConfig> {
+  if (!supabase) return DEFAULT_APP_SETTINGS;
+  try {
+    const { data } = await supabase
+      .from('app_settings')
+      .select(SETTINGS_COLUMNS)
+      .eq('id', 1)
+      .maybeSingle();
+    return keepSettings(data as AppSettingsRow | null);
+  } catch {
+    return loadCachedAppSettings();
+  }
+}
+
 /**
  * Fetches profiles (including is_admin and avatar_url), app_settings (id = 1),
  * aliyah_progress, and parasha_chests for the active normalized parasha_key,
@@ -159,13 +212,7 @@ export async function fetchAndReconcileCloudState(options: {
         )
         .eq('id', userId)
         .maybeSingle(),
-      supabase
-        .from('app_settings')
-        .select(
-          'base_aliyah_pearls, chest_bonus_pearls, shabbat_safe_streak, shabbat_note_pearls, group_chest_pearls, invite_pearls'
-        )
-        .eq('id', 1)
-        .maybeSingle(),
+      supabase.from('app_settings').select(SETTINGS_COLUMNS).eq('id', 1).maybeSingle(),
       supabase
         .from('aliyah_progress')
         .select('*')
@@ -179,36 +226,7 @@ export async function fetchAndReconcileCloudState(options: {
         .maybeSingle(),
     ]);
 
-    const settingsData = (settingsRes.data ?? null) as AppSettingsRow | null;
-    // Without an answer, the last known amounts stay
-    const known = loadCachedAppSettings();
-    const settings: AppSettingsConfig = {
-      baseAliyahPearls:
-        typeof settingsData?.base_aliyah_pearls === 'number'
-          ? settingsData.base_aliyah_pearls
-          : known.baseAliyahPearls,
-      chestBonusPearls:
-        typeof settingsData?.chest_bonus_pearls === 'number'
-          ? settingsData.chest_bonus_pearls
-          : known.chestBonusPearls,
-      shabbatSafeStreak:
-        typeof settingsData?.shabbat_safe_streak === 'boolean'
-          ? settingsData.shabbat_safe_streak
-          : known.shabbatSafeStreak,
-      shabbatNotePearls:
-        typeof settingsData?.shabbat_note_pearls === 'number'
-          ? settingsData.shabbat_note_pearls
-          : known.shabbatNotePearls,
-      groupChestPearls:
-        typeof settingsData?.group_chest_pearls === 'number'
-          ? settingsData.group_chest_pearls
-          : known.groupChestPearls,
-      invitePearls:
-        typeof settingsData?.invite_pearls === 'number'
-          ? settingsData.invite_pearls
-          : known.invitePearls,
-    };
-    saveCachedAppSettings(settings);
+    const settings = keepSettings((settingsRes.data ?? null) as AppSettingsRow | null);
 
     let profileData = (profileRes.data ?? null) as ProfileRow | null;
 
@@ -279,9 +297,21 @@ export async function fetchAndReconcileCloudState(options: {
       profileData !== null &&
       localSnapshot.lastStudyDate !== null &&
       localSnapshot.lastStudyDate > (cloudStudyDate ?? '');
-    const currentStreak =
-      typeof profileData?.current_streak === 'number' && !isStreakAhead
-        ? profileData.current_streak
+    // A phone that is new to this account knows only its own days, so the two are joined
+    const cloudStreak = profileData?.current_streak ?? 0;
+    const currentStreak = isStreakAhead
+      ? joinStreaks(
+          {
+            streak: cloudStreak,
+            longestStreak: cloudStreak,
+            flamesBalance: 0,
+            lastStudyDate: cloudStudyDate,
+          },
+          localSnapshot,
+          settings.shabbatSafeStreak
+        ).streak
+      : profileData
+        ? cloudStreak
         : localSnapshot.streak;
     const longestStreak = Math.max(
       typeof profileData?.longest_streak === 'number'

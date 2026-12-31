@@ -113,6 +113,33 @@ export function getCurrentStreak(
   return continuesStreak(lastStudyDate, todayIsrael, shabbatSafeStreak) ? streak : 0;
 }
 
+type Streak = Pick<StreakUpdateResult, 'longestStreak' | 'flamesBalance'> & {
+  streak: number;
+  lastStudyDate: string | null;
+};
+
+/** One streak out of two that were counted apart: on this phone and elsewhere */
+export function joinStreaks(mine: Streak, other: Streak, shabbatSafeStreak = true): Streak {
+  const [before, after] =
+    (mine.lastStudyDate ?? '') <= (other.lastStudyDate ?? '') ? [mine, other] : [other, mine];
+  const goesOn =
+    before.lastStudyDate !== null &&
+    after.lastStudyDate !== null &&
+    before.lastStudyDate !== after.lastStudyDate &&
+    continuesStreak(before.lastStudyDate, after.lastStudyDate, shabbatSafeStreak);
+  const isSameDay = before.lastStudyDate === after.lastStudyDate;
+  const streak = Math.max(
+    after.streak,
+    goesOn ? before.streak + 1 : isSameDay ? before.streak : 0
+  );
+  return {
+    streak,
+    longestStreak: Math.max(before.longestStreak, after.longestStreak, streak),
+    flamesBalance: Math.max(before.flamesBalance, after.flamesBalance),
+    lastStudyDate: after.lastStudyDate,
+  };
+}
+
 /**
  * Evaluates Shabbat-safe daily streak & separate spendable Flame wallet update:
  * - Same day (lastStudyDate === todayIsrael): no change to streak or flames.

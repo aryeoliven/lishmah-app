@@ -15,7 +15,7 @@ const T = HE.shop.notify;
  * Always in view, right above the bottom menu, so nobody thinks the shop is already open.
  * On a very low screen (a phone on its side) it stays at the end of the page.
  */
-export function ShopNotify() {
+export function ShopNotify({ onSignUp }: { onSignUp?: () => void }) {
   // Unknown while loading, and for whoever is not signed in: then nothing can be asked for
   const [status, setStatus] = useState<ShopNotifyStatus | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -68,6 +68,19 @@ export function ShopNotify() {
               </Button>
             )}
           </div>
+        )}
+        {!status && onSignUp && (
+          <Button
+            variant="white"
+            icon="mail"
+            className="mt-3"
+            onClick={() => {
+              playClick();
+              onSignUp();
+            }}
+          >
+            {T.signUpBtn}
+          </Button>
         )}
         {status?.signedUp && (
           <LinkButton

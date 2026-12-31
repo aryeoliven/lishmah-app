@@ -27,10 +27,15 @@ function readStage(userId: string): string | null {
   }
 }
 
+/** A new account that began without one. 'wait-feedback' for whoever did not want reminders. */
+export function startFirstStudy(userId: string, stage: 'reminder' | 'wait-feedback'): void {
+  if (!readStage(userId)) writeStage(userId, stage);
+}
+
 /** Call when an aliyah is completed. */
 export function noteStudyCompleted(userId: string, isFirstStudy: boolean): void {
   const stage = readStage(userId);
-  if (isFirstStudy) writeStage(userId, 'reminder');
+  if (isFirstStudy && !stage) writeStage(userId, 'reminder');
   else if (stage === 'wait-feedback') writeStage(userId, 'feedback');
   else if (stage === 'wait-second-study') writeStage(userId, 'invite');
 }

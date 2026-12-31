@@ -9,7 +9,7 @@ export async function sendFeedbackToCloud(input: {
   userId: string;
   screen: FeedbackScreen;
   message: string;
-  firstStudy?: FirstStudyAnswers;
+  firstStudy?: Pick<FirstStudyAnswers, 'liked'>;
 }): Promise<boolean> {
   if (!supabase) return false;
 
@@ -29,7 +29,6 @@ export async function sendFeedbackToCloud(input: {
       message,
       ...(input.firstStudy && {
         liked: input.firstStudy.liked,
-        learning_way: input.firstStudy.way,
       }),
     });
     return !error;

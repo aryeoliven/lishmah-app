@@ -4,7 +4,14 @@ import { ReminderSteps } from './ReminderSteps';
 import { Icon, Kicker, Modal } from './ui';
 
 /** How to add the app to the home screen by hand, from the browser's own menu */
-export function InstallGuide({ onClose }: { onClose: () => void }) {
+export function InstallGuide({
+  isGuest,
+  onClose,
+}: {
+  /** Without an account nothing moves to the new app on an iPhone, so it says to sign in first */
+  isGuest: boolean;
+  onClose: () => void;
+}) {
   const T = HE.install;
   const hint = (text: string) => <span className="mt-1 block text-15 text-ink-soft">{text}</span>;
 
@@ -25,7 +32,7 @@ export function InstallGuide({ onClose }: { onClose: () => void }) {
                 T.add,
                 <>
                   {T.open}
-                  {hint(T.iosOpenHint)}
+                  {hint(isGuest ? T.iosGuestHint : T.iosOpenHint)}
                 </>,
               ]
             : [
