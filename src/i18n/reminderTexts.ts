@@ -1,8 +1,7 @@
 /**
  * The notifications themselves. Both the app (HE.reminders.push, where admins edit them) and the
  * send-reminders function read this file, so it imports nothing. {tokens} are filled when sending.
- * Titles are one or two words, up to 10 letters: on newer Android phones the title shares its line
- * with the site's address and the hour. The point comes early in the body, which is cut too.
+ * How to write one: CLAUDE.md, Tone, "התראות".
  * supabase/functions/send-reminders/choose.ts decides which one fits.
  */
 export const PUSH_TEXTS = {
@@ -26,7 +25,7 @@ export const PUSH_TEXTS = {
   // A day or two without study
   allGood: { title: 'הכול טוב?', body: 'סתם שואלים. אתמול לא באת, ולא אמרת כלום.' },
   ifNotNow: { title: 'הלל שואל', body: '״ואם לא עכשיו, אימתי?״ הוא שואל כבר אלפיים שנה. אנחנו רק מאתמול.' },
-  inHand: { title: 'כבר ביד', body: 'הטלפון, כן? אז לפני שממשיכים לגלול, אולי עלייה אחת?' },
+  neverMind: { title: 'לא חשוב', body: 'סתם רצינו להגיד שאתמול חיכינו לך. אבל באמת, לא חשוב.' },
 
   // Three to six days
   onkelos: { title: 'אונקלוס', body: 'שאל עליך. אמרנו לו שבטח עמוס לך. הוא אמר ״בטח, בטח״, ושתק.' },

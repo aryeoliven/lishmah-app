@@ -15,7 +15,7 @@ const QUIET_MONTH = 30;
 const DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שביעי'];
 
 const REGULAR: PushTextId[] = ['daily', 'worldToCome', 'fixedTimes', 'fixed', 'whenFree'];
-const MISSED_DAY: PushTextId[] = ['allGood', 'ifNotNow', 'inHand'];
+const MISSED_DAY: PushTextId[] = ['allGood', 'ifNotNow', 'neverMind'];
 const MISSED_DAYS: PushTextId[] = ['onkelos', 'notHurt', 'whereAreYou', 'notToFinish', 'knocking'];
 const MISSED_WEEK: PushTextId[] = ['eaten', 'longTime', 'savedPlace', 'past'];
 const WEEKLY: PushTextId[] = ['weekly', 'weeklyQuote'];
@@ -95,7 +95,7 @@ export function chooseReminder(
   if (isQuiet) return pick(MISSED_WEEK);
   if (missed.length >= 3) return pick(MISSED_DAYS);
   // Two of them speak about yesterday
-  if (missed.length > 0) return pick(missed[0] === 1 ? MISSED_DAY : ['inHand', 'worldToCome', 'whenFree']);
+  if (missed.length > 0) return pick(missed[0] === 1 ? MISSED_DAY : ['neverMind', 'worldToCome', 'whenFree']);
 
   const completed = parasha ? new Set(person.done.filter((d) => d.parasha === parasha.key).map((d) => d.aliyah)) : null;
   if (completed?.size === 6) return pick(['almost']);

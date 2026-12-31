@@ -66,7 +66,7 @@ export interface Anchor {
 /** What the title and the menu, which lie over the scene, answer to. */
 export type Mood = 'calm' | 'close-up' | 'storm';
 
-export interface MountainHandlers {
+export interface MountaneverMindlers {
   onTapStone: (index: number) => void;
   onTapSummit: () => void;
   /** After every drawn frame, for the HTML that rides on the scene. */
@@ -193,7 +193,7 @@ export class MountainScene {
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   private host: HTMLElement | null = null;
-  private handlers: MountainHandlers | null = null;
+  private handlers: MountaneverMindlers | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private frameRequest = 0;
   private lastFrame = 0;
@@ -467,7 +467,7 @@ export class MountainScene {
 
   // ---- What the screen uses ----
 
-  attach(host: HTMLElement, handlers: MountainHandlers) {
+  attach(host: HTMLElement, handlers: MountaneverMindlers) {
     this.detach();
     this.host = host;
     this.handlers = handlers;

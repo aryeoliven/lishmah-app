@@ -143,7 +143,7 @@ test('a text for each situation', () => {
   assert.deepEqual(all({ streak: 5, groupToday: 3 }), ['group', 'streak']);
   assert.ok(!all({ streak: 5, lastText: 'streak' }).includes('streak'));
   assert.deepEqual(all({ groupToday: 1, lastText: 'daily' }), ['fixed', 'fixedTimes', 'whenFree', 'worldToCome']);
-  assert.deepEqual(all({ lastStudyAt: daysAgo(2) }), ['allGood', 'ifNotNow', 'inHand']);
+  assert.deepEqual(all({ lastStudyAt: daysAgo(2) }), ['allGood', 'ifNotNow', 'neverMind']);
   assert.deepEqual(all({ lastStudyAt: daysAgo(5) }), ['knocking', 'notHurt', 'notToFinish', 'onkelos', 'whereAreYou']);
   assert.deepEqual(all({ done: [{ parasha: 'shemot', aliyah: 3, at: daysAgo(0) }] }), [null]);
 });
@@ -152,7 +152,7 @@ test('Shabbat is not a missed day, and Sunday opens the parasha', () => {
   const sunday = at('2026-12-27T18:31Z');
   assert.deepEqual(all({ lastStudyAt: '2026-12-25T10:00Z' }, sunday), ['newParasha']);
   // Friday was missed: nothing about "yesterday", which was Shabbat
-  assert.deepEqual(all({ lastStudyAt: '2026-12-24T10:00Z' }, sunday), ['inHand', 'whenFree', 'worldToCome']);
+  assert.deepEqual(all({ lastStudyAt: '2026-12-24T10:00Z' }, sunday), ['neverMind', 'whenFree', 'worldToCome']);
 });
 
 test('one aliyah to the end of the parasha', () => {
