@@ -17,6 +17,13 @@ import {
 import { isRunningStandalone } from './pwaInstall';
 
 /**
+ * Chrome on Android keeps its own note of whether the phone lets it notify, and corrects it a
+ * little after the user is back from the phone's settings. So we look again a few times.
+ */
+const LOOKS_MS = [0, 1000, 3000, 8000, 20_000];
+const SURE_AFTER_MS = 3000;
+
+/**
  * asked: from the menu or an offer. resumed: back from the home screen. lost: the whole browser's
  * notifications were found turned off. left: only ours were, so there is something to learn.
  */
@@ -75,21 +82,31 @@ export function useReminder(userId: string | null) {
     if (!reminder?.on) return;
     // An installed app is often not opened again but only comes back to the front
     let left = false;
-    const look = async () => {
+    const look = async (wait: number) => {
       if (document.visibilityState !== 'visible') return;
-      if (!isPhoneKept.current || isPushBack()) {
+      // Turned on again is believed only after a while: the first answer may be an old one
+      if (isPushBack() ? wait >= SURE_AFTER_MS : !isPhoneKept.current) {
         isPhoneKept.current = true;
         void keepThisPhone(reminder);
       }
       const found = isPushNewlyOff() ? ((await isOnlyOursOff()) ? 'left' : 'lost') : null;
       if (!left) setLost(found);
     };
-    const onShow = () => void look();
+    let timers: number[] = [];
+    const stopLooking = () => timers.forEach((timer) => window.clearTimeout(timer));
+    const onShow = () => {
+      stopLooking();
+      timers = LOOKS_MS.map((wait) => window.setTimeout(() => void look(wait), wait));
+    };
     onShow();
+    // Coming back from the settings over a split screen changes only the focus
     document.addEventListener('visibilitychange', onShow);
+    window.addEventListener('focus', onShow);
     return () => {
       left = true;
+      stopLooking();
       document.removeEventListener('visibilitychange', onShow);
+      window.removeEventListener('focus', onShow);
     };
   }, [reminder]);
 
