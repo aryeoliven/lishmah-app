@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { HE, mapAuthErrorToHebrew } from '../i18n/he';
 import { supabase } from '../lib/supabase';
+import { signInWithGoogle } from '../services/authService';
 import { useBackGesture } from '../utils/backGesture';
 import { getAppOrigin } from '../utils/appUrl';
 import { getVisitOrigin } from '../utils/visitOrigin';
@@ -21,13 +22,18 @@ import {
   Tabs,
 } from './ui';
 
-type AuthMode = 'welcome' | 'signin' | 'signup' | 'forgot' | 'recovery';
+export type AuthMode = 'welcome' | 'signin' | 'signup' | 'forgot' | 'recovery';
 type ErrorPlace = 'name' | 'email' | 'password' | 'consent' | 'form';
 
 interface AuthScreenProps {
   isConfigured: boolean;
   forceRecoveryMode?: boolean;
   hasPendingInvite?: boolean;
+  /** Opened over the app, straight on a form: going back from it closes */
+  startAt?: 'signin' | 'signup';
+  onClose?: () => void;
+  /** Looking around without an account */
+  onContinueAsGuest?: () => void;
   onContinueLocal?: () => void;
   onRecoveryComplete?: () => void;
 }
@@ -36,11 +42,14 @@ export function AuthScreen({
   isConfigured,
   forceRecoveryMode = false,
   hasPendingInvite = false,
+  startAt,
+  onClose,
+  onContinueAsGuest,
   onContinueLocal,
   onRecoveryComplete,
 }: AuthScreenProps) {
   const [mode, setMode] = useState<AuthMode>(
-    forceRecoveryMode ? 'recovery' : 'welcome'
+    forceRecoveryMode ? 'recovery' : startAt ?? 'welcome'
   );
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
@@ -68,7 +77,12 @@ export function AuthScreen({
     setSuccessMsg(null);
   };
 
-  useBackGesture(mode !== 'welcome' && mode !== 'recovery', () => switchMode('welcome'));
+  const leaveForm = () => {
+    if (!startAt || !onClose) return switchMode('welcome');
+    playClick();
+    onClose();
+  };
+  useBackGesture(mode !== 'welcome' && mode !== 'recovery', leaveForm);
   useBackGesture(mode === 'forgot', () => switchMode('signin'));
 
   const fail = (place: ErrorPlace, text: string) => {
@@ -105,21 +119,11 @@ export function AuthScreen({
     playClick();
     setGoogleSubmitting(true);
 
-    try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: window.location.origin,
-        },
-      });
-      if (error) {
-        failFromServer(error.message);
-        setGoogleSubmitting(false);
-      }
-    } catch {
-      fail('form', HE.auth.errors.generic);
-      setGoogleSubmitting(false);
-    }
+    const failure = await signInWithGoogle();
+    if (failure === null) return;
+    if (failure) failFromServer(failure);
+    else fail('form', HE.auth.errors.generic);
+    setGoogleSubmitting(false);
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -298,6 +302,17 @@ export function AuthScreen({
         <LinkButton className="mt-1 self-center" onClick={() => switchMode('signup')}>
           {HE.auth.welcomeSignUpLink}
         </LinkButton>
+        {onContinueAsGuest && (
+          <LinkButton
+            className="self-center"
+            onClick={() => {
+              playClick();
+              onContinueAsGuest();
+            }}
+          >
+            {HE.guest.continueBtn}
+          </LinkButton>
+        )}
       </div>
     );
   }
@@ -328,7 +343,9 @@ export function AuthScreen({
       onBack={
         mode === 'recovery'
           ? undefined
-          : () => switchMode(mode === 'forgot' ? 'signin' : 'welcome')
+          : mode === 'forgot'
+          ? () => switchMode('signin')
+          : leaveForm
       }
     >
       {isEntry ? (

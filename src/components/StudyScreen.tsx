@@ -28,6 +28,8 @@ interface StudyScreenProps {
   onPlace: (place: ReadingPlace | null) => void;
   showTaamim: boolean;
   fontSizeStep: VerseFontSizeStep;
+  translationMode: TranslationMode;
+  onChangeTranslation: (mode: TranslationMode) => void;
   onToggleTaamim: () => void;
   onChangeFontSize: (nextStep: VerseFontSizeStep) => void;
   onOpenFeedback?: () => void;
@@ -61,6 +63,8 @@ export function StudyScreen({
   onPlace,
   showTaamim,
   fontSizeStep,
+  translationMode,
+  onChangeTranslation,
   onToggleTaamim,
   onChangeFontSize,
   onOpenFeedback,
@@ -76,8 +80,6 @@ export function StudyScreen({
   const [showRoundBurst, setShowRoundBurst] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [translationMode, setTranslationMode] =
-    useState<TranslationMode>('onkelos');
   const [translatedIds, setTranslatedIds] = useState<Set<string>>(
     () => new Set()
   );
@@ -726,7 +728,7 @@ export function StudyScreen({
       {settingsOpen && (
         <StudySettings
           translationMode={translationMode}
-          onChangeTranslation={setTranslationMode}
+          onChangeTranslation={onChangeTranslation}
           fontSizeStep={fontSizeStep}
           onChangeFontSize={onChangeFontSize}
           showTaamim={showTaamim}
