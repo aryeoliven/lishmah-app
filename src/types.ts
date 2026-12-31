@@ -19,6 +19,8 @@ export interface VerseData {
   onkelosWithTaamim: string;
   onkelosClean: string;
   rashi: string;
+  /** Rashi did not load, which is not the same as no Rashi on this verse */
+  rashiMissing?: boolean;
   english: string;
 }
 
