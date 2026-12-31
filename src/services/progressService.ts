@@ -66,6 +66,67 @@ interface ParashaChestRow {
 }
 
 /**
+ * Sends what was studied on this device and never reached the database, for example without
+ * internet. The database counts the pearls from these rows, so without them the pearls would
+ * stay on this device only.
+ */
+async function pushMissingProgress(userId: string, local: UserProgress): Promise<void> {
+  if (!supabase) return;
+  const [aliyot, chests] = await Promise.all([
+    supabase
+      .from('aliyah_progress')
+      .select('parasha_key, aliyah_num, completed, best_quiz_pearls')
+      .eq('user_id', userId),
+    supabase.from('parasha_chests').select('parasha_key').eq('user_id', userId),
+  ]);
+  if (aliyot.error || chests.error) return;
+
+  const saved = new Map(
+    aliyot.data
+      .filter((row) => row.completed)
+      .map((row) => [`${row.parasha_key}:${row.aliyah_num}`, Number(row.best_quiz_pearls)])
+  );
+  // The database refuses any other form of a name, and with it the whole list
+  const isKey = (key: string) => key === normalizeParashaKey(key);
+  const missing = Object.entries(local.parashaProgress).flatMap(([parashaKey, steps]) =>
+    ALL_SEVEN_STEPS.filter(
+      (step) =>
+        isKey(parashaKey) &&
+        steps[step]?.completed &&
+        getBestQuizPearls(steps[step]) > (saved.get(`${parashaKey}:${step}`) ?? -1)
+    ).map((step) => ({
+      user_id: userId,
+      parasha_key: parashaKey,
+      parasha_he: parashaKey,
+      aliyah_num: step,
+      completed: true,
+      best_quiz_pearls: getBestQuizPearls(steps[step]),
+      base_claimed: true,
+      language: 'he',
+    }))
+  );
+  if (missing.length > 0) {
+    const { error } = await supabase
+      .from('aliyah_progress')
+      .upsert(missing, { onConflict: 'user_id,parasha_key,aliyah_num' });
+    if (error) {
+      console.error('pushMissingProgress error:', error.message);
+      return;
+    }
+  }
+
+  const opened = new Set(chests.data.map((row) => row.parasha_key));
+  const missingChests = Object.keys(local.claimedChests).filter(
+    (key) => local.claimedChests[key] && isKey(key) && !opened.has(key)
+  );
+  if (missingChests.length > 0) {
+    await supabase
+      .from('parasha_chests')
+      .insert(missingChests.map((key) => ({ user_id: userId, parasha_key: key })));
+  }
+}
+
+/**
  * Fetches profiles (including is_admin and avatar_url), app_settings (id = 1),
  * aliyah_progress, and parasha_chests for the active normalized parasha_key,
  * reconciling cleanly with local offline cache.
@@ -87,6 +148,8 @@ export async function fetchAndReconcileCloudState(options: {
   }
 
   try {
+    await pushMissingProgress(userId, localSnapshot);
+
     const [profileRes, settingsRes, aliyotRes, chestRes] = await Promise.all([
       supabase
         .from('profiles')

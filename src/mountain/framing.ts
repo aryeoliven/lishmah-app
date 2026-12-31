@@ -3,7 +3,7 @@ import manifest from './manifest.json';
 export type Point = [number, number, number];
 
 /** The camera: field of view and tilt in degrees, scene width that fills the screen, height it looks at. */
-export const FRAME = { fov: 18, pitch: 22, width: 6.95, lookY: 2.13 };
+export const FRAME = { fov: 18, pitch: 22, width: 6.95, lookY: 1.48 };
 /** How far a completed stone sinks into the mountain. */
 export const PRESS_DEPTH = 0.15;
 

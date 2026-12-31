@@ -1,6 +1,8 @@
 """Packs the layers that opening.mjs cut into the small pictures of the opening. See README.md."""
 import json
+import math
 import os
+import re
 import sys
 
 import numpy as np
@@ -44,8 +46,13 @@ def save(name, pixels, quality, scale=1, box=None):
 with_shadow, without = land[..., :3].astype(float), bare[..., :3].astype(float)
 people = crowd[..., 3] > 40
 y, x = np.mgrid[0:H, 0:W]
-# The fence, as an ellipse on the picture
-inside = ((x - W / 2) / (W * 0.394)) ** 2 + ((y - H * 0.6215) / (H * 0.0725)) ** 2
+# The fence, as an ellipse on the picture. It moves with the height the camera looks at.
+framing = open(os.path.join(ROOT, 'src/mountain/framing.ts')).read()
+look_y = float(re.search(r'lookY: ([\d.]+)', framing).group(1))
+pitch = math.radians(float(re.search(r'pitch: ([\d.]+)', framing).group(1)))
+units = float(re.search(r'PICTURE_HEIGHT = ([\d.]+)', framing).group(1))
+middle = 0.5073 + look_y * math.cos(pitch) * 0.983 / units
+inside = ((x - W / 2) / (W * 0.394)) ** 2 + ((y - H * middle) / (H * 0.0725)) ** 2
 outside = np.clip((inside - 0.97) / 0.06, 0, 1)
 first = with_shadow + (without - with_shadow) * outside[..., None]
 
