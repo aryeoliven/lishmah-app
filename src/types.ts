@@ -304,6 +304,9 @@ export interface AdminUsage {
 export interface AdminReminderStats {
   onNow: number;
   weekly: number;
+  /** How many have a reminder on now at each hour, and on each day for the weekly ones. Missing until the database is updated. */
+  hours?: { hour: number; users: number }[];
+  days?: { weekday: number; users: number }[];
   offered: number;
   turnedOn: number;
   turnedOff: number;

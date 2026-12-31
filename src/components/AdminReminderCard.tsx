@@ -24,6 +24,23 @@ const ROWS = [
   'studied',
 ] as const;
 
+const clock = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
+
+function Choices({ title, rows }: { title: string; rows: [string, number][] | undefined }) {
+  return (
+    <>
+      <h4 className="text-14 text-ink-soft">{title}</h4>
+      {rows?.length ? (
+        <NumberList rows={rows} />
+      ) : (
+        <p className="text-14 text-ink">
+          {rows ? T.choicesEmpty : HE.admin.feedbackTab.notRecorded}
+        </p>
+      )}
+    </>
+  );
+}
+
 /** Reminders: who uses them, which text works, and who waits for notifications of our own. */
 export function AdminReminderCard({
   stats,
@@ -76,6 +93,20 @@ export function AdminReminderCard({
       <p role="status" className="text-14 text-ink empty:hidden">
         {copyNote}
       </p>
+      <Choices
+        title={T.hoursTitle}
+        rows={stats?.hours?.map(({ hour, users }) => [
+          T.hour(clock(hour), clock((hour + 1) % 24)),
+          users,
+        ])}
+      />
+      <Choices
+        title={T.daysTitle}
+        rows={stats?.days?.map(({ weekday, users }) => [
+          HE.reminders.days[weekday as keyof typeof HE.reminders.days],
+          users,
+        ])}
+      />
       <h4 className="text-14 text-ink-soft">{T.textsTitle}</h4>
       {texts.length === 0 ? (
         <p className="text-14 text-ink">{T.textsEmpty}</p>

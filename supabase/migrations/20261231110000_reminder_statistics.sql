@@ -1,5 +1,6 @@
 -- Fix 33: the statistics count as "studied" only a study that came after the reminder. Before,
--- one from the same morning counted too. Nothing is stored differently.
+-- one from the same morning counted too. They also tell which hours and weekdays people choose.
+-- Nothing is stored differently.
 
 create or replace function public.get_admin_reminders(
   p_from date, p_to date, p_include_admins boolean default true
@@ -24,13 +25,18 @@ begin
         and (p_from is null or d.day >= p_from) and (p_to is null or d.day <= p_to)
     ),
     now_on as (
-      select s.weekday from public.reminder_settings s
+      select s.weekday, extract(hour from s.remind_at)::int as hour from public.reminder_settings s
       join public.profiles p on p.id = s.user_id
       where s.is_on and (p_include_admins or not p.is_admin)
     )
     select jsonb_build_object(
       'onNow', (select count(*) from now_on),
       'weekly', (select count(*) from now_on where weekday is not null),
+      -- Now, whatever the dates: the hours of everyone, the days of the weekly ones
+      'hours', (select coalesce(jsonb_agg(h order by h.hour), '[]'::jsonb) from (
+        select hour, count(*) as users from now_on group by hour) h),
+      'days', (select coalesce(jsonb_agg(w order by w.weekday), '[]'::jsonb) from (
+        select weekday, count(*) as users from now_on where weekday is not null group by weekday) w),
       'offered', count(distinct user_id) filter (where kind = 'offer'),
       'turnedOn', count(distinct user_id) filter (where kind = 'on'),
       'turnedOff', count(distinct user_id) filter (where kind = 'off'),

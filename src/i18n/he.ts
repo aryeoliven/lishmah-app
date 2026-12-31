@@ -1467,6 +1467,10 @@ export const HE = {
         sent: 'תזכורות שנשלחו',
         opened: 'תזכורות שנלחצו',
         studied: 'תזכורות שאחריהן למדו באותו יום',
+        hoursTitle: 'באיזו שעה בחרו, כרגע',
+        hour: (from: string, to: string) => `בין ${from} ל-${to}`,
+        daysTitle: 'באיזה יום בחרו, מי שפעם בשבוע',
+        choicesEmpty: 'עוד אין.',
         textsTitle: 'איזה נוסח עובד',
         textsEmpty: 'עוד לא נשלחו תזכורות בתאריכים האלה.',
         textStats: (sent: number, opened: number, studied: number) =>
