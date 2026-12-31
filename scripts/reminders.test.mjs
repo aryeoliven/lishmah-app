@@ -214,3 +214,9 @@ test('once a week keeps coming when a holiday moves it a day earlier', () => {
   const who = { weekday: 5, lastStudyAt: '2026-12-10T10:00Z', lastSentAt: '2027-01-01T08:00Z' };
   assert.ok(chooseReminder(thursday, person(who), SHEMOT));
 });
+
+test('titles are short: newer Android phones show only about ten letters of them', () => {
+  for (const [id, { title }] of Object.entries(PUSH_TEXTS)) {
+    assert.ok(title.length <= 10 && !title.includes('{'), `${id}: ${title}`);
+  }
+});
