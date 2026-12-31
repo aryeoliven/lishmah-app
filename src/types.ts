@@ -330,6 +330,8 @@ export interface AdminUsage {
   encouragements: number;
   /** From `get_admin_about_usage`; null when it could not be loaded */
   about: { people: number; opens: number } | null;
+  /** Accounts deleted by their users; null when it could not be loaded */
+  deletedAccounts: number | null;
   /** From `get_admin_reminders`; null when it could not be loaded */
   reminders: AdminReminderStats | null;
   invites: { shared: number; sharers: number; joined: number; pearls: number };

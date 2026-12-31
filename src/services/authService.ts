@@ -14,3 +14,22 @@ export async function signInWithGoogle(): Promise<string | null> {
     return '';
   }
 }
+
+export type DeleteAccountResult = 'deleted' | 'admin' | 'failed';
+
+/**
+ * Deletes the signed-in user from the database, with everything that belongs to them
+ * (`delete_my_account`). The photo has to be deleted before. There is no way back.
+ */
+export async function deleteAccount(): Promise<DeleteAccountResult> {
+  if (!supabase) return 'failed';
+  try {
+    const { error } = await supabase.rpc('delete_my_account');
+    if (!error) return 'deleted';
+    console.error('deleteAccount error:', error.message);
+    return error.message.includes('ADMIN_ACCOUNT') ? 'admin' : 'failed';
+  } catch (err) {
+    console.error('deleteAccount exception:', err);
+    return 'failed';
+  }
+}

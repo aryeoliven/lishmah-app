@@ -49,6 +49,7 @@ import {
 } from './services/progressService';
 import { continueFromBrowser } from './services/handoffService';
 import { fetchOnboardingSplit, syncOnboarding } from './services/onboardingService';
+import { deleteAccount, type DeleteAccountResult } from './services/authService';
 import { forgetThisPhone } from './services/reminderService';
 import { logVisit } from './services/usageService';
 import {
@@ -114,6 +115,7 @@ import {
   type SignUpReason,
 } from './utils/onboarding';
 import { getCurrentStreak, getTodayIsraelDate } from './utils/streak';
+import { forgetDevice } from './utils/forgetDevice';
 import { getPushSupport, isPushConfigured, isPushOff } from './utils/push';
 import { useReminder } from './utils/useReminder';
 import { readStudyPlace, saveStudyPlace, type StudyPlace } from './utils/studyPlace';
@@ -924,6 +926,24 @@ export function App() {
     setChavuraRefreshKey((k) => k + 1);
     return true;
   }, [activeUserId]);
+
+  const handleDeleteAccount = useCallback(async (): Promise<DeleteAccountResult> => {
+    // The database refuses too. Asked here first, so that the photo is not deleted for nothing.
+    if (progressRef.current.isAdmin) return 'admin';
+    if (!(await handleRemoveAvatar())) return 'failed';
+    const result = await deleteAccount();
+    if (result === 'deleted') {
+      await forgetThisPhone();
+      forgetDevice();
+    }
+    return result;
+  }, [handleRemoveAvatar]);
+
+  const handleAccountDeleted = useCallback(() => {
+    // Once more, for anything the open app saved in between
+    forgetDevice();
+    window.location.replace('/');
+  }, []);
 
   const handleSelectArchiveParasha = useCallback(
     (chosen: ParashaCalendarData, isCurrentWeek: boolean) => {
@@ -1775,6 +1795,8 @@ export function App() {
                   onRename={handleRename}
                   onUploadAvatar={handleUploadAvatar}
                   onRemoveAvatar={handleRemoveAvatar}
+                  onDeleteAccount={handleDeleteAccount}
+                  onAccountDeleted={handleAccountDeleted}
                   onSignOut={handleSignOut}
                   onSignIn={isGuestInApp ? () => openAuthForm('signin', 'menu') : undefined}
                   onKeepPearls={isGuestInApp ? () => setGate('pearls') : undefined}
