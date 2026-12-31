@@ -88,6 +88,7 @@ import { noteStudyCompleted, takeFirstStudyPopup } from './utils/firstStudy';
 import { getTodayIsraelDate } from './utils/streak';
 import { isPushOff } from './utils/push';
 import { useReminder } from './utils/useReminder';
+import { readStudyPlace, saveStudyPlace, type StudyPlace } from './utils/studyPlace';
 
 type AppMode = 'home' | 'study' | 'quiz';
 
@@ -208,6 +209,10 @@ export function App() {
   const [loadingVerses, setLoadingVerses] = useState(false);
   const [versesFailed, setVersesFailed] = useState(false);
   const versesRequestRef = useRef(0);
+  // Where the user stopped last time in the aliyah that is open now
+  const [resumeAt, setResumeAt] = useState<StudyPlace | null>(null);
+  // What the reading itself gave, counted before the quiz
+  const readingResultRef = useRef<CompletionEvaluation | null>(null);
   // An aliyah was opened before we knew which parasha it is
   const waitingForParashaRef = useRef(false);
   // Bumped when the connection is back, to send what was studied without it
@@ -806,23 +811,52 @@ export function App() {
       });
   }, []);
 
+  // Goes on from where the user stopped: a verse, or a question in the quiz
+  const openStep = useCallback(
+    (parasha: ParashaCalendarData, stepNumber: StepNumber) => {
+      const place = readStudyPlace(
+        activeUserId,
+        normalizeParashaKey(parasha.englishName),
+        stepNumber
+      );
+      setResumeAt(place);
+      if (place?.stage === 'quiz') {
+        versesRequestRef.current++;
+        setStepVerses([]);
+        setVersesFailed(false);
+        setMode('quiz');
+      } else {
+        setMode('study');
+        loadVerses(parasha, stepNumber);
+      }
+    },
+    [activeUserId, loadVerses]
+  );
+
+  const handlePlace = useCallback(
+    (place: StudyPlace | null) =>
+      saveStudyPlace(activeUserId, activeParashaId, selectedStep, place),
+    [activeUserId, activeParashaId, selectedStep]
+  );
+
   const handleSelectStep = useCallback(
     (stepNumber: StepNumber) => {
       setSelectedStep(stepNumber);
-      setMode('study');
+      readingResultRef.current = null;
       scrollToTop();
 
       if (activeParasha) {
-        loadVerses(activeParasha, stepNumber);
+        openStep(activeParasha, stepNumber);
       } else {
         versesRequestRef.current++;
         waitingForParashaRef.current = true;
+        setMode('study');
         setStepVerses([]);
         setVersesFailed(false);
         setLoadingVerses(true);
       }
     },
-    [activeParasha, loadVerses]
+    [activeParasha, openStep]
   );
 
   useEffect(() => {
@@ -831,8 +865,8 @@ export function App() {
     if (mode !== 'study') return;
     // Nothing is saved and there is no connection: the screen at home explains
     if (activeParasha.isFallback) setMode('home');
-    else loadVerses(activeParasha, selectedStep);
-  }, [activeParasha, loadVerses, mode, selectedStep]);
+    else openStep(activeParasha, selectedStep);
+  }, [activeParasha, openStep, mode, selectedStep]);
 
   const handleRetryVerses = useCallback(() => {
     if (activeParasha) loadVerses(activeParasha, selectedStep);
@@ -892,13 +926,7 @@ export function App() {
     [activeUserId]
   );
 
-  const handleFinishRounds = useCallback((studiedVerses: VerseData[]) => {
-    setStepVerses(studiedVerses);
-    setMode('quiz');
-    scrollToTop();
-  }, []);
-
-  const handleRecordCompletion = useCallback(
+  const recordCompletion = useCallback(
     (earnedPearls: number): CompletionEvaluation => {
       const targetParasha = activeParasha ?? FALLBACK_CALENDAR;
       const stepDef = targetParasha.steps.find(
@@ -938,6 +966,41 @@ export function App() {
     [activeParasha, selectedStep, activeParashaId, activeUserId]
   );
 
+  // The aliyah is done once it was read twice; the quiz only adds pearls to it
+  const handleFinishRounds = useCallback(
+    (studiedVerses: VerseData[]) => {
+      readingResultRef.current = recordCompletion(0);
+      setStepVerses(studiedVerses);
+      setResumeAt(null);
+      setMode('quiz');
+      scrollToTop();
+    },
+    [recordCompletion]
+  );
+
+  const handleFinishQuiz = useCallback(
+    (earnedPearls: number) => {
+      const pearlsBefore = progressRef.current.pearls;
+      const quiz = recordCompletion(earnedPearls);
+      handlePlace(null);
+      const first = readingResultRef.current;
+      if (!first) return { evaluation: quiz, pearlsBefore };
+      // One celebration for both
+      return {
+        pearlsBefore: pearlsBefore - first.totalPearlsAwarded,
+        evaluation: {
+          ...quiz,
+          outcome: first.outcome === 'first-completion' ? first.outcome : quiz.outcome,
+          baseAwarded: first.baseAwarded + quiz.baseAwarded,
+          totalPearlsAwarded: first.totalPearlsAwarded + quiz.totalPearlsAwarded,
+          prevBestQuizPearls: first.prevBestQuizPearls,
+          earnedFlameToday: first.earnedFlameToday || quiz.earnedFlameToday,
+        },
+      };
+    },
+    [handlePlace, recordCompletion]
+  );
+
   const handleReturnFromVictory = useCallback(
     (completedStep: StepNumber, allSevenNowCompleted: boolean) => {
       playNavigate();
@@ -967,6 +1030,17 @@ export function App() {
     setMode('home');
     scrollToTop();
   }, []);
+
+  // Leaving the quiz: the aliyah that was read now is celebrated on the mountain
+  const handleExitQuiz = useCallback(() => {
+    const reading = readingResultRef.current;
+    if (reading?.outcome === 'first-completion') {
+      handleReturnFromVictory(selectedStep, reading.allSevenNowCompleted);
+      scrollToTop();
+    } else {
+      handleReturnHome();
+    }
+  }, [handleReturnFromVictory, handleReturnHome, selectedStep]);
 
   const handleOpenParashaChest = useCallback(() => {
     setChestModalState({
@@ -1469,6 +1543,10 @@ export function App() {
 
             {mode === 'study' && (
               <StudyScreen
+                // Starts anew when the verses arrive, at the place that was kept
+                key={stepVerses.length > 0 ? 'open' : 'waiting'}
+                startAt={resumeAt?.stage === 'reading' ? resumeAt : null}
+                onPlace={handlePlace}
                 verses={stepVerses}
                 loading={loadingVerses}
                 failed={versesFailed}
@@ -1490,10 +1568,11 @@ export function App() {
                 parashaKey={activeParashaId}
                 stepNumber={selectedStep}
                 verses={stepVerses}
-                totalPearls={progress.pearls}
-                onRecordCompletion={handleRecordCompletion}
+                saved={resumeAt?.stage === 'quiz' ? resumeAt : null}
+                onPlace={handlePlace}
+                onRecordCompletion={handleFinishQuiz}
                 onReturnToPath={handleReturnFromVictory}
-                onExit={handleReturnHome}
+                onExit={handleExitQuiz}
               />
             )}
           </>
