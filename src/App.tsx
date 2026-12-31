@@ -44,6 +44,7 @@ import {
   removeUserAvatarInCloud,
   syncAliyahCompletionToCloud,
   syncParashaChestClaimToCloud,
+  updateDisplayNameInCloud,
   uploadUserAvatarToCloud,
 } from './services/progressService';
 import { continueFromBrowser } from './services/handoffService';
@@ -541,13 +542,15 @@ export function App() {
         localSnapshot: snapshot,
       });
       if (cancelled) return;
-      // On a weak connection the answer can arrive after more was studied. It knows
+      // On a weak connection the answer can arrive after more was studied, or the name changed. It knows
       // nothing of that, so ask again instead of going back.
       const now = progressRef.current;
       if (
         now.parashaProgress !== snapshot.parashaProgress ||
         now.claimedChests !== snapshot.claimedChests ||
-        now.lastStudyDate !== snapshot.lastStudyDate
+        now.lastStudyDate !== snapshot.lastStudyDate ||
+        now.displayName !== snapshot.displayName ||
+        now.avatarUrl !== snapshot.avatarUrl
       ) {
         void reconcile();
         return;
@@ -867,6 +870,22 @@ export function App() {
     }
     setLocalPreviewActive(false);
   }, [session]);
+
+  const handleRename = useCallback(
+    async (name: string): Promise<boolean> => {
+      if (!activeUserId) return false;
+      const saved = await updateDisplayNameInCloud(activeUserId, name);
+      if (!saved) return false;
+
+      const updated: UserProgress = { ...progressRef.current, displayName: saved };
+      progressRef.current = updated;
+      setProgress(updated);
+      saveUserProgress(updated, activeUserId);
+      setChavuraRefreshKey((k) => k + 1);
+      return true;
+    },
+    [activeUserId]
+  );
 
   const handleUploadAvatar = useCallback(
     async (file: File): Promise<boolean> => {
@@ -1753,6 +1772,7 @@ export function App() {
                         : describePlan({ time: reminder.time, weekday: reminder.weekday })
                   }
                   invitePearls={appSettings.invitePearls}
+                  onRename={handleRename}
                   onUploadAvatar={handleUploadAvatar}
                   onRemoveAvatar={handleRemoveAvatar}
                   onSignOut={handleSignOut}
