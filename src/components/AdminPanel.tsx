@@ -40,6 +40,7 @@ import type {
   ParashaCalendarData,
   StepNumber,
 } from '../types';
+import { useBackGesture } from '../utils/backGesture';
 import { playClick, playLocked, playStamp } from '../utils/sound';
 import { ALL_SEVEN_STEPS } from '../utils/storage';
 import { AdminFeedbackTab } from './AdminFeedbackTab';
@@ -82,6 +83,7 @@ export function AdminPanel({
   onArchiveItemsLoaded,
   onClose,
 }: AdminPanelProps) {
+  useBackGesture(open, onClose);
   const [activeTab, setActiveTab] = useState<AdminTab>('settings');
   const [toast, setToast] = useState<{
     text: string;

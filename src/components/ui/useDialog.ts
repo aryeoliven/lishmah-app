@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useBackGesture } from '../../utils/backGesture';
 
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -8,12 +9,13 @@ const stack: symbol[] = [];
 
 /**
  * What every modal and drawer owes the keyboard and screen readers: focus moves in,
- * Tab stays in, Escape closes, and focus goes back to where it was.
+ * Tab stays in, Escape and the phone's back gesture close, and focus goes back to where it was.
  */
 export function useDialog<T extends HTMLElement>(onClose?: () => void) {
   const ref = useRef<T>(null);
   const close = useRef(onClose);
   close.current = onClose;
+  useBackGesture(true, () => close.current?.());
 
   useEffect(() => {
     const id = Symbol('dialog');

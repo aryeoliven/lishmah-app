@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { HE, mapAuthErrorToHebrew } from '../i18n/he';
 import { supabase } from '../lib/supabase';
+import { useBackGesture } from '../utils/backGesture';
 import { getAppOrigin } from '../utils/appUrl';
 import { getVisitOrigin } from '../utils/visitOrigin';
 import { playClick, playLocked, playStamp } from '../utils/sound';
@@ -66,6 +67,9 @@ export function AuthScreen({
     setError(null);
     setSuccessMsg(null);
   };
+
+  useBackGesture(mode !== 'welcome' && mode !== 'recovery', () => switchMode('welcome'));
+  useBackGesture(mode === 'forgot', () => switchMode('signin'));
 
   const fail = (place: ErrorPlace, text: string) => {
     playLocked();

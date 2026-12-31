@@ -79,6 +79,7 @@ import {
   saveUserProgress,
 } from './utils/storage';
 import { setAppBusyCheck } from './utils/appUpdate';
+import { useBackGesture } from './utils/backGesture';
 import { noteStudyCompleted, takeFirstStudyPopup } from './utils/firstStudy';
 import { getTodayIsraelDate } from './utils/streak';
 import { readStudyPlace, saveStudyPlace, type StudyPlace } from './utils/studyPlace';
@@ -1146,6 +1147,14 @@ export function App() {
   const showAuthGate =
     (!isSupabaseConfigured && !localPreviewActive) ||
     (isSupabaseConfigured && (!session || isPasswordRecovery));
+
+  // The phone's back gesture: study to the mountain, a tab to the path tab, and another
+  // parasha to this week's. Only from there it leaves the app.
+  useBackGesture(!showAuthGate && selectedPastParasha !== null, handleReturnToCurrentWeek);
+  useBackGesture(!showAuthGate && activeTab !== 'path', () => handleChangeNavTab('path'));
+  useBackGesture(!showAuthGate && mode !== 'home', () =>
+    mode === 'quiz' ? handleExitQuiz() : handleReturnHome()
+  );
 
   // After the first studies something opens by itself, once the celebration on
   // the mountain is over and nothing else is on the screen
