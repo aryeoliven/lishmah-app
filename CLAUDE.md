@@ -97,7 +97,7 @@ npm run preview        # serve the built app
 
 - No test suite or linter for the app. Before a PR: `npm run typecheck`, `npm run check:design` and `npm run build` must pass, then check the screen in `npm run dev`.
 - The app is hosted on Cloudflare Workers (`lishmah-app`), which builds and publishes `main` on every merge, and builds a test version of every other branch. `wrangler.jsonc` tells it to serve `dist` as a single-page app. Cloudflare redirects `/index.html` to `/`, so `sw.js` stores the app page only under `/`. Netlify is no longer used; `netlify.toml` is left over.
-- The app's address is written once, in `src/data/appAddress.ts`. `vite.config.ts` puts it in `index.html` (the picture and link shown when the app is shared).
+- The app's address is written once, in `src/data/appAddress.ts`. `vite.config.ts` puts it in `index.html` (the picture and link shown when the app is shared). The address is `https://lishma.app`. The previous one, `https://lishmah-app.aryeoliven.workers.dev`, stays open and is not redirected: home screen apps, reminders and study without an account belong to the address where they were made.
 - `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_PUSH_PUBLIC_KEY` (empty: no reminders in the app) are read at build time from `.env.production` (public values only, never a secret). A build variable with the same name in Cloudflare wins over the file. The Cloudflare address of a branch is `<branch>-lishmah-app.aryeoliven.workers.dev`, with `-` instead of `/`.
 
 ## Rules

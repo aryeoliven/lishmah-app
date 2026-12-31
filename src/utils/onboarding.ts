@@ -1,5 +1,5 @@
 import type { TranslationMode } from '../types';
-import { APP_ADDRESS } from '../data/appAddress';
+import { APP_ADDRESS, PREVIOUS_ADDRESS } from '../data/appAddress';
 import { getPendingJoinCode } from '../services/chavuraService';
 import { hasUserOnDevice } from './storage';
 import { getTodayIsraelDate } from './streak';
@@ -133,4 +133,5 @@ export function readOnboardingPreview(): OnboardingVariant | null {
 }
 
 /** A test address of the app writes to the same database, and stays out of the statistics */
-export const isTestAddress = (): boolean => window.location.origin !== APP_ADDRESS;
+export const isTestAddress = (): boolean =>
+  ![APP_ADDRESS, PREVIOUS_ADDRESS].includes(window.location.origin);
