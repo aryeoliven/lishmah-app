@@ -541,14 +541,21 @@ export function App() {
       return;
     }
 
+    setActiveChavuraId(null); // Never the chavura of whoever was signed in before
     let cancelled = false;
-    void fetchMyChavuraMembership(activeUserId).then((membership) => {
-      if (cancelled) return;
-      setActiveChavuraId(membership?.chavura.id ?? null);
-    });
+    const discover = () => {
+      fetchMyChavuraMembership(activeUserId)
+        .then((membership) => {
+          if (!cancelled) setActiveChavuraId(membership?.chavura.id ?? null);
+        })
+        .catch((err) => console.error(err)); // Not loaded is not "no chavura"
+    };
+    discover();
+    window.addEventListener('online', discover);
 
     return () => {
       cancelled = true;
+      window.removeEventListener('online', discover);
     };
   }, [activeUserId, isPasswordRecovery]);
 

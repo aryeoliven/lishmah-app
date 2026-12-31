@@ -382,6 +382,9 @@ export const TEXT_SECTIONS: TextSection[] = [
     ['chavura.emptyHeading', 'בלי חבורה: כותרת'],
     ['chavura.emptySubtitle', 'בלי חבורה: שורה שנייה'],
     ['chavura.localModeNotice', 'בלי חשבון'],
+    ['chavura.loading', 'בזמן טעינה ארוכה'],
+    ['chavura.failedTitle', 'כשהחבורה לא נטענת: כותרת'],
+    ['chavura.failedBody', 'כשהחבורה לא נטענת: הסבר'],
     ['chavura.joinTab', 'לשונית הצטרפות'],
     ['chavura.createTab', 'לשונית פתיחה'],
     ['chavura.codeLabel', 'הצטרפות: שדה הקוד'],
@@ -459,6 +462,7 @@ export const TEXT_SECTIONS: TextSection[] = [
     ['chavura.errors.invalidCode', 'שגיאה: קוד קצר'],
     ['chavura.errors.invalidGroupName', 'שגיאה: שם החבורה'],
     ['chavura.errors.generic', 'שגיאה כללית'],
+    ['chavura.errors.notePublishFailed', 'שגיאה: רעיון שלא פורסם'],
   ]),
   section('הזמנת חברים', [
     ['invite.bannerTitle', 'בתפריט: שורה ראשונה'],
