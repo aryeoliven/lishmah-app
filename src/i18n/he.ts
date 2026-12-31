@@ -206,6 +206,7 @@ export const HE = {
     uploadingAvatarBtn: 'מעלה...',
     removeAvatarBtn: 'הסרת תמונה',
     avatarUploadError: 'התמונה לא עלתה. כדאי לנסות שוב.',
+    avatarRemoveError: 'התמונה לא נמחקה. כדאי לנסות שוב.',
     musicLabel: 'מוזיקת רקע',
     sfxLabel: 'צלילים',
     signOutBtn: 'התנתקות',

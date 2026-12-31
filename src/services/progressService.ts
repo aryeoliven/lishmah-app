@@ -576,9 +576,31 @@ export async function syncParashaChestClaimToCloud(options: {
 }
 
 /**
+ * Deletes the photos in the user's own folder in Storage, and with them any that were
+ * left by an earlier attempt. False when a photo may still be there.
+ */
+async function deleteStoredAvatars(userId: string, keepPath?: string): Promise<boolean> {
+  if (!supabase) return false;
+  try {
+    const bucket = supabase.storage.from('avatars');
+    const { data: files, error } = await bucket.list(userId, { limit: 1000 });
+    if (error) throw error;
+    const paths = files.map((file) => `${userId}/${file.name}`).filter((path) => path !== keepPath);
+    if (paths.length === 0) return true;
+    const { data: deleted, error: deleteErr } = await bucket.remove(paths);
+    if (deleteErr) throw deleteErr;
+    // What the user may not delete is left out of the answer, without an error
+    return deleted.length === paths.length;
+  } catch (err) {
+    console.error('deleteStoredAvatars error:', err);
+    return false;
+  }
+}
+
+/**
  * Compresses any camera photo client-side into a 256x256 WebP (<150KB),
  * uploads to Supabase Storage bucket `avatars` under an ASCII-safe path,
- * and saves the public URL to `profiles.avatar_url`.
+ * saves the public URL to `profiles.avatar_url`, and deletes the photo it replaced.
  */
 export async function uploadUserAvatarToCloud(options: {
   userId: string;
@@ -594,7 +616,8 @@ export async function uploadUserAvatarToCloud(options: {
       .upload(compressed.storagePath, compressed.blob, {
         contentType: compressed.contentType,
         upsert: true,
-        cacheControl: '31536000',
+        // Not longer: a photo that was deleted would stay in the browsers that saw it
+        cacheControl: '3600',
       });
 
     if (uploadErr) {
@@ -621,6 +644,8 @@ export async function uploadUserAvatarToCloud(options: {
       return { ok: false };
     }
 
+    // The new photo is already in place. If this fails, the next change deletes both.
+    await deleteStoredAvatars(options.userId, compressed.storagePath);
     return { ok: true, avatarUrl: publicUrl };
   } catch (err) {
     console.error('uploadUserAvatarToCloud exception:', err);
@@ -653,8 +678,10 @@ export async function updateDisplayNameInCloud(
   }
 }
 
+/** Deletes the photo itself first, so that success always means it is gone */
 export async function removeUserAvatarInCloud(userId: string): Promise<boolean> {
   if (!supabase) return false;
+  if (!(await deleteStoredAvatars(userId))) return false;
   try {
     const { error } = await supabase
       .from('profiles')
