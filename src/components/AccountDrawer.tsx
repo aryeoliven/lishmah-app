@@ -9,15 +9,13 @@ import {
   isMusicEnabled,
   isSfxEnabled,
   playClick,
-  playLocked,
-  playStamp,
   subscribeMusicEnabled,
   subscribeSfxEnabled,
   toggleMusicEnabled,
   toggleSfxEnabled,
 } from '../utils/sound';
 import { GuestAvatar, MemberAvatar } from './MemberAvatar';
-import { Button, CardButton, Drawer, FileButton, FormError, Icon, LinkButton, Row, ToggleRow } from './ui';
+import { Button, CardButton, Drawer, Icon, Row, ToggleRow } from './ui';
 
 export interface AccountDrawerProps {
   displayName: string;
@@ -34,8 +32,8 @@ export interface AccountDrawerProps {
   reminderNote?: string;
   /** Pearls for each friend who joins */
   invitePearls: number;
-  onUploadAvatar: (file: File) => Promise<boolean>;
-  onRemoveAvatar: () => Promise<boolean>;
+  /** Only with an account: changing the name and the photo */
+  onOpenUserSettings?: () => void;
   onSignOut: () => void;
   /** Only without an account: a button to sign in, in place of the name and the photo */
   onSignIn?: () => void;
@@ -55,14 +53,11 @@ export function AccountDrawer({
   onOpenReminders,
   reminderNote,
   invitePearls,
-  onUploadAvatar,
-  onRemoveAvatar,
+  onOpenUserSettings,
   onSignOut,
   onSignIn,
   onClose,
 }: AccountDrawerProps) {
-  const [savingAvatar, setSavingAvatar] = useState(false);
-  const [avatarFailed, setAvatarFailed] = useState(false);
   const [music, setMusic] = useState(isMusicEnabled);
   const [sfx, setSfx] = useState(isSfxEnabled);
   const [install, setInstall] = useState(getInstallWay);
@@ -85,17 +80,6 @@ export function AccountDrawer({
     open();
   };
 
-  const saveAvatar = async (save: () => Promise<boolean>) => {
-    if (savingAvatar) return;
-    setAvatarFailed(false);
-    setSavingAvatar(true);
-    const ok = await save();
-    setSavingAvatar(false);
-    setAvatarFailed(!ok);
-    if (ok) playStamp();
-    else playLocked();
-  };
-
   return (
     <Drawer onClose={close} label={HE.account.buttonAria}>
       {onSignIn ? (
@@ -114,29 +98,10 @@ export function AccountDrawer({
         <MemberAvatar displayName={displayName} avatarUrl={avatarUrl} size={60} />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-24 leading-tight">{displayName}</h2>
-          {isLocalMode ? (
-            <p className="text-15 text-ink-soft">{HE.account.localModeTag}</p>
-          ) : (
-            <div className="-mb-2 flex flex-wrap gap-x-4">
-              <FileButton
-                accept="image/*"
-                disabled={savingAvatar}
-                onOpen={playClick}
-                onFile={(file) => void saveAvatar(() => onUploadAvatar(file))}
-              >
-                {savingAvatar ? HE.account.uploadingAvatarBtn : HE.account.changeAvatarBtn}
-              </FileButton>
-              {avatarUrl && !savingAvatar && (
-                <LinkButton tone="quiet" onClick={() => void saveAvatar(onRemoveAvatar)}>
-                  {HE.account.removeAvatarBtn}
-                </LinkButton>
-              )}
-            </div>
-          )}
+          {isLocalMode && <p className="text-15 text-ink-soft">{HE.account.localModeTag}</p>}
         </div>
       </div>
       )}
-      {avatarFailed && <FormError>{HE.account.avatarUploadError}</FormError>}
 
       {/* One banner only: inviting friends is also in the pearls window, so it waits its turn */}
       {install && (
@@ -177,6 +142,14 @@ export function AccountDrawer({
         </CardButton>
       )}
 
+      {onOpenUserSettings && (
+        <Row
+          icon="person"
+          label={HE.account.settingsTitle}
+          onClick={leaveTo(onOpenUserSettings)}
+          end={<Icon name="chevron-left" size={22} />}
+        />
+      )}
       <ToggleRow
         icon="music"
         label={HE.account.musicLabel}

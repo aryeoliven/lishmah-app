@@ -344,8 +344,9 @@ export async function fetchAndReconcileCloudState(options: {
         : localSnapshot.pearls;
     const displayName =
       profileData?.display_name?.trim() ||
-      fallbackDisplayName ||
-      localSnapshot.displayName;
+      // Without an answer: the name this device knows, which the user may have chosen
+      localSnapshot.displayName ||
+      fallbackDisplayName;
     const avatarUrl =
       profileData && 'avatar_url' in profileData
         ? profileData.avatar_url?.trim() || null
@@ -624,6 +625,31 @@ export async function uploadUserAvatarToCloud(options: {
   } catch (err) {
     console.error('uploadUserAvatarToCloud exception:', err);
     return { ok: false };
+  }
+}
+
+/** Saves the name the group sees. Returns it as it was saved, or null when it was not. */
+export async function updateDisplayNameInCloud(
+  userId: string,
+  name: string
+): Promise<string | null> {
+  if (!supabase) return null;
+  try {
+    // Asks for the row back: without it, an update that changed nothing looks like a success
+    const { data, error } = await supabase
+      .from('profiles')
+      .update({ display_name: name })
+      .eq('id', userId)
+      .select('display_name')
+      .single();
+    if (error) {
+      console.error('updateDisplayNameInCloud error:', error.message);
+      return null;
+    }
+    return data.display_name;
+  } catch (err) {
+    console.error('updateDisplayNameInCloud exception:', err);
+    return null;
   }
 }
 
