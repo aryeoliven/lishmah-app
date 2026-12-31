@@ -610,7 +610,7 @@ export function StudyScreen({
   const isBiblical = translationMode === 'onkelos';
 
   return (
-    <div className="paper relative flex h-[100dvh] max-h-[100dvh] flex-1 select-none flex-col overflow-hidden">
+    <div className="paper study-screen select-none">
       <header className="pt-safe-3 flex shrink-0 items-center gap-1 px-3.5">
         {exitButton}
         {/* Two rounds of verses, one bar for each */}
