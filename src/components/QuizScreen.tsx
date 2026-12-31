@@ -16,6 +16,7 @@ import {
   playVictoryFanfare,
   setMusicContext,
 } from '../utils/sound';
+import type { QuizPlace } from '../utils/studyPlace';
 import { Answer, Button, Icon, IconButton, ProgressBar } from './ui';
 import { characterSrc } from './ui/Character';
 import { VictoryScreen } from './VictoryScreen';
@@ -24,8 +25,13 @@ interface QuizScreenProps {
   parashaKey: string;
   stepNumber: StepNumber;
   verses: VerseData[];
-  totalPearls: number;
-  onRecordCompletion: (earnedPearls: number) => CompletionEvaluation;
+  /** A quiz that was left in the middle: the same questions, from the same one */
+  saved: QuizPlace | null;
+  onPlace: (place: QuizPlace) => void;
+  onRecordCompletion: (earnedPearls: number) => {
+    evaluation: CompletionEvaluation;
+    pearlsBefore: number;
+  };
   onReturnToPath: (
     completedStep: StepNumber,
     allSevenNowCompleted: boolean
@@ -37,15 +43,17 @@ export function QuizScreen({
   parashaKey,
   stepNumber,
   verses,
-  totalPearls,
+  saved,
+  onPlace,
   onRecordCompletion,
   onReturnToPath,
   onExit,
 }: QuizScreenProps) {
-  const [questions, setQuestions] = useState<QuizQuestion[]>([]);
-  const [loadingQuestions, setLoadingQuestions] = useState(true);
+  const [questions, setQuestions] = useState<QuizQuestion[]>(saved?.questions ?? []);
+  const [loadingQuestions, setLoadingQuestions] = useState(!saved);
 
   useEffect(() => {
+    if (saved) return;
     let cancelled = false;
     setLoadingQuestions(true);
 
@@ -69,15 +77,17 @@ export function QuizScreen({
     return () => {
       cancelled = true;
     };
-  }, [parashaKey, stepNumber, verses]);
+  }, [parashaKey, stepNumber, verses, saved]);
 
-  const [qIndex, setQIndex] = useState(0);
+  const [qIndex, setQIndex] = useState(saved?.next ?? 0);
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
-  const [pearlsEarned, setPearlsEarned] = useState(0);
+  const [pearlsEarned, setPearlsEarned] = useState(saved?.pearls ?? 0);
   const [correctCombo, setCorrectCombo] = useState(0);
   // The choice is made first, and checked by the button
   const [checked, setChecked] = useState(false);
-  const [showVictory, setShowVictory] = useState(false);
+  const [showVictory, setShowVictory] = useState(
+    saved !== null && saved.next >= saved.questions.length
+  );
 
   // Victory Evaluation State
   const [evaluation, setEvaluation] = useState<CompletionEvaluation | null>(
@@ -85,9 +95,20 @@ export function QuizScreen({
   );
 
   const recordedRef = useRef(false);
-  const preVictoryPearlsRef = useRef(totalPearls);
+  const preVictoryPearlsRef = useRef(0);
 
   const currentQuestion = questions[qIndex];
+
+  // An answered question is behind: coming back opens the one after it
+  useEffect(() => {
+    if (questions.length === 0 || showVictory) return;
+    onPlace({
+      stage: 'quiz',
+      questions,
+      next: checked ? qIndex + 1 : qIndex,
+      pearls: pearlsEarned,
+    });
+  }, [questions, qIndex, checked, pearlsEarned, showVictory, onPlace]);
 
   useEffect(() => {
     if (!showVictory) return;
@@ -97,8 +118,8 @@ export function QuizScreen({
 
     if (!recordedRef.current) {
       recordedRef.current = true;
-      preVictoryPearlsRef.current = totalPearls;
-      const evalResult = onRecordCompletion(pearlsEarned);
+      const { evaluation: evalResult, pearlsBefore } = onRecordCompletion(pearlsEarned);
+      preVictoryPearlsRef.current = pearlsBefore;
       setEvaluation(evalResult);
 
       if (evalResult.outcome === 'replay-review') {

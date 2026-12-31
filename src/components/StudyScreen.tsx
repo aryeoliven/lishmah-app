@@ -12,6 +12,7 @@ import {
   playStamp,
   playTap,
 } from '../utils/sound';
+import type { ReadingPlace } from '../utils/studyPlace';
 import { StudySettings } from './StudySettings';
 import { Button, Character, Icon, IconButton, LinkButton, ProgressBar, Row } from './ui';
 
@@ -21,6 +22,10 @@ interface StudyScreenProps {
   /** The text did not load */
   failed: boolean;
   onRetry: () => void;
+  /** Where the user stopped last time. Read once, when the verses are here. */
+  startAt: ReadingPlace | null;
+  /** Called on every verse; `null` at the very beginning */
+  onPlace: (place: ReadingPlace | null) => void;
   showTaamim: boolean;
   fontSizeStep: VerseFontSizeStep;
   onToggleTaamim: () => void;
@@ -52,6 +57,8 @@ export function StudyScreen({
   loading,
   failed,
   onRetry,
+  startAt,
+  onPlace,
   showTaamim,
   fontSizeStep,
   onToggleTaamim,
@@ -60,8 +67,12 @@ export function StudyScreen({
   onExit,
   onFinishRounds,
 }: StudyScreenProps) {
-  const [round, setRound] = useState<1 | 2>(1);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [round, setRound] = useState<1 | 2>(() =>
+    startAt && verses.some((v) => v.id === startAt.verseId) ? startAt.round : 1
+  );
+  const [currentIndex, setCurrentIndex] = useState(() =>
+    Math.max(0, verses.findIndex((v) => v.id === startAt?.verseId))
+  );
   const [showRoundBurst, setShowRoundBurst] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -155,6 +166,19 @@ export function StudyScreen({
 
   const currentVerse = verses[currentIndex];
   const totalVerses = verses.length;
+
+  // Remember the place, so leaving in the middle loses nothing
+  const placeRound = showRoundBurst ? 2 : round;
+  const placeVerseId = verses[showRoundBurst ? 0 : currentIndex]?.id;
+  const firstVerseId = verses[0]?.id;
+  useEffect(() => {
+    if (!placeVerseId) return;
+    onPlace(
+      placeRound === 1 && placeVerseId === firstVerseId
+        ? null
+        : { stage: 'reading', round: placeRound, verseId: placeVerseId }
+    );
+  }, [placeRound, placeVerseId, firstVerseId, onPlace]);
 
   // Every new card (and the start of round 2) begins at the top of the verse
   useEffect(() => {
