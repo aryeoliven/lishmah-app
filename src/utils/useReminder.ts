@@ -5,11 +5,21 @@ import {
   saveReminder,
   type MyReminder,
 } from '../services/reminderService';
-import { getPushSupport, isPushAllowed, isPushNewlyOff, markPushTold, onReminderOpened } from './push';
+import {
+  getPushSupport,
+  isOnlyOursOff,
+  isPushAllowed,
+  isPushNewlyOff,
+  markPushTold,
+  onReminderOpened,
+} from './push';
 import { isRunningStandalone } from './pwaInstall';
 
-/** asked: from the menu or an offer. resumed: back from the home screen. lost: found turned off. */
-export type ReminderOpening = 'asked' | 'resumed' | 'lost';
+/**
+ * asked: from the menu or an offer. resumed: back from the home screen. lost: the whole browser's
+ * notifications were found turned off. left: only ours were, so there is something to learn.
+ */
+export type ReminderOpening = 'asked' | 'resumed' | 'lost' | 'left';
 
 /**
  * The user's reminder, and whether its screen is open. It opens by itself for whoever went to add
@@ -19,14 +29,14 @@ export function useReminder(userId: string | null) {
   const [reminder, setReminder] = useState<MyReminder | null>(null);
   const [open, setOpen] = useState<ReminderOpening | null>(null);
   // Turned off in the phone since the last visit. The app shows it when nothing else is on screen.
-  const [isLost, setIsLost] = useState(false);
+  const [lost, setLost] = useState<'lost' | 'left' | null>(null);
   // A reminder was tapped: the study of the day opens as soon as it can
   const [wantsStudy, setWantsStudy] = useState(false);
 
   useEffect(() => {
     setReminder(null);
     setOpen(null);
-    setIsLost(false);
+    setLost(null);
     setWantsStudy(false);
     if (!userId) return;
     let left = false;
@@ -53,21 +63,28 @@ export function useReminder(userId: string | null) {
   useEffect(() => {
     if (!isOn) return;
     // An installed app is often not opened again but only comes back to the front
-    const look = () => {
-      if (document.visibilityState === 'visible') setIsLost(isPushNewlyOff());
+    let left = false;
+    const look = async () => {
+      if (document.visibilityState !== 'visible') return;
+      const found = isPushNewlyOff() ? ((await isOnlyOursOff()) ? 'left' : 'lost') : null;
+      if (!left) setLost(found);
     };
-    look();
-    document.addEventListener('visibilitychange', look);
-    return () => document.removeEventListener('visibilitychange', look);
+    const onShow = () => void look();
+    onShow();
+    document.addEventListener('visibilitychange', onShow);
+    return () => {
+      left = true;
+      document.removeEventListener('visibilitychange', onShow);
+    };
   }, [isOn]);
 
   const openLost = useCallback(() => {
     markPushTold();
-    setIsLost(false);
-    setOpen('lost');
+    setLost(null);
+    setOpen(lost);
     void logReminderEvent('lost');
-  }, []);
+  }, [lost]);
   const studyOpened = useCallback(() => setWantsStudy(false), []);
 
-  return { reminder, setReminder, open, setOpen, isLost, openLost, wantsStudy, studyOpened };
+  return { reminder, setReminder, open, setOpen, lost, openLost, wantsStudy, studyOpened };
 }

@@ -281,7 +281,7 @@ export function AdminUsageView({ usage }: { usage: AdminUsage }) {
           }))}
         />
       </Card>
-      <AdminReminderCard stats={usage.reminders} />
+      <AdminReminderCard stats={usage.reminders} feedback={usage.feedback} />
       <Card title={T.aboutTitle}>
         <NumberList rows={about} />
       </Card>

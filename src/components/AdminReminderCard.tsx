@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { HE } from '../i18n/he';
 import { PUSH_TEXTS, type PushTextId } from '../i18n/reminderTexts';
 import { fetchAppNotifyEmails } from '../services/reminderService';
-import type { AdminReminderStats } from '../types';
+import type { AdminReminderStats, AdminUsage } from '../types';
 import { Card, NumberList } from './AdminUsageView';
 
 const T = HE.admin.feedbackTab.reminders;
@@ -25,7 +25,15 @@ const ROWS = [
 ] as const;
 
 /** Reminders: who uses them, which text works, and who waits for notifications of our own. */
-export function AdminReminderCard({ stats }: { stats: AdminReminderStats | null }) {
+export function AdminReminderCard({
+  stats,
+  feedback,
+}: {
+  stats: AdminReminderStats | null;
+  /** The answers to "why did you turn them off" are feedback, by how they begin */
+  feedback: AdminUsage['feedback'];
+}) {
+  const beginning = (start: string) => feedback.filter((f) => f.message.startsWith(start)).length;
   const [emails, setEmails] = useState<string[] | null>(null);
   const [copyNote, setCopyNote] = useState('');
 
@@ -51,6 +59,8 @@ export function AdminReminderCard({ stats }: { stats: AdminReminderStats | null 
             T[key],
             stats?.[key] ?? HE.admin.feedbackTab.notRecorded,
           ]),
+          [T.whyInPhone, beginning(HE.reminders.why.savedInPhone)],
+          [T.whyInApp, beginning(HE.reminders.why.savedInApp)],
           [T.waitCount, emails?.length ?? HE.admin.feedbackTab.notRecorded],
         ]}
       />

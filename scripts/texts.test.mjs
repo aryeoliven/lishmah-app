@@ -15,7 +15,7 @@ const LEFT_OUT = [
   [/^chavura\.(shkoyachCount|treasureRatio|deckCounter|writerCharCounter)$/, 'only numbers'],
   [/^study\.(verseProgressCounter|verseBadge|chapterVerseBadge)$/, 'numbers turned into Hebrew letters'],
   [/^quiz\.blankToken$/, 'the empty line of a missing word'],
-  [/^(account\.defaultReaderName|firstStudy\.saved(Title|Way))$/, 'saved with the data, so it has to stay the same'],
+  [/^(account\.defaultReaderName|firstStudy\.saved(Title|Way)|reminders\.why\.saved(InApp|InPhone))$/, 'saved with the data, so it has to stay the same'],
   [/^steps\.(fridayClusterLabel|aliyot\.\d\.shortNum)$/, 'not shown anywhere today'],
   [
     /^chavura\.(studyTimePlaceholder|incomingEncourage|leaderBadge|encourageBtn|sentBtn|whatsappEncourageText|parashaIdeaSubtitle|allMembersWroteBadge|emptyIdeasTitle|editMyIdeaBtn|confirmDeleteNote(Prompt|Yes)|noteDeletedToast)$/,

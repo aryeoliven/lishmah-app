@@ -128,7 +128,7 @@ export const HE = {
   offline: {
     kicker: 'אין חיבור',
     title: 'הפרשה מחכה לך',
-    body: 'הפרשה האחרונה שלך שמורה, אפשר להמשיך ללמוד גם בלי חיבור.',
+    bodyPartlySaved: 'רק חלק מהפרשה שמור כאן בינתיים. השאר ייפתח כשהחיבור יחזור.',
     bodyNothingSaved: 'עוד לא נשמרה כאן הפרשה של השבוע. בינתיים אפשר ללמוד את פרשת בראשית.',
     continueBtn: 'לימוד בלי חיבור',
     retryBtn: 'ניסיון נוסף',
@@ -361,6 +361,18 @@ export const HE = {
     unsupportedTitle: 'כאן אין תזכורות',
     unsupportedBody:
       'הדפדפן הזה לא יודע לקבל תזכורות. כדאי לעדכן את הטלפון, או לפתוח את לשמה בדפדפן אחר.',
+    // Whoever turned off only our notifications, in the app or in the phone, is asked why
+    why: {
+      title: 'ראינו שכיבית את ההתראות',
+      body: 'אין שום בעיה, הכול טוב. רק חשוב לנו להבין למה. משהו הפריע לך בהתראות? משהו בלימוד עצמו? היה קשה להתמיד?',
+      textLabel: 'אפשר לכתוב לנו הכול, בלי להתבייש',
+      placeholder: 'למשל: יותר מדי התראות, או שעה לא נוחה',
+      turnOnBtn: 'בעצם, להדליק שוב',
+      sentBody: 'אנחנו קוראים כל מילה, גם כשהיא פחות נעימה. ככה לשמה משתפרת.',
+      /** Head the answers in the admin feedback list, and count them there */
+      savedInApp: 'למה כיבו התראות, באפליקציה',
+      savedInPhone: 'למה כיבו התראות, בטלפון',
+    },
     stoppedTitle: 'ההתראות כבויות',
     stoppedBody: 'אפשר להדליק אותן שוב בכל רגע, בתפריט.',
     // The notifications themselves, in a file of their own that the server reads too
@@ -1118,7 +1130,10 @@ export const HE = {
     lockedHint: 'כדי להמשיך, פותחים את התרגום',
     noOnkelos: 'אין כאן תרגום אונקלוס',
     noRashi: 'על הפסוק הזה רש״י שתק',
+    rashiNotLoaded: 'רש״י לא נטען הפעם. ננסה שוב בכניסה הבאה.',
     noEnglish: 'אין כאן תרגום לאנגלית',
+    failedTitle: 'הטקסט לא נטען',
+    failedBody: 'כנראה החיבור חלש. כשהוא יחזור, הלימוד ייפתח מכאן.',
     nextBtn: 'הבא',
     toQuizBtn: 'לחידון',
     prevBtn: 'הקודם',
@@ -1446,6 +1461,8 @@ export const HE = {
         turnedOff: 'כיבו באפליקציה',
         blocked: 'סירבו לשאלה של הטלפון',
         lost: 'כיבו את ההתראות בדפדפן או בטלפון',
+        whyInPhone: 'חסמו רק את לשמה, וכתבו לנו למה',
+        whyInApp: 'כיבו באפליקציה, וכתבו לנו למה',
         regained: 'הדליקו אותן שוב, אחרי שהסברנו איך',
         homeScreen: 'אייפון: עברו להוספה למסך הבית',
         resumed: 'אייפון: חזרו משם והמשיכו',

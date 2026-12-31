@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { HE } from '../i18n/he';
 import { forgetThisPhone, setAppNotify } from '../services/reminderService';
-import { askForNotifications, getBrowser, getPushPlace, getPushSupport } from '../utils/push';
+import { askForNotifications, getBrowser, getPushPlace, getPushSupport, isOnlyOursOff } from '../utils/push';
 import { playClick, playLocked } from '../utils/sound';
 import { Button, FormError, LinkButton, Modal } from './ui';
 import { ReminderSteps } from './ReminderSteps';
@@ -22,8 +22,12 @@ export function NotificationsOff({ waitsForApp, onWaitsForApp, onAllowed, onClos
   const T = HE.reminders.off;
   const [place] = useState(getPushPlace);
   const [browser] = useState(getBrowser);
-  // On the home screen only our own notifications are off, and there is nothing else to wait for
   const isApp = place === 'iphone' || place === 'androidApp';
+  // When only our own notifications are off, there is no point in waiting for others of our own
+  const [onlyOurs, setOnlyOurs] = useState(isApp);
+  useEffect(() => {
+    void isOnlyOursOff().then((only) => setOnlyOurs(isApp || only));
+  }, [isApp]);
   // Sometimes the browser still agrees to ask, and then there is nothing to explain
   const [canAsk, setCanAsk] = useState(() => getPushSupport() === 'ready');
   const [stillOff, setStillOff] = useState(false);
@@ -75,7 +79,7 @@ export function NotificationsOff({ waitsForApp, onWaitsForApp, onAllowed, onClos
   return (
     <Modal onClose={onClose} label={title}>
       <h2 className="text-24 leading-tight">{title}</h2>
-      <p className={`mt-3 text-18 ${isApp ? '' : 'text-start'}`}>{isApp ? T.body : T.browserBody}</p>
+      <p className={`mt-3 text-18 ${onlyOurs ? '' : 'text-start'}`}>{onlyOurs ? T.body : T.browserBody}</p>
       {!canAsk && (
         <>
           <p className="mt-5 text-start text-16 text-ink-soft">{T.howTitle}</p>
@@ -90,9 +94,9 @@ export function NotificationsOff({ waitsForApp, onWaitsForApp, onAllowed, onClos
       <LinkButton
         className="-mb-3 mt-2 !leading-snug"
         disabled={isSaving}
-        onClick={() => (isApp && !waitsForApp ? onClose() : void changeList(!waitsForApp))}
+        onClick={() => (onlyOurs && !waitsForApp ? onClose() : void changeList(!waitsForApp))}
       >
-        {waitsForApp ? T.leaveListBtn : isApp ? HE.reminders.laterBtn : T.waitBtn}
+        {waitsForApp ? T.leaveListBtn : onlyOurs ? HE.reminders.laterBtn : T.waitBtn}
       </LinkButton>
     </Modal>
   );

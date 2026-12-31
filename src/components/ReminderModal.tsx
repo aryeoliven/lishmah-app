@@ -17,13 +17,14 @@ import { playClick, playLocked, playStamp } from '../utils/sound';
 import type { ReminderOpening } from '../utils/useReminder';
 import { NotificationsOff } from './NotificationsOff';
 import { DEFAULT_TIME, describePlan, ReminderPlanFields, type ReminderPlan } from './ReminderSettings';
+import { NotificationsWhy } from './NotificationsWhy';
 import { ReminderSteps } from './ReminderSteps';
 import { Button, FormError, Icon, Kicker, LinkButton, Modal } from './ui';
 
-
-type Step = PushSupport | 'guide' | 'done' | 'stopped';
+type Step = PushSupport | 'guide' | 'done' | 'stopped' | 'left';
 
 interface ReminderModalProps {
+  userId: string;
   reminder: MyReminder;
   opening: ReminderOpening;
   /** Nothing more will be sent today */
@@ -39,6 +40,7 @@ interface ReminderModalProps {
  * home screen, and then this opens again from there, in the same place.
  */
 export function ReminderModal({
+  userId,
   reminder,
   opening,
   studiedToday,
@@ -49,7 +51,7 @@ export function ReminderModal({
   const resumed = opening === 'resumed';
   const T = HE.reminders;
   const [step, setStep] = useState<Step>(() =>
-    reminder.on && isPushOff() ? 'blocked' : getPushSupport()
+    opening === 'left' ? 'left' : reminder.on && isPushOff() ? 'blocked' : getPushSupport()
   );
   const [plan, setPlan] = useState<ReminderPlan>({
     time: reminder.time ?? DEFAULT_TIME,
@@ -183,15 +185,22 @@ export function ReminderModal({
     );
   }
 
-  if (step === 'unsupported' || step === 'stopped') {
-    const [title, body] = {
-      unsupported: [T.unsupportedTitle, T.unsupportedBody],
-      stopped: [T.stoppedTitle, T.stoppedBody],
-    }[step];
+  if (step === 'stopped' || step === 'left') {
     return (
-      <Modal onClose={close} label={title}>
-        <h2 className="text-30">{title}</h2>
-        <p className="mt-3 text-start text-18">{body}</p>
+      <NotificationsWhy
+        userId={userId}
+        // Off in the app: the menu turns them on. Off in the phone: it takes explaining.
+        onTurnOn={step === 'left' ? () => setStep('blocked') : undefined}
+        onClose={onClose}
+      />
+    );
+  }
+
+  if (step === 'unsupported') {
+    return (
+      <Modal onClose={close} label={T.unsupportedTitle}>
+        <h2 className="text-30">{T.unsupportedTitle}</h2>
+        <p className="mt-3 text-start text-18">{T.unsupportedBody}</p>
         <Button className="mt-6" onClick={close}>
           {T.closeBtn}
         </Button>

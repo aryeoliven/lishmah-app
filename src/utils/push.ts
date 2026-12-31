@@ -92,6 +92,23 @@ export function getPushPlace(): PushPlace {
   return id === 'chrome' ? 'chrome' : 'androidBrowser';
 }
 
+/**
+ * Of notifications that are off: only ours, or the whole browser's. Browsers do not say, but when
+ * a site is blocked they drop the address they gave it, and when all of the browser is off in the
+ * phone's settings the address stays. An app on the home screen has a switch of its own.
+ */
+export async function isOnlyOursOff(): Promise<boolean> {
+  if (!('Notification' in window) || Notification.permission !== 'denied') return false;
+  const place = getPushPlace();
+  if (place === 'iphone' || place === 'androidApp') return true;
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    return registration !== undefined && (await registration.pushManager.getSubscription()) === null;
+  } catch {
+    return false;
+  }
+}
+
 /** The phone's own question. An iPhone shows it only right after a tap, so call this first. */
 export async function askForNotifications(): Promise<boolean> {
   return (await Notification.requestPermission()) === 'granted';
