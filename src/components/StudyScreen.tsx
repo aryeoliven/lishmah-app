@@ -18,6 +18,9 @@ import { Button, Character, Icon, IconButton, LinkButton, ProgressBar, Row } fro
 interface StudyScreenProps {
   verses: VerseData[];
   loading: boolean;
+  /** The text did not load */
+  failed: boolean;
+  onRetry: () => void;
   showTaamim: boolean;
   fontSizeStep: VerseFontSizeStep;
   onToggleTaamim: () => void;
@@ -47,6 +50,8 @@ type CardEnterDir = 'initial' | 'next' | 'prev';
 export function StudyScreen({
   verses,
   loading,
+  failed,
+  onRetry,
   showTaamim,
   fontSizeStep,
   onToggleTaamim,
@@ -497,7 +502,7 @@ export function StudyScreen({
       return txt || HE.study.noOnkelos;
     }
     if (translationMode === 'rashi') {
-      return verse.rashi || HE.study.noRashi;
+      return verse.rashi || (verse.rashiMissing ? HE.study.rashiNotLoaded : HE.study.noRashi);
     }
     return verse.english || HE.study.noEnglish;
   };
@@ -512,6 +517,27 @@ export function StudyScreen({
       }}
     />
   );
+
+  if (failed) {
+    return (
+      <div className="paper flex min-h-[100dvh] flex-1 flex-col">
+        <header className="pt-safe-3 px-3.5">{exitButton}</header>
+        <main className="pb-safe flex flex-1 flex-col px-7 text-center">
+          <div className="flex flex-1 items-center justify-center py-4">
+            <Character name="thanks" width={200} />
+          </div>
+          <div role="alert">
+            <h1 className="text-30">{HE.study.failedTitle}</h1>
+            <p className="mb-8 mt-3.5 text-20">{HE.study.failedBody}</p>
+          </div>
+          <Button onClick={onRetry}>{HE.offline.retryBtn}</Button>
+          <LinkButton className="mt-1 self-center" onClick={onExit}>
+            {HE.victory.returnToPathBtn}
+          </LinkButton>
+        </main>
+      </div>
+    );
+  }
 
   if (loading || !currentVerse) {
     return (

@@ -13,6 +13,7 @@ import {
   clearSingleParashaLocally,
   DEFAULT_APP_SETTINGS,
   getBestQuizPearls,
+  loadCachedAppSettings,
   markAllSevenCompletedForDev,
   saveCachedAppSettings,
   saveUserProgress,
@@ -179,31 +180,33 @@ export async function fetchAndReconcileCloudState(options: {
     ]);
 
     const settingsData = (settingsRes.data ?? null) as AppSettingsRow | null;
+    // Without an answer, the last known amounts stay
+    const known = loadCachedAppSettings();
     const settings: AppSettingsConfig = {
       baseAliyahPearls:
         typeof settingsData?.base_aliyah_pearls === 'number'
           ? settingsData.base_aliyah_pearls
-          : DEFAULT_APP_SETTINGS.baseAliyahPearls,
+          : known.baseAliyahPearls,
       chestBonusPearls:
         typeof settingsData?.chest_bonus_pearls === 'number'
           ? settingsData.chest_bonus_pearls
-          : DEFAULT_APP_SETTINGS.chestBonusPearls,
+          : known.chestBonusPearls,
       shabbatSafeStreak:
         typeof settingsData?.shabbat_safe_streak === 'boolean'
           ? settingsData.shabbat_safe_streak
-          : DEFAULT_APP_SETTINGS.shabbatSafeStreak,
+          : known.shabbatSafeStreak,
       shabbatNotePearls:
         typeof settingsData?.shabbat_note_pearls === 'number'
           ? settingsData.shabbat_note_pearls
-          : DEFAULT_APP_SETTINGS.shabbatNotePearls,
+          : known.shabbatNotePearls,
       groupChestPearls:
         typeof settingsData?.group_chest_pearls === 'number'
           ? settingsData.group_chest_pearls
-          : DEFAULT_APP_SETTINGS.groupChestPearls,
+          : known.groupChestPearls,
       invitePearls:
         typeof settingsData?.invite_pearls === 'number'
           ? settingsData.invite_pearls
-          : DEFAULT_APP_SETTINGS.invitePearls,
+          : known.invitePearls,
     };
     saveCachedAppSettings(settings);
 
@@ -269,18 +272,42 @@ export async function fetchAndReconcileCloudState(options: {
     const isChestClaimed =
       Boolean(chestRow) || Boolean(localSnapshot.claimedChests[normalizedKey]);
 
+    // Studied on this device without a connection, after the last day the cloud knows of:
+    // the streak here is the right one, and it is sent now
+    const cloudStudyDate = profileData?.last_study_date ?? null;
+    const isStreakAhead =
+      profileData !== null &&
+      localSnapshot.lastStudyDate !== null &&
+      localSnapshot.lastStudyDate > (cloudStudyDate ?? '');
     const currentStreak =
-      typeof profileData?.current_streak === 'number'
+      typeof profileData?.current_streak === 'number' && !isStreakAhead
         ? profileData.current_streak
         : localSnapshot.streak;
-    const longestStreak =
+    const longestStreak = Math.max(
       typeof profileData?.longest_streak === 'number'
-        ? Math.max(profileData.longest_streak, currentStreak)
-        : Math.max(localSnapshot.longestStreak, currentStreak);
+        ? profileData.longest_streak
+        : localSnapshot.longestStreak,
+      currentStreak
+    );
     const flamesBalance =
-      typeof profileData?.flames_balance === 'number'
+      typeof profileData?.flames_balance === 'number' && !isStreakAhead
         ? profileData.flames_balance
-        : localSnapshot.flamesBalance;
+        : Math.max(localSnapshot.flamesBalance, profileData?.flames_balance ?? 0);
+    const lastStudyDate = isStreakAhead
+      ? localSnapshot.lastStudyDate
+      : cloudStudyDate ?? localSnapshot.lastStudyDate;
+    if (isStreakAhead) {
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          flames_balance: flamesBalance,
+          current_streak: currentStreak,
+          longest_streak: longestStreak,
+          last_study_date: lastStudyDate,
+        })
+        .eq('id', userId);
+      if (error) console.error('fetchAndReconcileCloudState streak error:', error.message);
+    }
     const pearlsBalance =
       typeof profileData?.pearls_balance === 'number'
         ? Math.max(profileData.pearls_balance, localSnapshot.pearls)
@@ -293,8 +320,6 @@ export async function fetchAndReconcileCloudState(options: {
       profileData && 'avatar_url' in profileData
         ? profileData.avatar_url?.trim() || null
         : localSnapshot.avatarUrl;
-    const lastStudyDate =
-      profileData?.last_study_date ?? localSnapshot.lastStudyDate;
     const isAdmin = Boolean(profileData?.is_admin);
 
     const reconciled: UserProgress = {
@@ -320,7 +345,7 @@ export async function fetchAndReconcileCloudState(options: {
     saveUserProgress(reconciled, userId);
     return { progress: reconciled, settings };
   } catch {
-    return { progress: localSnapshot, settings: DEFAULT_APP_SETTINGS };
+    return { progress: localSnapshot, settings: loadCachedAppSettings() };
   }
 }
 

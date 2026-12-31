@@ -9,10 +9,17 @@ import type {
   StepNumber,
   VerseData,
 } from '../types';
-import { getTodayIsraelDate } from '../utils/streak';
+import { getTodayIsraelDate, getWeekdayFromDateKey } from '../utils/streak';
 
 const CALENDAR_CACHE_KEY = 'kavius_calendar_v3';
-const STEP_CACHE_PREFIX = 'kavius_step_v3_';
+const NEXT_CALENDAR_KEY = 'lishmah:next-parasha';
+/** An aliyah saved whole: verses, Onkelos and Rashi. */
+const STEP_PREFIX = 'lishmah:step:';
+/** Saved before the offline fix. May miss Onkelos or Rashi, so used only when the network fails. */
+const OLD_STEP_PREFIX = 'kavius_step_v3_';
+const SAVED_PARASHOT_KEY = 'lishmah:saved-parashot';
+/** About half a megabyte each, and browsers give a site about five in all */
+const MAX_SAVED_PARASHOT = 4;
 const ARCHIVE_CACHE_PREFIX = 'kavius_archive_v1_';
 const CALENDAR_TTL_MS = 1000 * 60 * 60 * 4; // 4 hours
 
@@ -54,12 +61,17 @@ interface SefariaTextResponse {
   toSections?: (number | string)[];
 }
 
-function fetchWithTimeout(url: string, timeoutMs = 9000): Promise<Response> {
+/** The answer as JSON. The time limit covers the whole download: on a weak line it can stop midway. */
+async function fetchJson<T>(url: string, timeoutMs = 9000): Promise<T> {
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
-  return fetch(url, { signal: controller.signal }).finally(() => {
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) throw new Error(`Sefaria HTTP ${res.status}`);
+    return (await res.json()) as T;
+  } finally {
     window.clearTimeout(timer);
-  });
+  }
 }
 
 function decodeHtmlEntities(input: string): string {
@@ -261,48 +273,75 @@ function parseCalendarPayloadToParasha(
   };
 }
 
-export async function fetchWeeklyParasha(): Promise<ParashaCalendarData> {
-  let cached: ParashaCalendarData | null = null;
+function readJson<T>(key: string): T | null {
   try {
-    const raw = localStorage.getItem(CALENDAR_CACHE_KEY);
-    if (raw) {
-      cached = JSON.parse(raw) as ParashaCalendarData;
-      if (
-        cached &&
-        !cached.isFallback &&
-        cached.steps?.length === 7 &&
-        Date.now() - cached.fetchedAt < CALENDAR_TTL_MS
-      ) {
-        return cached;
-      }
-    }
+    return JSON.parse(localStorage.getItem(key) ?? 'null') as T | null;
   } catch {
-    cached = null;
+    return null;
+  }
+}
+
+function writeJson(key: string, value: unknown): boolean {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The Sunday that starts the week of a day in Israel, `weeks` weeks later. Names the week. */
+function weekOf(time: number, weeks = 0): string {
+  const dateKey = getTodayIsraelDate(new Date(time));
+  const [year, month, day] = dateKey.split('-').map(Number);
+  const sunday = day - (getWeekdayFromDateKey(dateKey) ?? 0) + weeks * 7;
+  return new Date(Date.UTC(year, month - 1, sunday)).toISOString().slice(0, 10);
+}
+
+function isRealParasha(parasha: ParashaCalendarData | null | undefined): parasha is ParashaCalendarData {
+  return Boolean(parasha && !parasha.isFallback && parasha.steps?.length === 7);
+}
+
+/** This week's parasha as saved on the device: from an earlier opening, or saved ahead last week. */
+function readSavedWeeklyParasha(): ParashaCalendarData | null {
+  const week = weekOf(Date.now());
+  const saved = readJson<ParashaCalendarData>(CALENDAR_CACHE_KEY);
+  if (isRealParasha(saved) && weekOf(saved.fetchedAt) === week) return saved;
+
+  const ahead = readJson<{ week: string; parasha: ParashaCalendarData }>(NEXT_CALENDAR_KEY);
+  if (ahead?.week === week && isRealParasha(ahead.parasha)) {
+    const parasha = { ...ahead.parasha, fetchedAt: Date.now() };
+    writeJson(CALENDAR_CACHE_KEY, parasha);
+    return parasha;
+  }
+  return null;
+}
+
+async function downloadWeeklyParasha(): Promise<ParashaCalendarData> {
+  const data = await fetchJson<SefariaCalendarsResponse>(
+    'https://www.sefaria.org/api/calendars?diaspora=0'
+  );
+  const parasha = parseCalendarPayloadToParasha(data, false);
+  if (!parasha) throw new Error('Missing Parashat Hashavua or 7 aliyot');
+  writeJson(CALENDAR_CACHE_KEY, parasha);
+  return parasha;
+}
+
+export async function fetchWeeklyParasha(): Promise<ParashaCalendarData> {
+  // The parasha does not change during the week, so a saved one opens at once, also offline
+  const saved = readSavedWeeklyParasha();
+  if (saved) {
+    if (Date.now() - saved.fetchedAt > CALENDAR_TTL_MS) {
+      void downloadWeeklyParasha().catch(() => undefined);
+    }
+    return saved;
   }
 
   try {
-    const res = await fetchWithTimeout('https://www.sefaria.org/api/calendars?diaspora=0');
-    if (!res.ok) {
-      throw new Error(`Sefaria calendar HTTP ${res.status}`);
-    }
-    const data = (await res.json()) as SefariaCalendarsResponse;
-    const result = parseCalendarPayloadToParasha(data, false);
-    if (!result) {
-      throw new Error('Missing Parashat Hashavua or 7 aliyot');
-    }
-
-    try {
-      localStorage.setItem(CALENDAR_CACHE_KEY, JSON.stringify(result));
-    } catch {
-      // Ignore storage quota issues
-    }
-
-    return result;
+    return await downloadWeeklyParasha();
   } catch {
-    if (cached && !cached.isFallback && cached.steps?.length === 7) {
-      return cached;
-    }
-    return FALLBACK_CALENDAR;
+    const last = readJson<ParashaCalendarData>(CALENDAR_CACHE_KEY);
+    return isRealParasha(last) ? last : FALLBACK_CALENDAR;
   }
 }
 
@@ -357,9 +396,7 @@ async function fetchParashaWeeksAway(weeks: number): Promise<ParashaCalendarData
   }&day=${date.getUTCDate()}`;
 
   try {
-    const res = await fetchWithTimeout(url, 8500);
-    if (!res.ok) return null;
-    return parseCalendarPayloadToParasha((await res.json()) as SefariaCalendarsResponse, true);
+    return parseCalendarPayloadToParasha(await fetchJson<SefariaCalendarsResponse>(url, 8500), true);
   } catch {
     return null;
   }
@@ -466,31 +503,20 @@ function parseRefBounds(ref: string): {
   return { startChap: 1, startVerse: 1, endChap: 1, endVerse: 1 };
 }
 
-async function fetchSingleAliyahRef(ref: string): Promise<Omit<VerseData, 'indexInStep'>[]> {
+/** Throws when the verses or Onkelos did not arrive: without both there is nothing to learn from. */
+async function fetchSingleAliyahRef(
+  ref: string
+): Promise<{ verses: Omit<VerseData, 'indexInStep'>[]; hasRashi: boolean }> {
   const encodedRef = encodeURI(ref.trim());
   const torahUrl = `https://www.sefaria.org/api/texts/${encodedRef}?context=0&pad=0`;
   const onkelosUrl = `https://www.sefaria.org/api/texts/Onkelos_${encodedRef}?context=0&pad=0`;
   const rashiUrl = `https://www.sefaria.org/api/texts/Rashi_on_${encodedRef}?context=0&pad=0`;
 
-  const [torahRes, onkelosRes, rashiRes] = await Promise.all([
-    fetchWithTimeout(torahUrl),
-    fetchWithTimeout(onkelosUrl).catch(() => null),
-    fetchWithTimeout(rashiUrl).catch(() => null),
+  const [torahData, onkelosData, rashiData] = await Promise.all([
+    fetchJson<SefariaTextResponse>(torahUrl),
+    fetchJson<SefariaTextResponse>(onkelosUrl),
+    fetchJson<SefariaTextResponse>(rashiUrl).catch(() => null),
   ]);
-
-  if (!torahRes.ok) {
-    throw new Error(`Failed Torah text fetch: ${torahRes.status}`);
-  }
-
-  const torahData = (await torahRes.json()) as SefariaTextResponse;
-  const onkelosData =
-    onkelosRes && onkelosRes.ok
-      ? ((await onkelosRes.json().catch(() => null)) as SefariaTextResponse | null)
-      : null;
-  const rashiData =
-    rashiRes && rashiRes.ok
-      ? ((await rashiRes.json().catch(() => null)) as SefariaTextResponse | null)
-      : null;
 
   const refBounds = parseRefBounds(ref);
   const startChap = Number(torahData.sections?.[0] ?? refBounds.startChap);
@@ -502,14 +528,12 @@ async function fetchSingleAliyahRef(ref: string): Promise<Omit<VerseData, 'index
   const heChapters = normalizeTextChapters(torahData.he, isMultiChapter);
   const enChapters = normalizeTextChapters(torahData.text, isMultiChapter);
 
-  const onkStartChap = Number(onkelosData?.sections?.[0] ?? startChap);
+  const onkStartChap = Number(onkelosData.sections?.[0] ?? startChap);
   const onkStartVerse = Number(
-    onkelosData?.sections?.[1] ?? (onkStartChap === startChap ? startVerse : 1)
+    onkelosData.sections?.[1] ?? (onkStartChap === startChap ? startVerse : 1)
   );
-  const onkEndChap = Number(onkelosData?.toSections?.[0] ?? onkStartChap);
-  const onkChapters = onkelosData
-    ? normalizeTextChapters(onkelosData.he, onkEndChap > onkStartChap)
-    : [];
+  const onkEndChap = Number(onkelosData.toSections?.[0] ?? onkStartChap);
+  const onkChapters = normalizeTextChapters(onkelosData.he, onkEndChap > onkStartChap);
 
   const rashiStartChap = Number(rashiData?.sections?.[0] ?? startChap);
   const rashiStartVerse = Number(
@@ -578,69 +602,130 @@ async function fetchSingleAliyahRef(ref: string): Promise<Omit<VerseData, 'index
         onkelosClean: onkClean,
         rashi,
         english,
+        ...(rashiData ? {} : { rashiMissing: true }),
       });
     }
   }
 
-  return verses;
+  if (!verses.some((verse) => verse.onkelosClean)) {
+    throw new Error(`No text for ${ref}`);
+  }
+  return { verses, hasRashi: rashiData !== null };
 }
 
+const stepKey = (parashaId: string, stepNumber: StepNumber) =>
+  `${STEP_PREFIX}${parashaId}:${stepNumber}`;
+
+function readStep(key: string): VerseData[] | null {
+  const verses = readJson<VerseData[]>(key);
+  return Array.isArray(verses) && verses.length > 0 ? verses : null;
+}
+
+function removeSavedParasha(parashaId: string): void {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith(`${STEP_PREFIX}${parashaId}:`)) localStorage.removeItem(key);
+    }
+  } catch {
+    // Storage unavailable: nothing was saved either
+  }
+}
+
+/** Saves an aliyah. The parashot used longest ago make room for it. */
+function saveStep(parashaId: string, stepNumber: StepNumber, verses: VerseData[]): void {
+  const recent = readJson<string[]>(SAVED_PARASHOT_KEY) ?? [];
+  const kept = [parashaId, ...recent.filter((id) => id !== parashaId)];
+  while (kept.length > MAX_SAVED_PARASHOT) removeSavedParasha(kept.pop()!);
+
+  const key = stepKey(parashaId, stepNumber);
+  while (!writeJson(key, verses) && kept.length > 1) removeSavedParasha(kept.pop()!);
+  writeJson(SAVED_PARASHOT_KEY, kept);
+}
+
+/** Before the offline fix every aliyah ever opened stayed on the device. Only this parasha's are of use. */
+function removeOldSteps(parashaId: string): void {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith(OLD_STEP_PREFIX) && !key.startsWith(`${OLD_STEP_PREFIX}${parashaId}_`)) {
+        localStorage.removeItem(key);
+      }
+    }
+  } catch {
+    // Storage unavailable
+  }
+}
+
+/**
+ * The verses of an aliyah: from the device if saved, otherwise from Sefaria.
+ * Throws when they cannot be loaded. Never returns the verses of another parasha.
+ */
 export async function fetchStepVerses(
   parasha: ParashaCalendarData,
   stepNumber: StepNumber
 ): Promise<VerseData[]> {
-  if (parasha.isFallback) {
-    return getFallbackVerses();
-  }
+  if (parasha.isFallback) return getFallbackVerses();
 
-  const cacheKey = `${STEP_CACHE_PREFIX}${parasha.parashaId}_${stepNumber}`;
+  const saved = readStep(stepKey(parasha.parashaId, stepNumber));
+  if (saved) return saved;
+
+  const oldKey = `${OLD_STEP_PREFIX}${parasha.parashaId}_${stepNumber}`;
   try {
-    const cachedRaw = localStorage.getItem(cacheKey);
-    if (cachedRaw) {
-      const parsed = JSON.parse(cachedRaw) as VerseData[];
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
-      }
+    const refs = parasha.steps.find((s) => s.stepNumber === stepNumber)?.refs ?? [];
+    const parts = await Promise.all(refs.map((ref) => fetchSingleAliyahRef(ref)));
+
+    const byId = new Map<string, Omit<VerseData, 'indexInStep'>>();
+    for (const verse of parts.flatMap((part) => part.verses)) {
+      if (!byId.has(verse.id)) byId.set(verse.id, verse);
     }
-  } catch {
-    // Ignore corrupted cache entry
-  }
+    const verses = [...byId.values()].map((verse, indexInStep) => ({ ...verse, indexInStep }));
+    if (verses.length === 0) throw new Error(`No text for ${parasha.parashaId} ${stepNumber}`);
 
-  const stepDef = parasha.steps.find((s) => s.stepNumber === stepNumber);
-  if (!stepDef || stepDef.refs.length === 0) {
-    return getFallbackVerses();
+    // Without Rashi it is good for now, and asked for again next time
+    if (parts.every((part) => part.hasRashi)) {
+      saveStep(parasha.parashaId, stepNumber, verses);
+      localStorage.removeItem(oldKey);
+    }
+    return verses;
+  } catch (error) {
+    const old = readStep(oldKey);
+    if (old?.some((verse) => verse.onkelosClean)) return old;
+    throw error;
   }
+}
 
+/** Whether all seven aliyot are on the device, so the parasha opens without a connection. */
+export function isParashaSaved(parasha: ParashaCalendarData): boolean {
+  if (parasha.isFallback) return false;
   try {
-    const batches = await Promise.all(
-      stepDef.refs.map((ref) => fetchSingleAliyahRef(ref))
+    return parasha.steps.every(
+      ({ stepNumber }) => localStorage.getItem(stepKey(parasha.parashaId, stepNumber)) !== null
     );
-
-    const seen = new Set<string>();
-    const combined: VerseData[] = [];
-    for (const batch of batches) {
-      for (const verse of batch) {
-        if (seen.has(verse.id)) continue;
-        seen.add(verse.id);
-        combined.push({
-          ...verse,
-          indexInStep: combined.length,
-        });
-      }
-    }
-
-    if (combined.length === 0) {
-      return getFallbackVerses();
-    }
-
-    try {
-      localStorage.setItem(cacheKey, JSON.stringify(combined));
-    } catch {
-      // Ignore storage quota issues
-    }
-
-    return combined;
   } catch {
-    return getFallbackVerses();
+    return false;
   }
+}
+
+/** One aliyah after the other, so it does not slow down what the user is doing. */
+async function saveParasha(parasha: ParashaCalendarData): Promise<void> {
+  for (const { stepNumber } of parasha.steps) await fetchStepVerses(parasha, stepNumber);
+}
+
+/**
+ * Saves on the device the parasha that is open, and then next week's, so that both
+ * can be learned without a connection. Stops at the first failure; call again later.
+ */
+export async function saveParashaForOffline(parasha: ParashaCalendarData): Promise<void> {
+  if (parasha.isFallback) return;
+  await saveParasha(parasha);
+  removeOldSteps(parasha.parashaId);
+
+  const week = weekOf(Date.now(), 1);
+  let ahead = readJson<{ week: string; parasha: ParashaCalendarData }>(NEXT_CALENDAR_KEY);
+  if (ahead?.week !== week) {
+    const next = await fetchParashaWeeksAway(1);
+    if (!next) return; // A holiday week, or no connection
+    ahead = { week, parasha: next };
+    writeJson(NEXT_CALENDAR_KEY, ahead);
+  }
+  await saveParasha(ahead.parasha);
 }

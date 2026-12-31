@@ -23,7 +23,7 @@ import { TopStatsBar } from './components/TopStatsBar';
 import { FALLBACK_CALENDAR } from './data/fallbackParasha';
 import { HE } from './i18n/he';
 import { useTextEdits } from './i18n/textEdits';
-import { isSupabaseConfigured, supabase } from './lib/supabase';
+import { isSupabaseConfigured, readStoredSession, supabase } from './lib/supabase';
 import {
   capturePendingJoinCodeFromUrl,
   clearPendingJoinCode,
@@ -44,7 +44,9 @@ import {
   fetchNextParasha,
   fetchStepVerses,
   fetchWeeklyParasha,
+  isParashaSaved,
   normalizeParashaKey,
+  saveParashaForOffline,
 } from './services/sefaria';
 import type {
   AppSettingsConfig,
@@ -97,6 +99,10 @@ function getSessionDisplayName(session: Session | null): string {
 
 /** The stone sinks, the storm passes and the climber reaches the next stone */
 const AFTER_COMPLETION_MS = 9000;
+/** The mountain and today's text come first; the rest of the parasha is saved after them */
+const SAVE_AHEAD_DELAY_MS = 4000;
+/** On a weak connection, how long to wait for the sign-in to be renewed before opening anyway */
+const SESSION_WAIT_MS = 2500;
 const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'instant' });
 
 export function App() {
@@ -195,6 +201,12 @@ export function App() {
   const [selectedStep, setSelectedStep] = useState<StepNumber>(1);
   const [stepVerses, setStepVerses] = useState<VerseData[]>([]);
   const [loadingVerses, setLoadingVerses] = useState(false);
+  const [versesFailed, setVersesFailed] = useState(false);
+  const versesRequestRef = useRef(0);
+  // An aliyah was opened before we knew which parasha it is
+  const waitingForParashaRef = useRef(false);
+  // Bumped when the connection is back, to send what was studied without it
+  const [syncNonce, setSyncNonce] = useState(0);
 
   const [recentlyCompletedStep, setRecentlyCompletedStep] =
     useState<StepNumber | null>(null);
@@ -299,9 +311,10 @@ export function App() {
 
     let mounted = true;
 
-    void supabase.auth.getSession().then(({ data }) => {
+    let opened = false;
+    const openWith = (currentSession: Session | null) => {
       if (!mounted) return;
-      const currentSession = data.session ?? null;
+      opened = true;
       setSession(currentSession);
       if (currentSession?.user) {
         const cached = loadUserProgress(currentSession.user.id);
@@ -316,11 +329,26 @@ export function App() {
         setProgress(withName);
       }
       setAuthChecking(false);
+    };
+
+    // Without a connection, or with a weak one, whoever is signed in on this device goes in
+    const openWithStored = () => {
+      const stored = readStoredSession();
+      if (stored && !opened) openWith(stored);
+    };
+    if (!navigator.onLine) openWithStored();
+    const waitTimer = window.setTimeout(openWithStored, SESSION_WAIT_MS);
+
+    void supabase.auth.getSession().then(({ data }) => {
+      window.clearTimeout(waitTimer);
+      if (data.session || !opened) openWith(data.session ?? readStoredSession());
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange(
       (event, nextSession) => {
         if (!mounted) return;
+        // The renewal failed for lack of a connection: still signed in on this device
+        if (!nextSession && event !== 'SIGNED_OUT' && readStoredSession()) return;
         setSession(nextSession);
 
         if (event === 'PASSWORD_RECOVERY') {
@@ -358,6 +386,7 @@ export function App() {
 
     return () => {
       mounted = false;
+      window.clearTimeout(waitTimer);
       listener.subscription.unsubscribe();
     };
   }, []);
@@ -376,7 +405,7 @@ export function App() {
       const warmStep = getPrimaryActiveAliyah(
         progressRef.current.parashaProgress[key] ?? {}
       );
-      void fetchStepVerses(calendar, warmStep);
+      void fetchStepVerses(calendar, warmStep).catch(() => undefined);
     }
 
     void initParasha();
@@ -395,13 +424,26 @@ export function App() {
 
     let cancelled = false;
 
-    void fetchAndReconcileCloudState({
-      userId,
-      fallbackDisplayName: fallbackName,
-      parashaKey: activeParashaId,
-      localSnapshot: progressRef.current,
-    }).then(({ progress: reconciled, settings }) => {
+    const reconcile = async () => {
+      const snapshot = progressRef.current;
+      const { progress: reconciled, settings } = await fetchAndReconcileCloudState({
+        userId,
+        fallbackDisplayName: fallbackName,
+        parashaKey: activeParashaId,
+        localSnapshot: snapshot,
+      });
       if (cancelled) return;
+      // On a weak connection the answer can arrive after more was studied. It knows
+      // nothing of that, so ask again instead of going back.
+      const now = progressRef.current;
+      if (
+        now.parashaProgress !== snapshot.parashaProgress ||
+        now.claimedChests !== snapshot.claimedChests ||
+        now.lastStudyDate !== snapshot.lastStudyDate
+      ) {
+        void reconcile();
+        return;
+      }
       // Pearls that arrived while this was loading (an invite reward) stay
       const merged: UserProgress = {
         ...reconciled,
@@ -412,12 +454,13 @@ export function App() {
       saveUserProgress(merged, userId);
       appSettingsRef.current = settings;
       setAppSettings(settings);
-    });
+    };
+    void reconcile();
 
     return () => {
       cancelled = true;
     };
-  }, [session, activeParasha, activeParashaId, isPasswordRecovery]);
+  }, [session, activeParasha, activeParashaId, isPasswordRecovery, syncNonce]);
 
   // Usage: log a visit when the app is opened or brought back to the front
   useEffect(() => {
@@ -678,7 +721,7 @@ export function App() {
           ALL_SEVEN_STEPS.find(
             (s) => !progressRef.current.parashaProgress[key]?.[s]?.completed
           ) ?? 1;
-        void fetchStepVerses(chosen, firstUnfinished);
+        void fetchStepVerses(chosen, firstUnfinished).catch(() => undefined);
       }
     },
     []
@@ -709,28 +752,94 @@ export function App() {
   // Fills the cache while the mountain comes close to the stone
   const handlePrepareStep = useCallback(
     (stepNumber: StepNumber) => {
-      void fetchStepVerses(activeParasha ?? FALLBACK_CALENDAR, stepNumber);
+      if (activeParasha) void fetchStepVerses(activeParasha, stepNumber).catch(() => undefined);
     },
     [activeParasha]
   );
+
+  const loadVerses = useCallback((parasha: ParashaCalendarData, stepNumber: StepNumber) => {
+    const request = ++versesRequestRef.current;
+    setStepVerses([]);
+    setVersesFailed(false);
+    setLoadingVerses(true);
+    fetchStepVerses(parasha, stepNumber)
+      .then(
+        (verses) => {
+          if (request === versesRequestRef.current) setStepVerses(verses);
+        },
+        () => {
+          if (request === versesRequestRef.current) setVersesFailed(true);
+        }
+      )
+      .finally(() => {
+        if (request === versesRequestRef.current) setLoadingVerses(false);
+      });
+  }, []);
 
   const handleSelectStep = useCallback(
     (stepNumber: StepNumber) => {
-      const targetParasha = activeParasha ?? FALLBACK_CALENDAR;
-
       setSelectedStep(stepNumber);
-      setStepVerses([]);
-      setLoadingVerses(true);
       setMode('study');
       scrollToTop();
 
-      void fetchStepVerses(targetParasha, stepNumber).then((verses) => {
-        setStepVerses(verses);
-        setLoadingVerses(false);
-      });
+      if (activeParasha) {
+        loadVerses(activeParasha, stepNumber);
+      } else {
+        versesRequestRef.current++;
+        waitingForParashaRef.current = true;
+        setStepVerses([]);
+        setVersesFailed(false);
+        setLoadingVerses(true);
+      }
     },
-    [activeParasha]
+    [activeParasha, loadVerses]
   );
+
+  useEffect(() => {
+    if (!activeParasha || !waitingForParashaRef.current) return;
+    waitingForParashaRef.current = false;
+    if (mode !== 'study') return;
+    // Nothing is saved and there is no connection: the screen at home explains
+    if (activeParasha.isFallback) setMode('home');
+    else loadVerses(activeParasha, selectedStep);
+  }, [activeParasha, loadVerses, mode, selectedStep]);
+
+  const handleRetryVerses = useCallback(() => {
+    if (activeParasha) loadVerses(activeParasha, selectedStep);
+  }, [activeParasha, loadVerses, selectedStep]);
+
+  // The connection is back: what was missing arrives by itself
+  useEffect(() => {
+    const onOnline = () => {
+      setSyncNonce((n) => n + 1);
+      // Not in the middle of a study: the parasha it is counted for must not change
+      if (mode === 'home') void handleRetryConnection();
+      if (versesFailed && mode === 'study') handleRetryVerses();
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [handleRetryConnection, handleRetryVerses, mode, versesFailed]);
+
+  // Saves the whole parasha on the device, and then next week's
+  useEffect(() => {
+    if (!activeParasha || !activeUserId) return;
+    let running = false;
+    const save = () => {
+      if (running || !navigator.onLine) return;
+      running = true;
+      void saveParashaForOffline(activeParasha)
+        .catch(() => undefined) // Goes on at the next opening, or when the connection is back
+        .finally(() => {
+          running = false;
+        });
+    };
+    const timer = window.setTimeout(save, SAVE_AHEAD_DELAY_MS);
+    window.addEventListener('online', save);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('online', save);
+    };
+  }, [activeParasha, activeUserId]);
 
   const handleToggleTaamim = useCallback(() => {
     setProgress((prev) => {
@@ -984,8 +1093,12 @@ export function App() {
     if (popup === 'invite') setInviteOpen(true);
   }, [activeUserId, canOpenByItself]);
 
+  // A parasha that is saved whole simply opens, with or without a connection
   const showOffline =
-    offline && activeTab === 'path' && currentWeekParasha !== null;
+    offline &&
+    activeTab === 'path' &&
+    currentWeekParasha !== null &&
+    !isParashaSaved(currentWeekParasha);
 
   return (
     <div className="min-h-[100dvh] isolate w-full max-w-full overflow-x-clip bg-sand flex justify-center">
@@ -1181,7 +1294,7 @@ export function App() {
 
                 {showOffline && currentWeekParasha ? (
                   <OfflineScreen
-                    hasSavedParasha={!currentWeekParasha.isFallback}
+                    isPartlySaved={!currentWeekParasha.isFallback}
                     onContinue={() => setOffline(false)}
                     onRetry={handleRetryConnection}
                   />
@@ -1252,6 +1365,8 @@ export function App() {
               <StudyScreen
                 verses={stepVerses}
                 loading={loadingVerses}
+                failed={versesFailed}
+                onRetry={handleRetryVerses}
                 showTaamim={progress.showTaamim}
                 fontSizeStep={progress.fontSizeStep}
                 onToggleTaamim={handleToggleTaamim}
