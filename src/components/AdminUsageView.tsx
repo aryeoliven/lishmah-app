@@ -289,6 +289,9 @@ export function AdminUsageView({ usage }: { usage: AdminUsage }) {
       <Card title={T.aboutTitle}>
         <NumberList rows={about} />
       </Card>
+      <Card title={T.deletedTitle}>
+        <NumberList rows={[[T.deletedCount, usage.deletedAccounts ?? T.notRecorded]]} />
+      </Card>
       <Card title={T.invitesTitle}>
         <NumberList rows={invites} />
         <p className="text-14 leading-normal text-ink-soft">

@@ -13,6 +13,7 @@ export interface UserSettingsProps {
   onRename: (name: string) => Promise<boolean>;
   onUploadAvatar: (file: File) => Promise<boolean>;
   onRemoveAvatar: () => Promise<boolean>;
+  onOpenDeleteAccount: () => void;
   onClose: () => void;
 }
 
@@ -23,6 +24,7 @@ export function UserSettings({
   onRename,
   onUploadAvatar,
   onRemoveAvatar,
+  onOpenDeleteAccount,
   onClose,
 }: UserSettingsProps) {
   const [name, setName] = useState(displayName);
@@ -127,6 +129,14 @@ export function UserSettings({
           {saving === 'name' ? HE.account.savingNameBtn : HE.account.saveNameBtn}
         </Button>
       </form>
+      <LinkButton
+        tone="quiet"
+        className="-mb-2 mt-3"
+        disabled={saving !== null}
+        onClick={onOpenDeleteAccount}
+      >
+        {HE.deleteAccount.openBtn}
+      </LinkButton>
     </Modal>
   );
 }

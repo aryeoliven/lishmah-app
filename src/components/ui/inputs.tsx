@@ -87,7 +87,7 @@ interface CheckboxProps {
 /** Agreeing to something. For a setting that turns on and off there is ToggleRow. */
 export function Checkbox({ checked, onChange, error, label, children }: CheckboxProps) {
   const id = useId();
-  const box = checked ? 'border-ink bg-ink text-white' : `bg-white ${error ? 'border-red' : 'border-transparent'}`;
+  const box = checked ? 'border-ink bg-ink text-white' : `bg-white [.on-white_&]:bg-field ${error ? 'border-red' : 'border-transparent'}`;
   return (
     <div>
       <div className="flex items-start gap-2.5">

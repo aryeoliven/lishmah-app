@@ -60,14 +60,15 @@ export async function fetchAdminUsage(input: {
       p_to: input.to,
       p_include_admins: input.includeAdmins,
     };
-    const [usage, about, firstStudy, reminders] = await Promise.all([
+    const [usage, about, firstStudy, reminders, deleted] = await Promise.all([
       supabase.rpc('get_admin_usage', params),
       supabase.rpc('get_admin_about_usage', params),
       supabase.from('feedback').select('id, liked, learning_way').not('liked', 'is', null),
       fetchAdminReminders(params),
+      supabase.rpc('get_admin_deleted_accounts', { p_from: input.from, p_to: input.to }),
     ]);
     if (usage.error || !usage.data) return null;
-    const data = usage.data as Omit<AdminUsage, 'about' | 'firstStudy' | 'reminders'>;
+    const data = usage.data as Omit<AdminUsage, 'about' | 'deletedAccounts' | 'firstStudy' | 'reminders'>;
     // The chosen dates and people are already applied to the feedback list
     const shown = new Set(data.feedback.map((item) => item.id));
     return {
@@ -81,6 +82,7 @@ export async function fetchAdminUsage(input: {
               way: row.learning_way as LearningWay | null,
             })),
       about: about.error ? null : (about.data as AdminUsage['about']),
+      deletedAccounts: deleted.error ? null : (deleted.data as number),
       reminders,
     };
   } catch {

@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import type { RefObject } from 'react';
 import { HE } from '../i18n/he';
 import { playClick } from '../utils/sound';
+import type { DeleteAccountResult } from '../services/authService';
 import { AccountDrawer, type AccountDrawerProps } from './AccountDrawer';
+import { DeleteAccount } from './DeleteAccount';
 import { InstallGuide } from './InstallGuide';
 import { GuestAvatar, MemberAvatar } from './MemberAvatar';
 import { UserSettings, type UserSettingsProps } from './UserSettings';
@@ -14,6 +16,8 @@ interface TopStatsBarProps
       'onClose' | 'displayName' | 'onOpenInstallGuide' | 'onOpenUserSettings'
     >,
     Pick<UserSettingsProps, 'onRename' | 'onUploadAvatar' | 'onRemoveAvatar'> {
+  onDeleteAccount: () => Promise<DeleteAccountResult>;
+  onAccountDeleted: () => void;
   streak: number;
   longestStreak: number;
   studiedToday: boolean;
@@ -44,11 +48,13 @@ export function TopStatsBar({
   onRename,
   onUploadAvatar,
   onRemoveAvatar,
+  onDeleteAccount,
+  onAccountDeleted,
   ...account
 }: TopStatsBarProps) {
-  const [open, setOpen] = useState<'streak' | 'pearls' | 'account' | 'install' | 'user' | null>(
-    null
-  );
+  const [open, setOpen] = useState<
+    'streak' | 'pearls' | 'account' | 'install' | 'user' | 'delete' | null
+  >(null);
   const name = displayName?.trim() || HE.account.defaultReaderName;
 
   useEffect(() => setOpen(null), [closeSignal]);
@@ -164,9 +170,24 @@ export function TopStatsBar({
           onRename={onRename}
           onUploadAvatar={onUploadAvatar}
           onRemoveAvatar={onRemoveAvatar}
+          onOpenDeleteAccount={() => {
+            playClick();
+            setOpen('delete');
+          }}
           onClose={() => {
             playClick();
             setOpen('account');
+          }}
+        />
+      )}
+
+      {open === 'delete' && (
+        <DeleteAccount
+          onDelete={onDeleteAccount}
+          onDeleted={onAccountDeleted}
+          onClose={() => {
+            playClick();
+            setOpen('user');
           }}
         />
       )}
