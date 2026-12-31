@@ -24,6 +24,12 @@ const CONTACT = 'mailto:lishmaapp@gmail.com';
 /** After these the phone gets nothing: a reminder from the morning is no use at night */
 const KEEP_SECONDS = 3 * 60 * 60;
 const AT_ONCE = 20;
+/**
+ * The addresses come from the app, so only the browsers' own services are written to: Chrome and
+ * the browsers built on it, Firefox, Safari and Edge.
+ */
+const SERVICES = /(^|\.)(google\.com|googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/;
+const MAX_PHONES = 10;
 
 const db = createClient(
   Deno.env.get('SUPABASE_URL')!,
@@ -71,6 +77,11 @@ async function pushKeys(): Promise<Keys> {
 /** True when the browser's service took it. A phone that is gone is forgotten. */
 async function push(phone: Phone, payload: string, keys: Keys): Promise<boolean> {
   try {
+    const { protocol, hostname } = new URL(phone.endpoint);
+    if (protocol !== 'https:' || !SERVICES.test(hostname)) {
+      console.error('unknown service', hostname);
+      return false;
+    }
     const request = webpush.generateRequestDetails(
       { endpoint: phone.endpoint, keys: { p256dh: phone.p256dh, auth: phone.auth } },
       payload,
@@ -89,7 +100,7 @@ async function push(phone: Phone, payload: string, keys: Keys): Promise<boolean>
     if (response.status === 404 || response.status === 410) {
       await db.from('push_subscriptions').delete().eq('endpoint', phone.endpoint);
     } else if (!response.ok) {
-      console.error('push refused', response.status, new URL(phone.endpoint).host);
+      console.error('push refused', response.status, hostname);
     }
     return response.ok;
   } catch (error) {
@@ -133,7 +144,9 @@ Deno.serve(async (request) => {
       await Promise.all(
         waiting.slice(i, i + AT_ONCE).map(async ({ userId, phones, choice }) => {
           const payload = payloadOf(choice);
-          const results = await Promise.all(phones.map((phone) => push(phone, payload, keys)));
+          const results = await Promise.all(
+            phones.slice(0, MAX_PHONES).map((phone) => push(phone, payload, keys))
+          );
           if (!results.includes(true)) return;
           sent.push({ user_id: userId, kind: 'sent', text_id: choice.id });
           await db.from('reminder_settings').update({ last_text: choice.id }).eq('user_id', userId);

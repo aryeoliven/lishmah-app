@@ -235,6 +235,7 @@ export function App() {
   const {
     reminder,
     setReminder,
+    isLoaded: isReminderLoaded,
     open: reminderOpen,
     setOpen: setReminderOpen,
     lost: lostReminder,
@@ -1143,10 +1144,10 @@ export function App() {
     }
     if (activeTab !== 'path') setActiveTab('path');
     if (selectedPastParasha) setSelectedPastParasha(null);
-    if (activeTab !== 'path' || selectedPastParasha || !canOpenByItself || !reminder) return;
+    if (activeTab !== 'path' || selectedPastParasha || !canOpenByItself || !isReminderLoaded) return;
     studyOpened();
     const step =
-      reminder.weekday === null
+      (reminder?.weekday ?? null) === null
         ? todayStep
         : ALL_SEVEN_STEPS.find((s) => s <= maxUnlockedStep && !currentWeekRecords[s]?.completed);
     if (step && !currentWeekRecords[step]?.completed) handleSelectStep(step);
@@ -1159,6 +1160,7 @@ export function App() {
     activeTab,
     selectedPastParasha,
     canOpenByItself,
+    isReminderLoaded,
     reminder,
     todayStep,
     maxUnlockedStep,

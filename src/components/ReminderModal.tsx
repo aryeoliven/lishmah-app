@@ -93,6 +93,8 @@ export function ReminderModal({
     setFailed(!saved);
     if (!saved) {
       playLocked();
+      // Also after turning them on in the phone, so what went wrong is seen
+      setStep('ready');
       return;
     }
     playStamp();

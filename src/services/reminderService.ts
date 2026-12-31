@@ -2,6 +2,9 @@ import { supabase } from '../lib/supabase';
 import type { AdminReminderStats } from '../types';
 import { getPushKeys, isPushConfigured, subscribeToPush, unsubscribeFromPush } from '../utils/push';
 
+/** On a weak connection, a reminder that was tapped does not wait longer to open the study */
+const TIMEOUT_MS = 5000;
+
 export interface MyReminder {
   on: boolean;
   /** HH:MM, also after reminders were turned off; null before the first time */
@@ -30,7 +33,9 @@ export type ReminderEvent =
 export async function fetchMyReminder(): Promise<MyReminder | null> {
   if (!supabase || !isPushConfigured) return null;
   try {
-    const { data, error } = await supabase.rpc('get_my_reminder');
+    const { data, error } = await supabase
+      .rpc('get_my_reminder')
+      .abortSignal(AbortSignal.timeout(TIMEOUT_MS));
     return error ? null : (data as MyReminder);
   } catch {
     return null;

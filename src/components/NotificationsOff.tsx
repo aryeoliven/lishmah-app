@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { HE } from '../i18n/he';
 import { forgetThisPhone, setAppNotify } from '../services/reminderService';
-import { askForNotifications, getBrowser, getPushPlace, getPushSupport, isOnlyOursOff } from '../utils/push';
+import { askForNotifications, getBrowser, getPushPlace, getPushSupport, isOnlyOursOff, markPushTold } from '../utils/push';
 import { playClick, playLocked } from '../utils/sound';
 import { Button, FormError, LinkButton, Modal } from './ui';
 import { ReminderSteps } from './ReminderSteps';
@@ -53,7 +53,11 @@ export function NotificationsOff({ waitsForApp, onWaitsForApp, onAllowed, onClos
     setFailed(false);
     setIsSaving(true);
     const saved = await setAppNotify(join);
-    if (saved && join) await forgetThisPhone();
+    if (saved && join) {
+      await forgetThisPhone();
+      // Still known as off, for the row in the menu
+      markPushTold();
+    }
     setIsSaving(false);
     setFailed(!saved);
     if (!saved) return;

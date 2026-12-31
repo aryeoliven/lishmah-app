@@ -59,6 +59,8 @@ export const isPushOff = (): boolean =>
 /** Off since the last time we looked, and the user was not told yet */
 export const isPushNewlyOff = (): boolean => isPushOff() && remembered() === 'on';
 export const markPushTold = (): void => remember('told');
+/** Allowed again after we said they were off: the phone needs a new address */
+export const isPushBack = (): boolean => isPushAllowed() && remembered() === 'told';
 
 /**
  * The browser by name, so the explanation speaks about the one in the user's hand. `app` is how

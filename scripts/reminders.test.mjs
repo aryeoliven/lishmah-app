@@ -197,3 +197,20 @@ test('without the parasha, no text is sent with a hole in it', () => {
     }
   }
 });
+
+test('an hour just before midnight goes out in the last run of the day', () => {
+  assert.ok(isTime(at('2026-12-29T21:55Z'), '23:58', IL));
+  assert.ok(!isTime(at('2026-12-29T22:00Z'), '23:58', IL));
+});
+
+test('chosen after the reminder of Friday already went out: begins with the next one', () => {
+  const now = at('2027-01-01T13:20Z');
+  assert.ok(isDue(now, person({ time: '20:30' })));
+  assert.ok(!isDue(now, person({ time: '20:30', onSince: '2027-01-01T13:16:00Z' })));
+});
+
+test('once a week keeps coming when a holiday moves it a day earlier', () => {
+  const thursday = at('2027-01-07T08:01Z');
+  const who = { weekday: 5, lastStudyAt: '2026-12-10T10:00Z', lastSentAt: '2027-01-01T08:00Z' };
+  assert.ok(chooseReminder(thursday, person(who), SHEMOT));
+});

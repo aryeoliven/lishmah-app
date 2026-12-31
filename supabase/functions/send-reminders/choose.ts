@@ -47,7 +47,7 @@ export interface Choice {
 
 /** By the clock alone, before asking which parasha it is */
 export const isDue = (now: Date, person: Person): boolean =>
-  isTime(now, person.time, person.zone) &&
+  isTime(now, person.time, person.zone, new Date(person.onSince)) &&
   (person.weekday === null || isWeeklyDay(now, person.weekday, person.zone));
 
 export function chooseReminder(
@@ -69,7 +69,8 @@ export function chooseReminder(
   );
 
   const isQuiet = quiet >= QUIET_WEEK;
-  if (isQuiet && person.lastSentAt && daysSince(person.lastSentAt) < 7) return null;
+  // Once a week is already the rhythm, and before a holiday it may come after six days
+  if (isQuiet && !isWeekly && person.lastSentAt && daysSince(person.lastSentAt) < 7) return null;
   if (quiet >= QUIET_MONTH && person.lastText === 'last') return null;
 
   const values: Record<string, string> = {

@@ -14,6 +14,8 @@ const BEFORE_SUNSET_MIN = 90;
 const FALLBACK_CUTOFF_MIN = 12 * 60;
 /** A run that was late or missed still sends, but not hours later */
 const WINDOW_MIN = 60;
+/** The last run before midnight: a later hour would fall into the next day, and never be sent */
+const LAST_RUN_MIN = 23 * 60 + 55;
 const DAY_MS = 86_400_000;
 
 /** The Hebrew month and day of the holidays, and of the second day outside Israel */
@@ -91,7 +93,7 @@ export function sendMinute(now: Date, time: string, zone: string): number | null
   const today = wallClock(now, zone);
   if (isRestDay(today, zone)) return null;
   const [hours, minutes] = time.split(':').map(Number);
-  const chosen = hours * 60 + minutes;
+  const chosen = Math.min(hours * 60 + minutes, LAST_RUN_MIN);
   if (!isRestDay(new Date(today.getTime() + DAY_MS), zone)) return chosen;
   const evening = sunset(now, zone);
   const cutoff = evening === null ? FALLBACK_CUTOFF_MIN : evening - BEFORE_SUNSET_MIN;
@@ -99,13 +101,17 @@ export function sendMinute(now: Date, time: string, zone: string): number | null
   return Math.min(chosen, Math.floor(cutoff / 5) * 5);
 }
 
-/** Whether today's reminder goes out now */
-export function isTime(now: Date, time: string, zone: string): boolean {
+/**
+ * Whether today's reminder goes out now. `since` is when this hour was chosen: on a Friday the
+ * reminder may already have moved to before it, and then it begins with the next one.
+ */
+export function isTime(now: Date, time: string, zone: string, since?: Date): boolean {
   const at = sendMinute(now, time, zone);
   if (at === null) return false;
   const wall = wallClock(now, zone);
-  const minute = wall.getUTCHours() * 60 + wall.getUTCMinutes();
-  return minute >= at && minute < at + WINDOW_MIN;
+  const late = wall.getUTCHours() * 60 + wall.getUTCMinutes() - at;
+  if (late < 0 || late >= WINDOW_MIN) return false;
+  return since === undefined || since.getTime() <= now.getTime() - late * 60_000;
 }
 
 /**
