@@ -21,7 +21,7 @@ export function BottomNav({ activeTab, onChangeTab }: BottomNavProps) {
       {activeTab !== 'path' && (
         <div
           aria-hidden="true"
-          className="paper paper-foot fixed inset-0 mx-auto w-full max-w-[430px]"
+          className="paper paper-backdrop paper-foot"
         />
       )}
       <NavTabs

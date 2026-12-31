@@ -1657,7 +1657,7 @@ export function App() {
         {/* The paper stays in place while long pages scroll over it */}
         <div
           aria-hidden="true"
-          className="paper fixed inset-0 -z-10 mx-auto w-full max-w-[430px]"
+          className="paper paper-backdrop -z-10"
         />
         {authChecking ? (
           <div className="paper min-h-[100dvh] flex-1" />
