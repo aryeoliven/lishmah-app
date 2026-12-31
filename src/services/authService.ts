@@ -6,7 +6,8 @@ export async function signInWithGoogle(): Promise<string | null> {
   try {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: window.location.origin },
+      // With the slash: Supabase allows `https://lishma.app/**`, which does not match without it
+      options: { redirectTo: `${window.location.origin}/` },
     });
     return error ? error.message : null;
   } catch {
