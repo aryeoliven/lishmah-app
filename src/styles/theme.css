@@ -242,6 +242,20 @@
   }
 
   /*
+   * A study screen: only its middle scrolls, and the button at the bottom is always in view.
+   * Fixed, and not 100dvh, for the same phones as the mountain below.
+   */
+  .study-screen {
+    position: fixed;
+    inset: 0;
+    margin-inline: auto;
+    display: flex;
+    max-width: 430px;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /*
    * The mountain fills what is really visible, measured like the menu, which is fixed too. Not in
    * dvh: on some Android phones it is taller than the visible part, and the button under the
    * mountain went down onto the menu. Sizes inside are in cqh and cqw, of this box.
