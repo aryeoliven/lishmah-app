@@ -81,7 +81,7 @@ import {
 import { setAppBusyCheck } from './utils/appUpdate';
 import { useBackGesture } from './utils/backGesture';
 import { noteStudyCompleted, takeFirstStudyPopup } from './utils/firstStudy';
-import { getTodayIsraelDate } from './utils/streak';
+import { getCurrentStreak, getTodayIsraelDate } from './utils/streak';
 import { readStudyPlace, saveStudyPlace, type StudyPlace } from './utils/studyPlace';
 
 type AppMode = 'home' | 'study' | 'quiz';
@@ -467,6 +467,16 @@ export function App() {
       cancelled = true;
     };
   }, [session, activeParasha, activeParashaId, isPasswordRecovery, syncNonce]);
+
+  // Left open overnight: the streak and the aliyah of the day move to the new day
+  const [, setToday] = useState(getTodayIsraelDate);
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') setToday(getTodayIsraelDate());
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
 
   // Usage: log a visit when the app is opened or brought back to the front
   useEffect(() => {
@@ -1344,7 +1354,11 @@ export function App() {
             {mode === 'home' && (
               <>
                 <TopStatsBar
-                  streak={progress.streak}
+                  streak={getCurrentStreak(
+                    progress.streak,
+                    progress.lastStudyDate,
+                    appSettings.shabbatSafeStreak
+                  )}
                   longestStreak={progress.longestStreak}
                   studiedToday={
                     progress.lastStudyDate === getTodayIsraelDate()
