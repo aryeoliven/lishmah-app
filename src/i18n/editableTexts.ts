@@ -289,6 +289,7 @@ export const TEXT_SECTIONS: TextSection[] = [
     ['chavura.errors.invalidCode', 'שגיאה: קוד קצר'],
     ['chavura.errors.invalidGroupName', 'שגיאה: שם החבורה'],
     ['chavura.errors.generic', 'שגיאה כללית'],
+    ['chavura.errors.notePublishFailed', 'שגיאה: רעיון שלא פורסם'],
   ]),
   section('הזמנת חברים', [
     ['invite.bannerTitle', 'בתפריט: שורה ראשונה'],
