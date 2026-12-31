@@ -121,12 +121,12 @@ type AppMode = 'home' | 'study' | 'quiz';
 
 function getSessionDisplayName(session: Session | null): string {
   if (!session?.user) return HE.account.defaultReaderName;
-  const metaName =
-    session.user.user_metadata?.display_name ??
-    session.user.user_metadata?.full_name ??
-    session.user.user_metadata?.name;
-  if (typeof metaName === 'string' && metaName.trim()) {
-    return metaName.trim();
+  const { display_name: chosen, full_name: fullName, name } = session.user.user_metadata ?? {};
+  if (typeof chosen === 'string' && chosen.trim()) return chosen.trim();
+  // From Google comes the full name. Only the first name is shown, as in handle_new_user.
+  const googleName = fullName || name;
+  if (typeof googleName === 'string' && googleName.trim()) {
+    return googleName.trim().split(/\s+/)[0];
   }
   const emailPrefix = session.user.email?.split('@')[0];
   return emailPrefix || HE.account.defaultReaderName;
