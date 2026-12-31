@@ -291,11 +291,36 @@ export interface AdminUsage {
   encouragements: number;
   /** From `get_admin_about_usage`; null when it could not be loaded */
   about: { people: number; opens: number } | null;
+  /** From `get_admin_reminders`; null when it could not be loaded */
+  reminders: AdminReminderStats | null;
   invites: { shared: number; sharers: number; joined: number; pearls: number };
   users: AdminUsageUser[];
   feedback: AdminFeedbackItem[];
   /** One for each user who answered; null when they could not be loaded */
   firstStudy: FirstStudyAnswers[] | null;
+}
+
+/** Built by the `get_admin_reminders` database function. `sent`, `opened` and `studied` count reminders, the rest people. */
+export interface AdminReminderStats {
+  onNow: number;
+  weekly: number;
+  /** How many have a reminder on now at each hour, and on each day for the weekly ones. Missing until the database is updated. */
+  hours?: { hour: number; users: number }[];
+  days?: { weekday: number; users: number }[];
+  offered: number;
+  turnedOn: number;
+  turnedOff: number;
+  blocked: number;
+  /** Turned notifications off outside the app, and turned them on again */
+  lost: number;
+  regained: number;
+  homeScreen: number;
+  resumed: number;
+  sent: number;
+  opened: number;
+  studied: number;
+  /** By text, a key of PUSH_TEXTS */
+  texts: { id: string; sent: number; opened: number; studied: number }[];
 }
 
 /** Built by the `get_admin_shop` database function. */

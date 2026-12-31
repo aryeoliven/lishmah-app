@@ -14,7 +14,7 @@ interface FirstStudyModalProps {
 /** Leaves room for the marked answers, which are saved in the same message */
 const TEXT_MAX_CHARS = 800;
 
-/** Opens once, after the first study: how was it, and how do you like to study */
+/** Opens once, after the second study, or the first when reminders are not offered: how was it, and how do you like to study */
 export function FirstStudyModal({ userId, onClose }: FirstStudyModalProps) {
   const T = HE.firstStudy;
   const [liked, setLiked] = useState<StudyLiked | null>(null);

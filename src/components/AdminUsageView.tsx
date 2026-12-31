@@ -10,6 +10,7 @@ import type {
 } from '../types';
 import { formatDateKey } from '../utils/dateKey';
 import { toHebrewNumeral } from '../utils/hebrewNum';
+import { AdminReminderCard } from './AdminReminderCard';
 
 const T = HE.admin.feedbackTab;
 
@@ -129,7 +130,7 @@ export function BarList({
   );
 }
 
-function NumberList({ rows }: { rows: [string, string | number][] }) {
+export function NumberList({ rows }: { rows: [string, string | number][] }) {
   return (
     <dl className="flex flex-col gap-2 text-14">
       {rows.map(([label, value]) => (
@@ -280,6 +281,7 @@ export function AdminUsageView({ usage }: { usage: AdminUsage }) {
           }))}
         />
       </Card>
+      <AdminReminderCard stats={usage.reminders} feedback={usage.feedback} />
       <Card title={T.aboutTitle}>
         <NumberList rows={about} />
       </Card>

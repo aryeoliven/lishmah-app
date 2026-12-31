@@ -15,6 +15,6 @@ export { Chip, Field, FormError, Kicker, NavTabs, ProgressBar, Row, Tabs, Toggle
 export { Drawer } from './Drawer';
 export { FullPage } from './FullPage';
 export { Icon, type IconName } from './Icon';
-export { Checkbox, CodeField, FileButton, TextArea } from './inputs';
+export { Checkbox, CodeField, FileButton, HourField, TextArea } from './inputs';
 export { Modal } from './Modal';
 export { Toast } from './Toast';

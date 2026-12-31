@@ -8,6 +8,8 @@ import { AboutModal } from './components/AboutModal';
 import { FeedbackModal } from './components/FeedbackModal';
 import { FirstStudyModal } from './components/FirstStudyModal';
 import { InviteModal } from './components/InviteModal';
+import { ReminderModal } from './components/ReminderModal';
+import { describePlan } from './components/ReminderSettings';
 import { InviteRewardNotice } from './components/InviteRewardNotice';
 import { FlyingPearls, type ViewportPoint } from './components/FlyingPearls';
 import { OfflineScreen } from './components/OfflineScreen';
@@ -15,6 +17,7 @@ import { ParashaArchiveDrawer } from './components/ParashaArchiveDrawer';
 import { ParashaBanner } from './components/ParashaBanner';
 import { QuizScreen } from './components/QuizScreen';
 import { ShabbatChestModal } from './components/ShabbatChestModal';
+import { Toast } from './components/ui';
 import { ShkoyachPopup } from './components/ShkoyachPopup';
 import { ShopScreen } from './components/ShopScreen';
 import { SteppingPath } from './components/SteppingPath';
@@ -39,6 +42,8 @@ import {
   syncParashaChestClaimToCloud,
   uploadUserAvatarToCloud,
 } from './services/progressService';
+import { continueFromBrowser } from './services/handoffService';
+import { forgetThisPhone } from './services/reminderService';
 import { logVisit } from './services/usageService';
 import {
   fetchNextParasha,
@@ -82,6 +87,8 @@ import { setAppBusyCheck } from './utils/appUpdate';
 import { useBackGesture } from './utils/backGesture';
 import { noteStudyCompleted, takeFirstStudyPopup } from './utils/firstStudy';
 import { getCurrentStreak, getTodayIsraelDate } from './utils/streak';
+import { getPushSupport, isPushConfigured, isPushOff } from './utils/push';
+import { useReminder } from './utils/useReminder';
 import { readStudyPlace, saveStudyPlace, type StudyPlace } from './utils/studyPlace';
 
 type AppMode = 'home' | 'study' | 'quiz';
@@ -174,10 +181,8 @@ export function App() {
   const handleCloseInvite = useCallback(() => setInviteOpen(false), []);
 
   // Silent auto-update must never reload in the middle of learning, a quiz
-  // writing feedback or reading the About screen
+  // writing feedback, reading the About screen or setting a reminder
   const appBusyRef = useRef(false);
-  appBusyRef.current =
-    mode !== 'home' || feedbackScreen !== null || firstStudyOpen || aboutOpen;
   useEffect(() => {
     setAppBusyCheck(() => appBusyRef.current);
   }, []);
@@ -233,6 +238,29 @@ export function App() {
   });
 
   const activeUserId = session?.user?.id ?? null;
+  const {
+    reminder,
+    setReminder,
+    isLoaded: isReminderLoaded,
+    open: reminderOpen,
+    setOpen: setReminderOpen,
+    lost: lostReminder,
+    openLost: openLostReminder,
+    wantsStudy,
+    studyOpened,
+  } = useReminder(isPasswordRecovery ? null : activeUserId);
+  const [reminderToast, setReminderToast] = useState<string | null>(null);
+  useEffect(() => {
+    if (!reminderToast) return;
+    const timer = window.setTimeout(() => setReminderToast(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [reminderToast]);
+  appBusyRef.current =
+    mode !== 'home' ||
+    feedbackScreen !== null ||
+    firstStudyOpen ||
+    aboutOpen ||
+    reminderOpen !== null;
   const isAuthenticatedAdmin = Boolean(
     session?.user && progress.isAdmin === true
   );
@@ -345,7 +373,8 @@ export function App() {
     if (!navigator.onLine) openWithStored();
     const waitTimer = window.setTimeout(openWithStored, SESSION_WAIT_MS);
 
-    void supabase.auth.getSession().then(({ data }) => {
+    const auth = supabase.auth;
+    void continueFromBrowser().then(() => auth.getSession()).then(({ data }) => {
       window.clearTimeout(waitTimer);
       if (data.session || !opened) openWith(data.session ?? readStoredSession());
     });
@@ -685,6 +714,7 @@ export function App() {
 
   const handleSignOut = useCallback(async () => {
     if (supabase && session) {
+      await forgetThisPhone();
       await supabase.auth.signOut();
       return;
     }
@@ -1185,13 +1215,72 @@ export function App() {
     !adminOpen &&
     !aboutOpen &&
     !inviteOpen &&
-    feedbackScreen === null;
+    feedbackScreen === null &&
+    reminderOpen === null;
   useEffect(() => {
     if (!activeUserId || !canOpenByItself) return;
-    const popup = takeFirstStudyPopup(activeUserId);
+    // Someone who came to learn learns first
+    if (wantsStudy) return;
+    if (lostReminder) {
+      openLostReminder();
+      return;
+    }
+    // Without the server's answer it is not known whether to offer reminders, so all wait for it
+    if (isPushConfigured && !reminder) return;
+    const support = getPushSupport();
+    const canOfferReminder =
+      reminder !== null && !reminder.on && (support === 'ready' || support === 'home-screen');
+    const popup = takeFirstStudyPopup(activeUserId, canOfferReminder);
+    if (popup === 'reminder') setReminderOpen('first');
     if (popup === 'feedback') setFirstStudyOpen(true);
     if (popup === 'invite') setInviteOpen(true);
-  }, [activeUserId, canOpenByItself]);
+  }, [
+    activeUserId,
+    canOpenByItself,
+    wantsStudy,
+    lostReminder,
+    openLostReminder,
+    reminder,
+    setReminderOpen,
+  ]);
+
+  const currentWeekRecords = progress.parashaProgress[currentWeekKey] ?? {};
+  const todayStep = getPrimaryActiveAliyah(currentWeekRecords);
+  const isTodayStudied = currentWeekRecords[todayStep]?.completed === true;
+
+  // A tapped reminder goes straight to the study. Once a week, it begins with whatever is first.
+  useEffect(() => {
+    if (!wantsStudy || !currentWeekParasha || showAuthGate) return;
+    // Without the calendar it would open the wrong parasha
+    if (mode !== 'home' || currentWeekParasha.isFallback) {
+      studyOpened();
+      return;
+    }
+    if (activeTab !== 'path') setActiveTab('path');
+    if (selectedPastParasha) setSelectedPastParasha(null);
+    if (activeTab !== 'path' || selectedPastParasha || !canOpenByItself || !isReminderLoaded) return;
+    studyOpened();
+    const step =
+      (reminder?.weekday ?? null) === null
+        ? todayStep
+        : ALL_SEVEN_STEPS.find((s) => s <= maxUnlockedStep && !currentWeekRecords[s]?.completed);
+    if (step && !currentWeekRecords[step]?.completed) handleSelectStep(step);
+  }, [
+    wantsStudy,
+    studyOpened,
+    currentWeekParasha,
+    showAuthGate,
+    mode,
+    activeTab,
+    selectedPastParasha,
+    canOpenByItself,
+    isReminderLoaded,
+    reminder,
+    todayStep,
+    maxUnlockedStep,
+    currentWeekRecords,
+    handleSelectStep,
+  ]);
 
   // A parasha that is saved whole simply opens, with or without a connection
   const showOffline =
@@ -1303,6 +1392,22 @@ export function App() {
         />
       )}
 
+      {activeUserId && reminder && reminderOpen && !showAuthGate && (
+        <ReminderModal
+          userId={activeUserId}
+          reminder={reminder}
+          opening={reminderOpen}
+          studiedToday={isTodayStudied}
+          onChange={setReminder}
+          onSaved={setReminderToast}
+          onClose={() => setReminderOpen(null)}
+        />
+      )}
+
+      {reminderToast && (
+        <Toast onClose={() => setReminderToast(null)}>{reminderToast}</Toast>
+      )}
+
       {activeUserId && !showAuthGate && mode === 'home' && (
         <InviteRewardNotice
           key={activeUserId}
@@ -1386,6 +1491,16 @@ export function App() {
                   onOpenInvite={
                     activeUserId ? () => setInviteOpen(true) : undefined
                   }
+                  onOpenReminders={
+                    reminder ? () => setReminderOpen('asked') : undefined
+                  }
+                  reminderNote={
+                    !reminder?.on || !reminder.time
+                      ? HE.reminders.menuOff
+                      : isPushOff()
+                        ? HE.reminders.menuLost
+                        : describePlan({ time: reminder.time, weekday: reminder.weekday })
+                  }
                   invitePearls={appSettings.invitePearls}
                   onUploadAvatar={handleUploadAvatar}
                   onRemoveAvatar={handleRemoveAvatar}
@@ -1431,6 +1546,11 @@ export function App() {
                     onPrepareStep={handlePrepareStep}
                     onSelectStep={handleSelectStep}
                     onOpenParashaChest={handleOpenParashaChest}
+                    onOfferReminder={
+                      reminder && !reminder.on
+                        ? () => setReminderOpen('asked')
+                        : undefined
+                    }
                   />
                 ) : activeTab === 'shop' ? (
                   <ShopScreen

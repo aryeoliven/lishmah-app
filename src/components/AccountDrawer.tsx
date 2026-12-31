@@ -29,6 +29,9 @@ export interface AccountDrawerProps {
   onOpenFeedback?: () => void;
   onOpenAbout?: () => void;
   onOpenInvite?: () => void;
+  onOpenReminders?: () => void;
+  /** Under the row of the notifications: when they come, or that they are off */
+  reminderNote?: string;
   /** Pearls for each friend who joins */
   invitePearls: number;
   onUploadAvatar: (file: File) => Promise<boolean>;
@@ -46,6 +49,8 @@ export function AccountDrawer({
   onOpenFeedback,
   onOpenAbout,
   onOpenInvite,
+  onOpenReminders,
+  reminderNote,
   invitePearls,
   onUploadAvatar,
   onRemoveAvatar,
@@ -146,6 +151,15 @@ export function AccountDrawer({
         checked={sfx}
         onChange={() => toggleSfxEnabled()}
       />
+      {onOpenReminders && (
+        <Row
+          icon="bell"
+          label={HE.reminders.menuLabel}
+          note={reminderNote}
+          onClick={leaveTo(onOpenReminders)}
+          end={<Icon name="chevron-left" size={22} />}
+        />
+      )}
       {install && (
         <>
           <Row

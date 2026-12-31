@@ -37,6 +37,43 @@ export function TextArea({ label, hideLabel, counter, id, className = '', ...res
   );
 }
 
+interface HourFieldProps {
+  /** Read by screen readers. Above it, the screen says what the hour is for. */
+  label: string;
+  /** HH:MM */
+  value: string;
+  onChange: (value: string) => void;
+}
+
+/** One big hour. Tapping anywhere on it opens the phone's own clock. */
+export function HourField({ label, value, onChange }: HourFieldProps) {
+  return (
+    <div className="relative rounded-control bg-field outline-2 outline-offset-[3px] outline-blue has-[:focus-visible]:outline">
+      <div aria-hidden="true" className="flex items-center justify-center gap-3 py-3">
+        <span className="text-40 leading-none">{value}</span>
+        <Icon name="pencil" size={22} />
+      </div>
+      <input
+        type="time"
+        required
+        aria-label={label}
+        value={value}
+        // Emptied in the phone's clock: the last hour stays
+        onChange={(event) => event.target.value && onChange(event.target.value)}
+        onClick={(event) => {
+          // A computer opens its clock only from the small icon, which is not seen here
+          try {
+            event.currentTarget.showPicker();
+          } catch {
+            // An older browser: typing works
+          }
+        }}
+        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+      />
+    </div>
+  );
+}
+
 interface CheckboxProps {
   checked: boolean;
   onChange: (checked: boolean) => void;

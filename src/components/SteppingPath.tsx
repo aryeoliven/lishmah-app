@@ -13,7 +13,7 @@ import {
   getLockedAliyahToast,
 } from '../utils/storage';
 import { MountainOpening } from './MountainOpening';
-import { Button, HitArea, Icon, Kicker, Modal, Toast } from './ui';
+import { Button, HitArea, Icon, InlineLink, Kicker, Modal, Toast } from './ui';
 
 interface SteppingPathProps {
   /** The parasha title, over the sky */
@@ -34,6 +34,8 @@ interface SteppingPathProps {
   onPrepareStep: (stepNumber: StepNumber) => void;
   onSelectStep: (stepNumber: StepNumber) => void;
   onOpenParashaChest: () => void;
+  /** Left out when reminders are already on, or cannot be offered */
+  onOfferReminder?: () => void;
 }
 
 /** `loading` shows the opening, `still` a picture, and `live` the 3D scene. */
@@ -87,6 +89,7 @@ export function SteppingPath({
   onPrepareStep,
   onSelectStep,
   onOpenParashaChest,
+  onOfferReminder,
 }: SteppingPathProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<MountainScene | null>(null);
@@ -364,7 +367,26 @@ export function SteppingPath({
             }`}
             style={{ animationDelay: opening === 'film' ? '2100ms' : undefined }}
           >
-            {doneLine && <p className="text-center text-20">{doneLine}</p>}
+            {doneLine && (
+              // Over the button the offer shares the line, so on a short phone both stay below the
+              // mountain. The link's padding is its touch area, and takes no room.
+              <p className="-mx-5 text-center text-20">
+                {doneLine}{' '}
+                {onOfferReminder && (
+                  <InlineLink
+                    className={`pointer-events-auto -my-3 whitespace-nowrap px-1 py-3 ${
+                      buttonLabel ? '' : 'mx-auto block'
+                    }`}
+                    onClick={() => {
+                      playClick();
+                      onOfferReminder();
+                    }}
+                  >
+                    {HE.reminders.offerBtn}
+                  </InlineLink>
+                )}
+              </p>
+            )}
             {buttonLabel && (
               <Button
                 variant="today"

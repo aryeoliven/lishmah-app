@@ -1,10 +1,11 @@
 /**
- * What opens by itself after the first studies of a user, one thing each time:
- * our questions after the first study, and the invite screen after the second.
+ * What opens by itself after the first studies of a user, one thing after each study: the offer of
+ * reminders, then our questions, then the invite screen.
  * Kept on the device, so closing the app early does not lose the turn.
  */
-type Stage = 'feedback' | 'wait-second-study' | 'invite';
-export type FirstStudyPopup = 'feedback' | 'invite';
+export type FirstStudyPopup = 'reminder' | 'feedback' | 'invite';
+/** Waiting for another study before the next one opens. 'wait-second-study' is from before reminders. */
+type Stage = FirstStudyPopup | 'wait-feedback' | 'wait-second-study';
 
 const storageKey = (userId: string) => `lishmah:first-study:${userId}`;
 
@@ -28,16 +29,24 @@ function readStage(userId: string): string | null {
 
 /** Call when an aliyah is completed. */
 export function noteStudyCompleted(userId: string, isFirstStudy: boolean): void {
-  if (isFirstStudy) writeStage(userId, 'feedback');
-  else if (readStage(userId) === 'wait-second-study') writeStage(userId, 'invite');
+  const stage = readStage(userId);
+  if (isFirstStudy) writeStage(userId, 'reminder');
+  else if (stage === 'wait-feedback') writeStage(userId, 'feedback');
+  else if (stage === 'wait-second-study') writeStage(userId, 'invite');
 }
 
-/** What should open now, if anything. Each one is returned only once. */
-export function takeFirstStudyPopup(userId: string): FirstStudyPopup | null {
+/**
+ * What should open now, if anything. Each one is returned only once. Whoever has reminders already,
+ * or cannot get them, goes straight to the questions.
+ */
+export function takeFirstStudyPopup(
+  userId: string,
+  canOfferReminder: boolean
+): FirstStudyPopup | null {
   const stage = readStage(userId);
-  if (stage !== 'feedback' && stage !== 'invite') return null;
+  const popup = stage === 'reminder' && !canOfferReminder ? 'feedback' : stage;
+  if (popup !== 'reminder' && popup !== 'feedback' && popup !== 'invite') return null;
+  const next = { reminder: 'wait-feedback', feedback: 'wait-second-study', invite: null } as const;
   // If it cannot be marked as shown, it would come back every time
-  return writeStage(userId, stage === 'feedback' ? 'wait-second-study' : null)
-    ? stage
-    : null;
+  return writeStage(userId, next[popup]) ? popup : null;
 }
