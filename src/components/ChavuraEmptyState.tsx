@@ -9,12 +9,13 @@ const CODE_LENGTH = 6;
 
 interface ChavuraEmptyStateProps {
   isLocalMode?: boolean;
+  startAt?: 'join' | 'create';
   onGroupEntered?: (chavura: ChavuraInfo | null, mode: 'joined' | 'created') => void;
 }
 
 /** Joining a study group with a code, or opening a new one */
-export function ChavuraEmptyState({ isLocalMode = false, onGroupEntered }: ChavuraEmptyStateProps) {
-  const [tab, setTab] = useState<'join' | 'create'>('join');
+export function ChavuraEmptyState({ isLocalMode = false, startAt = 'join', onGroupEntered }: ChavuraEmptyStateProps) {
+  const [tab, setTab] = useState(startAt);
   const [code, setCode] = useState('');
   const [groupName, setGroupName] = useState('');
   const [dedication, setDedication] = useState('');

@@ -96,6 +96,8 @@ export interface UserProgress {
   muted: boolean;
   showTaamim: boolean;
   fontSizeStep: VerseFontSizeStep;
+  /** What opens after reading the verse twice */
+  translationMode: TranslationMode;
 }
 
 export type QuizQuestionType = 'fill-blank' | 'multiple-choice' | 'binary-order';
@@ -256,6 +258,7 @@ export interface AdminUsageUser {
 
 /** The answers after the first study. Keep in sync with the checks on `feedback`. */
 export type StudyLiked = 'yes' | 'okay' | 'no';
+/** Asked until 31.12.2026. Since then the onboarding asks how to study. */
 export type LearningWay = 'verse' | 'all' | 'rashi' | 'app' | 'other';
 
 export interface FirstStudyAnswers {
@@ -271,6 +274,42 @@ export interface AdminFeedbackItem {
   name: string;
   /** The author as they were when writing */
   context: UserContext;
+}
+
+/** Who gets which onboarding: half and half, or one version for everyone */
+export type OnboardingSplit = 'both' | 'short' | 'long';
+
+/** One version of the onboarding. Every number is of people, unless it says otherwise. */
+export interface OnboardingNumbers {
+  people: number;
+  /** Reached screen 1 to 5 */
+  reached: number[];
+  finished: number;
+  studied: number;
+  /** Aliyot of all of them together */
+  aliyot: number;
+  signedUp: number;
+  studiedSignedUp: number;
+  /** Out of those who began at least a day ago, and at least a week ago */
+  couldReturn: number;
+  returned: number;
+  couldStay: number;
+  stayed: number;
+  /** Averages for one person; null while there is nobody */
+  daysPerWeek: number | null;
+  visitsPerWeek: number | null;
+  rashi: number;
+  onkelos: number;
+  reminder: number;
+}
+
+/** Built by the `get_admin_onboarding` database function. Dates are YYYY-MM-DD. */
+export interface AdminOnboarding {
+  split: OnboardingSplit;
+  startedOn: string | null;
+  today: string;
+  variants: Record<'short' | 'long', OnboardingNumbers>;
+  signupFrom: Record<string, number>;
 }
 
 /** Built by the `get_admin_usage` database function. */

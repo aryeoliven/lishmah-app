@@ -10,6 +10,12 @@
   "lang": "he",
   "theme_color": "#F8EBE3",
   "background_color": "#F8EBE3",
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "/manifest.webmanifest"
+    }
+  ],
   "icons": [
     {
       "src": "/icons/icon-192.png",

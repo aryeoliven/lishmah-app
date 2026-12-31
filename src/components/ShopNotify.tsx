@@ -6,7 +6,7 @@ import {
   type ShopNotifyStatus,
 } from '../services/shopService';
 import { playClick } from '../utils/sound';
-import { Button, Icon, LinkButton } from './ui';
+import { Button, LinkButton } from './ui';
 
 const T = HE.shop.notify;
 
@@ -15,7 +15,7 @@ const T = HE.shop.notify;
  * Always in view, right above the bottom menu, so nobody thinks the shop is already open.
  * On a very low screen (a phone on its side) it stays at the end of the page.
  */
-export function ShopNotify() {
+export function ShopNotify({ onSignUp }: { onSignUp?: () => void }) {
   // Unknown while loading, and for whoever is not signed in: then nothing can be asked for
   const [status, setStatus] = useState<ShopNotifyStatus | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -44,43 +44,46 @@ export function ShopNotify() {
         marginBottom: 'calc(72px + var(--safe-bottom))',
       }}
     >
-      <div className="blue-grain rounded-card px-[18px] py-3.5 shadow-soft">
-        <h2 className="text-20 leading-snug">{HE.shop.soonTitle}</h2>
-        {!status?.signedUp && <p className="mt-1.5 text-16">{HE.shop.soonBody}</p>}
-        {status && (
-          <div role="status">
-            {status.signedUp ? (
-              <p className="mt-1.5 flex items-start gap-2 text-16">
-                <Icon name="check" size={22} />
-                <span>
+      {/* Wider than the page, and low, so the prizes are seen going on behind it */}
+      <div className="blue-grain -mx-3 rounded-card py-3 pe-3 ps-[18px] shadow-soft">
+        <div className="flex items-center justify-between gap-3" role="status">
+          <div className="min-w-0">
+            <h2 className="text-18 leading-snug">{HE.shop.soonTitle}</h2>
+            <p className="text-15">
+              {status?.signedUp ? (
+                <>
                   {T.done} <bdi className="break-all">{status.email}</bdi>
-                </span>
-              </p>
-            ) : (
-              <Button
-                variant="white"
-                icon="mail"
-                className="mt-3"
-                disabled={isSaving}
-                onClick={() => void change(true)}
-              >
-                {T.signUpBtn}
-              </Button>
-            )}
+                </>
+              ) : (
+                HE.shop.soonBody
+              )}
+            </p>
           </div>
-        )}
-        {status?.signedUp && (
-          <LinkButton
-            tone="onBlue"
-            disabled={isSaving}
-            onClick={() => void change(false)}
-            className="-ms-2"
-          >
-            {T.cancelBtn}
-          </LinkButton>
-        )}
+          {status?.signedUp ? (
+            <LinkButton tone="onBlue" disabled={isSaving} onClick={() => void change(false)}>
+              {T.cancelBtn}
+            </LinkButton>
+          ) : (
+            (status || onSignUp) && (
+              <div className="shrink-0">
+                <Button
+                  variant="white"
+                  icon="mail"
+                  disabled={isSaving}
+                  onClick={() => {
+                    if (status) return void change(true);
+                    playClick();
+                    onSignUp?.();
+                  }}
+                >
+                  {T.signUpBtn}
+                </Button>
+              </div>
+            )
+          )}
+        </div>
         {failed && (
-          <p role="alert" className="mt-2 text-16">
+          <p role="alert" className="mt-1.5 text-15">
             {T.error}
           </p>
         )}

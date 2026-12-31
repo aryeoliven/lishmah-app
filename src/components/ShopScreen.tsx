@@ -16,6 +16,8 @@ import { CardButton, Character, Chip } from './ui';
 interface ShopScreenProps {
   pearls: number;
   onReturnToPath: () => void;
+  /** Without an account: asking for the email leads to opening one */
+  onSignUp?: () => void;
 }
 
 function PrizeRow({ prize, onOpen }: { prize: ShopPrize; onOpen: () => void }) {
@@ -41,7 +43,7 @@ function PrizeRow({ prize, onOpen }: { prize: ShopPrize; onOpen: () => void }) {
   );
 }
 
-export function ShopScreen({ pearls, onReturnToPath }: ShopScreenProps) {
+export function ShopScreen({ pearls, onReturnToPath, onSignUp }: ShopScreenProps) {
   const [category, setCategory] = useState<ShopCategory | 'all'>('all');
   const [openPrize, setOpenPrize] = useState<ShopPrize | null>(null);
 
@@ -94,7 +96,7 @@ export function ShopScreen({ pearls, onReturnToPath }: ShopScreenProps) {
         ))}
       </div>
 
-      <ShopNotify />
+      <ShopNotify onSignUp={onSignUp} />
 
       {openPrize && (
         <ShopPrizePage
