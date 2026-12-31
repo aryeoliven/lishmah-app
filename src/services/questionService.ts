@@ -7,7 +7,7 @@ import type {
   StepNumber,
   VerseData,
 } from '../types';
-import { generateAliyahQuiz } from '../utils/quizGenerator';
+import { generateAliyahQuiz, shuffleArray } from '../utils/quizGenerator';
 import { normalizeParashaKey } from './sefaria';
 
 const VALID_TYPES = new Set<CuratedQuestionType>([
@@ -66,6 +66,22 @@ function mapRowToCuratedQuestion(
   };
 }
 
+/**
+ * The answers in a new order each time, each with the id of its place in the row.
+ * "נכון / לא נכון" keeps its order, because that is how it is read.
+ */
+function orderedOptions(
+  row: CuratedQuestionRow,
+  count: number
+): { id: string; text: string }[] {
+  const options = row.options.slice(0, count).map((text, idx) => ({
+    id: `curated-${row.id}-opt-${idx}`,
+    text,
+  }));
+  const isTrueFalse = options.some((o) => o.text === 'לא נכון');
+  return isTrueFalse ? options : shuffleArray(options);
+}
+
 export function mapCuratedRowToQuizQuestion(
   row: CuratedQuestionRow
 ): QuizQuestion {
@@ -94,9 +110,8 @@ export function mapCuratedRowToQuizQuestion(
       type: 'fill-blank',
       promptLabel,
       verseContext: normalizedVerseContext,
-      options: row.options.slice(0, 3).map((text, idx) => ({
-        id: `curated-${row.id}-opt-${idx}`,
-        text,
+      options: orderedOptions(row, 3).map((option) => ({
+        ...option,
         isTorahFont: true,
       })),
       correctOptionId: correctId,
@@ -117,13 +132,12 @@ export function mapCuratedRowToQuizQuestion(
       type: 'binary-order',
       promptLabel,
       verseContext,
-      options: row.options.slice(0, 2).map((text, idx) => ({
-        id: `curated-${row.id}-opt-${idx}`,
+      options: orderedOptions(row, 2).map((option, idx) => ({
+        ...option,
         subBadge:
           idx === 0
             ? HE.quiz.curatedBinaryBadgeA
             : HE.quiz.curatedBinaryBadgeB,
-        text,
         isTorahFont: true,
       })),
       correctOptionId: correctId,
@@ -144,9 +158,8 @@ export function mapCuratedRowToQuizQuestion(
     type: 'multiple-choice',
     promptLabel,
     verseContext,
-    options: row.options.slice(0, 3).map((text, idx) => ({
-      id: `curated-${row.id}-opt-${idx}`,
-      text,
+    options: orderedOptions(row, 3).map((option) => ({
+      ...option,
       isTorahFont: true,
     })),
     correctOptionId: correctId,

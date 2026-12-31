@@ -27,7 +27,7 @@ function cleanDisplayWord(token: string): string {
   return token.replace(/[׃.,;:"'()[\]{}]/g, '').trim();
 }
 
-function shuffleArray<T>(items: T[]): T[] {
+export function shuffleArray<T>(items: T[]): T[] {
   const arr = [...items];
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
