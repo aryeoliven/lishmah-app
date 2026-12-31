@@ -363,7 +363,7 @@ export const HE = {
       'הדפדפן הזה לא יודע לקבל תזכורות. כדאי לעדכן את הטלפון, או לפתוח את לשמה בדפדפן אחר.',
     // Whoever turned off only our notifications, in the app or in the phone, is asked why
     why: {
-      title: 'ראינו שכיבית את ההתראות',
+      title: 'ההתראות כבויות',
       body: 'אין שום בעיה, הכול טוב. רק חשוב לנו להבין למה. משהו הפריע לך בהתראות? משהו בלימוד עצמו? היה קשה להתמיד?',
       textLabel: 'אפשר לכתוב לנו הכול, בלי להתבייש',
       placeholder: 'למשל: יותר מדי התראות, או שעה לא נוחה',
@@ -373,8 +373,6 @@ export const HE = {
       savedInApp: 'למה כיבו התראות, באפליקציה',
       savedInPhone: 'למה כיבו התראות, בטלפון',
     },
-    stoppedTitle: 'ההתראות כבויות',
-    stoppedBody: 'אפשר להדליק אותן שוב בכל רגע, בתפריט.',
     // The notifications themselves, in a file of their own that the server reads too
     push: PUSH_TEXTS,
   },

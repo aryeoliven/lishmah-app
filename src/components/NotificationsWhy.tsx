@@ -11,8 +11,10 @@ import { Button, FormError, LinkButton, Modal, TextArea } from './ui';
 
 interface NotificationsWhyProps {
   userId: string;
-  /** Only when they were turned off in the phone: shows how to turn them on there */
-  onTurnOn?: () => void;
+  /** Turned off in the phone, and not in the app. Only the saved answer tells them apart. */
+  inPhone: boolean;
+  /** Opens the notification settings, which know what is needed to turn them on */
+  onTurnOn: () => void;
   onClose: () => void;
 }
 
@@ -20,7 +22,7 @@ interface NotificationsWhyProps {
  * Someone turned off our notifications, which may be the first step out. One question and a place
  * to write, and nothing to convince them of.
  */
-export function NotificationsWhy({ userId, onTurnOn, onClose }: NotificationsWhyProps) {
+export function NotificationsWhy({ userId, inPhone, onTurnOn, onClose }: NotificationsWhyProps) {
   const T = HE.reminders.why;
   const [text, setText] = useState('');
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
@@ -40,7 +42,7 @@ export function NotificationsWhy({ userId, onTurnOn, onClose }: NotificationsWhy
     const ok = await sendFeedbackToCloud({
       userId,
       screen: 'path',
-      message: `${onTurnOn ? T.savedInPhone : T.savedInApp}: ${text.trim()}`,
+      message: `${inPhone ? T.savedInPhone : T.savedInApp}: ${text.trim()}`,
     });
     if (ok) playStamp();
     else playLocked();
@@ -61,17 +63,16 @@ export function NotificationsWhy({ userId, onTurnOn, onClose }: NotificationsWhy
     );
   }
 
-  const title = onTurnOn ? T.title : HE.reminders.stoppedTitle;
   return (
     <Modal
       onClose={close}
       // A stray tap outside must not throw away what was written
       closeOutside={!text.trim()}
-      label={title}
+      label={T.title}
       character="therapy"
       characterWidth={150}
     >
-      <h2 className="text-24 leading-tight">{title}</h2>
+      <h2 className="text-30">{T.title}</h2>
       <p className="mt-3 text-start text-18">{T.body}</p>
       <form onSubmit={(event) => void send(event)} className="mt-4 text-start">
         <TextArea
@@ -88,20 +89,16 @@ export function NotificationsWhy({ userId, onTurnOn, onClose }: NotificationsWhy
           {sending ? HE.feedback.sendingBtn : HE.feedback.sendBtn}
         </Button>
       </form>
-      {onTurnOn ? (
-        <LinkButton
-          className="-mb-3 mt-1"
-          disabled={sending}
-          onClick={() => {
-            playClick();
-            onTurnOn();
-          }}
-        >
-          {T.turnOnBtn}
-        </LinkButton>
-      ) : (
-        <p className="mt-4 text-15 text-ink-soft">{HE.reminders.stoppedBody}</p>
-      )}
+      <LinkButton
+        className="-mb-3 mt-1"
+        disabled={sending}
+        onClick={() => {
+          playClick();
+          onTurnOn();
+        }}
+      >
+        {T.turnOnBtn}
+      </LinkButton>
     </Modal>
   );
 }

@@ -189,8 +189,9 @@ export function ReminderModal({
     return (
       <NotificationsWhy
         userId={userId}
-        // Off in the app: the menu turns them on. Off in the phone: it takes explaining.
-        onTurnOn={step === 'left' ? () => setStep('blocked') : undefined}
+        inPhone={step === 'left'}
+        // Off in the phone it explains how, and off in the app it asks when, as the first time
+        onTurnOn={() => setStep(getPushSupport())}
         onClose={onClose}
       />
     );
