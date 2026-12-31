@@ -87,8 +87,6 @@ export const HE = {
     uploadingAvatarBtn: 'מעלה...',
     removeAvatarBtn: 'הסרת תמונה',
     avatarUploadError: 'התמונה לא עלתה. כדאי לנסות שוב.',
-    installAppBtn: 'הוספה למסך הבית',
-    installIosHint: 'באייפון: לוחצים על שיתוף, ואז על ״הוסף למסך הבית״',
     musicLabel: 'מוזיקת רקע',
     sfxLabel: 'צלילים',
     signOutBtn: 'התנתקות',
@@ -214,6 +212,22 @@ export const HE = {
     path: 'לימוד',
     group: 'חבורה',
     shop: 'חנות',
+  },
+
+  // Adding the app to the home screen, from the menu
+  install: {
+    bannerTitle: 'הוספה למסך הבית',
+    bannerBody: 'ולשמה נפתחת בנגיעה אחת',
+    guideKicker: 'שלושה צעדים קטנים',
+    guideTitle: 'הוספה למסך הבית',
+    iosShare: 'לוחצים על שיתוף',
+    iosShareHint: 'לא רואים אותו? הוא בתוך שלוש הנקודות',
+    androidMenu: 'פותחים את התפריט של הדפדפן',
+    androidMenuHint: 'שלוש נקודות למעלה, או שלושה קווים למטה',
+    add: 'בוחרים ״הוספה למסך הבית״ ומאשרים',
+    androidAddHint: 'לא רואים את זה? כדאי לפתוח את לשמה בכרום',
+    open: 'פותחים את לשמה ממסך הבית',
+    iosOpenHint: 'בפעם הראשונה צריך להתחבר שוב',
   },
 
   invite: {

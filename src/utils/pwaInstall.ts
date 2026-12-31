@@ -38,12 +38,15 @@ export function isIosDevice(): boolean {
   );
 }
 
-export function isIosSafariDevice(): boolean {
-  if (!isIosDevice()) return false;
-  const ua = window.navigator.userAgent || '';
-  // Safari on iOS (excludes Chrome/Firefox/Edge wrappers which cannot add to Home Screen natively on older iOS)
-  const isOtherBrowser = /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
-  return !isOtherBrowser;
+/**
+ * How the app gets to the home screen from here: the browser's own question, or steps to follow.
+ * Null when it already runs from there, or on a computer that does not offer it. A phone always
+ * has a way: browsers do not offer the question again after it was refused, and some never do.
+ */
+export function getInstallWay(): 'prompt' | 'guide' | null {
+  if (typeof window === 'undefined' || isRunningStandalone()) return null;
+  if (deferredPrompt) return 'prompt';
+  return isIosDevice() || /Android/i.test(window.navigator.userAgent) ? 'guide' : null;
 }
 
 export function initPwaInstallListener(): void {
