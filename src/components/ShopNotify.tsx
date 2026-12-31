@@ -38,7 +38,7 @@ export function ShopNotify({ onSignUp }: { onSignUp?: () => void }) {
 
   return (
     <section
-      className="z-[45] pt-4 [@media(min-height:600px)]:sticky"
+      className="z-[45] pt-4 [@media(min-height:480px)]:sticky"
       style={{
         bottom: 'calc(72px + var(--safe-bottom))',
         marginBottom: 'calc(72px + var(--safe-bottom))',

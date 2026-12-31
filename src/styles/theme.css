@@ -318,6 +318,20 @@
     }
   }
 
+  /*
+   * The paper that stays in place behind a page, and again under the menu (paper-foot).
+   * Held by the bottom only, never inset: 0. While a finger scrolls, the browser hides its bars
+   * and the screen grows, but boxes held by both ends keep the old height until the finger lifts.
+   * The menu, held by the bottom, moves at once and would leave its paper behind, over the page.
+   */
+  .paper-backdrop {
+    position: fixed;
+    inset: auto 0 0;
+    margin-inline: auto;
+    max-width: 430px;
+    height: 100lvh;
+  }
+
   /* Long pages melt into the same paper before they reach the menu */
   .paper-foot {
     -webkit-mask-image: linear-gradient(0deg, #000000 84px, transparent 120px);
