@@ -13,6 +13,7 @@ import {
   getLockedAliyahToast,
 } from '../utils/storage';
 import { MountainOpening } from './MountainOpening';
+import { ZoomTest } from './ZoomTest';
 import { Button, HitArea, Icon, InlineLink, Kicker, Modal, Toast } from './ui';
 
 interface SteppingPathProps {
@@ -351,6 +352,8 @@ export function SteppingPath({
             </HitArea>
           </div>
         </div>
+
+        <ZoomTest />
 
         <div
           // In the film the tablets come down through this place, and the title follows them

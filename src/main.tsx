@@ -9,6 +9,7 @@ import { captureVisitOrigin } from './utils/visitOrigin';
 import { loadMountain } from './mountain/loadMountain';
 import { preloadOpening } from './mountain/opening';
 import { preloadStaticIllustrations } from './utils/preloadAssets';
+import { setGuest } from './utils/guest';
 import { initTexts } from './services/textService';
 
 // Before the app renders, because it removes ?join from the address
@@ -18,6 +19,8 @@ initPwaInstallListener();
 // Saved text edits apply before the first render, so old wording never flashes
 initTexts();
 initAutoUpdate();
+// TEST ONLY, not for main: straight to the mountain, without the onboarding
+setGuest(true);
 
 const rootEl = document.getElementById('root');
 if (rootEl) {

@@ -64,7 +64,7 @@ export interface Anchor {
 }
 
 /** What the title and the menu, which lie over the scene, answer to. */
-export type Mood = 'calm' | 'close-up' | 'storm';
+export type Mood = 'calm' | 'close-up' | 'entering' | 'storm';
 
 export interface MountainHandlers {
   onTapStone: (index: number) => void;
@@ -772,6 +772,8 @@ export class MountainScene {
     this.setMood(
       this.celebration.storm.value > 0.35
         ? 'storm'
+        : this.entry?.closeUp
+        ? 'entering'
         : this.zoomTarget > CLOSE_UP
         ? 'close-up'
         : 'calm'

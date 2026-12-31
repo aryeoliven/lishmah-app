@@ -286,14 +286,59 @@
     transition: opacity 300ms ease-out, color 300ms ease-out;
   }
 
-  [data-mountain='close-up'] :is([data-app-header], .mountain-title, [data-bottom-nav]),
-  :is([data-mountain='close-up'], [data-mountain='storm']) .mountain-next {
+  :is([data-mountain='close-up'], [data-mountain='entering'])
+    :is([data-app-header], .mountain-title, [data-bottom-nav]),
+  :is([data-mountain='close-up'], [data-mountain='entering'], [data-mountain='storm'])
+    .mountain-next {
     opacity: 0;
     pointer-events: none;
   }
 
-  :is([data-mountain='close-up'], [data-mountain='storm']) .mountain-next * {
+  :is([data-mountain='close-up'], [data-mountain='entering'], [data-mountain='storm'])
+    .mountain-next * {
     pointer-events: none;
+  }
+
+  /*
+   * TEST ONLY: what stays around the mountain in a close-up (ZoomTest.tsx).
+   * all: everything. bars: the top bar and the menu. Without the attribute: nothing, as today.
+   */
+  .zoom-paper {
+    opacity: 0;
+    transition: opacity 300ms ease-out;
+  }
+
+  [data-zoom-test][data-mountain='close-up'] .zoom-paper {
+    opacity: 1;
+  }
+
+  [data-zoom-test='all'] .zoom-paper {
+    --zoom-top: calc(13.74% + 26px + var(--safe-top));
+    --zoom-foot: calc(132px + var(--safe-bottom));
+  }
+
+  [data-zoom-test='bars'] .zoom-paper {
+    --zoom-top: calc(56px + var(--safe-top));
+    --zoom-foot: calc(62px + var(--safe-bottom));
+  }
+
+  .zoom-paper {
+    -webkit-mask-image: linear-gradient(180deg, #000000 var(--zoom-top), transparent calc(var(--zoom-top) + 36px), transparent calc(100% - var(--zoom-foot) - 36px), #000000 calc(100% - var(--zoom-foot)));
+    mask-image: linear-gradient(180deg, #000000 var(--zoom-top), transparent calc(var(--zoom-top) + 36px), transparent calc(100% - var(--zoom-foot) - 36px), #000000 calc(100% - var(--zoom-foot)));
+  }
+
+  [data-zoom-test][data-mountain='close-up'] :is([data-app-header], [data-bottom-nav]),
+  [data-zoom-test='all'][data-mountain='close-up'] :is(.mountain-title, .mountain-next) {
+    opacity: 1;
+  }
+
+  [data-zoom-test][data-mountain='close-up'] [data-app-header],
+  [data-zoom-test='all'][data-mountain='close-up'] .mountain-next button {
+    pointer-events: auto;
+  }
+
+  [data-zoom-test='all'][data-mountain='close-up'] .mountain-next > p {
+    opacity: 0;
   }
 
   [data-mountain='storm'] :is([data-app-header], .mountain-title, .mountain-title *) {
