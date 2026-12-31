@@ -12,14 +12,24 @@ import {
   playStamp,
   playTap,
 } from '../utils/sound';
+import type { ReadingPlace } from '../utils/studyPlace';
 import { StudySettings } from './StudySettings';
 import { Button, Character, Icon, IconButton, LinkButton, ProgressBar, Row } from './ui';
 
 interface StudyScreenProps {
   verses: VerseData[];
   loading: boolean;
+  /** The text did not load */
+  failed: boolean;
+  onRetry: () => void;
+  /** Where the user stopped last time. Read once, when the verses are here. */
+  startAt: ReadingPlace | null;
+  /** Called on every verse; `null` at the very beginning */
+  onPlace: (place: ReadingPlace | null) => void;
   showTaamim: boolean;
   fontSizeStep: VerseFontSizeStep;
+  translationMode: TranslationMode;
+  onChangeTranslation: (mode: TranslationMode) => void;
   onToggleTaamim: () => void;
   onChangeFontSize: (nextStep: VerseFontSizeStep) => void;
   onOpenFeedback?: () => void;
@@ -47,21 +57,29 @@ type CardEnterDir = 'initial' | 'next' | 'prev';
 export function StudyScreen({
   verses,
   loading,
+  failed,
+  onRetry,
+  startAt,
+  onPlace,
   showTaamim,
   fontSizeStep,
+  translationMode,
+  onChangeTranslation,
   onToggleTaamim,
   onChangeFontSize,
   onOpenFeedback,
   onExit,
   onFinishRounds,
 }: StudyScreenProps) {
-  const [round, setRound] = useState<1 | 2>(1);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [round, setRound] = useState<1 | 2>(() =>
+    startAt && verses.some((v) => v.id === startAt.verseId) ? startAt.round : 1
+  );
+  const [currentIndex, setCurrentIndex] = useState(() =>
+    Math.max(0, verses.findIndex((v) => v.id === startAt?.verseId))
+  );
   const [showRoundBurst, setShowRoundBurst] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [translationMode, setTranslationMode] =
-    useState<TranslationMode>('onkelos');
   const [translatedIds, setTranslatedIds] = useState<Set<string>>(
     () => new Set()
   );
@@ -150,6 +168,19 @@ export function StudyScreen({
 
   const currentVerse = verses[currentIndex];
   const totalVerses = verses.length;
+
+  // Remember the place, so leaving in the middle loses nothing
+  const placeRound = showRoundBurst ? 2 : round;
+  const placeVerseId = verses[showRoundBurst ? 0 : currentIndex]?.id;
+  const firstVerseId = verses[0]?.id;
+  useEffect(() => {
+    if (!placeVerseId) return;
+    onPlace(
+      placeRound === 1 && placeVerseId === firstVerseId
+        ? null
+        : { stage: 'reading', round: placeRound, verseId: placeVerseId }
+    );
+  }, [placeRound, placeVerseId, firstVerseId, onPlace]);
 
   // Every new card (and the start of round 2) begins at the top of the verse
   useEffect(() => {
@@ -497,7 +528,7 @@ export function StudyScreen({
       return txt || HE.study.noOnkelos;
     }
     if (translationMode === 'rashi') {
-      return verse.rashi || HE.study.noRashi;
+      return verse.rashi || (verse.rashiMissing ? HE.study.rashiNotLoaded : HE.study.noRashi);
     }
     return verse.english || HE.study.noEnglish;
   };
@@ -512,6 +543,27 @@ export function StudyScreen({
       }}
     />
   );
+
+  if (failed) {
+    return (
+      <div className="paper flex min-h-[100dvh] flex-1 flex-col">
+        <header className="pt-safe-3 px-3.5">{exitButton}</header>
+        <main className="pb-safe flex flex-1 flex-col px-7 text-center">
+          <div className="flex flex-1 items-center justify-center py-4">
+            <Character name="thanks" width={200} />
+          </div>
+          <div role="alert">
+            <h1 className="text-30">{HE.study.failedTitle}</h1>
+            <p className="mb-8 mt-3.5 text-20">{HE.study.failedBody}</p>
+          </div>
+          <Button onClick={onRetry}>{HE.offline.retryBtn}</Button>
+          <LinkButton className="mt-1 self-center" onClick={onExit}>
+            {HE.victory.returnToPathBtn}
+          </LinkButton>
+        </main>
+      </div>
+    );
+  }
 
   if (loading || !currentVerse) {
     return (
@@ -560,7 +612,7 @@ export function StudyScreen({
   const isBiblical = translationMode === 'onkelos';
 
   return (
-    <div className="paper relative flex h-[100dvh] max-h-[100dvh] flex-1 select-none flex-col overflow-hidden">
+    <div className="paper study-screen select-none">
       <header className="pt-safe-3 flex shrink-0 items-center gap-1 px-3.5">
         {exitButton}
         {/* Two rounds of verses, one bar for each */}
@@ -676,7 +728,7 @@ export function StudyScreen({
       {settingsOpen && (
         <StudySettings
           translationMode={translationMode}
-          onChangeTranslation={setTranslationMode}
+          onChangeTranslation={onChangeTranslation}
           fontSizeStep={fontSizeStep}
           onChangeFontSize={onChangeFontSize}
           showTaamim={showTaamim}

@@ -10,6 +10,7 @@ import type {
 } from '../types';
 import { formatDateKey } from '../utils/dateKey';
 import { toHebrewNumeral } from '../utils/hebrewNum';
+import { AdminReminderCard } from './AdminReminderCard';
 
 const T = HE.admin.feedbackTab;
 
@@ -129,7 +130,7 @@ export function BarList({
   );
 }
 
-function NumberList({ rows }: { rows: [string, string | number][] }) {
+export function NumberList({ rows }: { rows: [string, string | number][] }) {
   return (
     <dl className="flex flex-col gap-2 text-14">
       {rows.map(([label, value]) => (
@@ -245,14 +246,18 @@ export function AdminUsageView({ usage }: { usage: AdminUsage }) {
                 value: firstStudy.filter((answer) => answer.liked === key).length,
               }))}
             />
-            <h4 className="text-14 text-ink-soft">{HE.firstStudy.savedWay}</h4>
-            <BarList
-              rows={(Object.keys(HE.firstStudy.ways) as LearningWay[]).map((key) => ({
-                id: key,
-                label: HE.firstStudy.ways[key],
-                value: firstStudy.filter((answer) => answer.way === key).length,
-              }))}
-            />
+            {firstStudy.some((answer) => answer.way) && (
+              <>
+                <h4 className="text-14 text-ink-soft">{T.learningWayTitle}</h4>
+                <BarList
+                  rows={(Object.keys(T.learningWays) as LearningWay[]).map((key) => ({
+                    id: key,
+                    label: T.learningWays[key],
+                    value: firstStudy.filter((answer) => answer.way === key).length,
+                  }))}
+                />
+              </>
+            )}
           </>
         )}
       </Card>
@@ -280,6 +285,7 @@ export function AdminUsageView({ usage }: { usage: AdminUsage }) {
           }))}
         />
       </Card>
+      <AdminReminderCard stats={usage.reminders} feedback={usage.feedback} />
       <Card title={T.aboutTitle}>
         <NumberList rows={about} />
       </Card>

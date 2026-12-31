@@ -16,6 +16,7 @@ import {
   playVictoryFanfare,
   setMusicContext,
 } from '../utils/sound';
+import type { QuizPlace } from '../utils/studyPlace';
 import { Answer, Button, Icon, IconButton, ProgressBar } from './ui';
 import { characterSrc } from './ui/Character';
 import { VictoryScreen } from './VictoryScreen';
@@ -24,8 +25,13 @@ interface QuizScreenProps {
   parashaKey: string;
   stepNumber: StepNumber;
   verses: VerseData[];
-  totalPearls: number;
-  onRecordCompletion: (earnedPearls: number) => CompletionEvaluation;
+  /** A quiz that was left in the middle: the same questions, from the same one */
+  saved: QuizPlace | null;
+  onPlace: (place: QuizPlace) => void;
+  onRecordCompletion: (earnedPearls: number) => {
+    evaluation: CompletionEvaluation;
+    pearlsBefore: number;
+  };
   onReturnToPath: (
     completedStep: StepNumber,
     allSevenNowCompleted: boolean
@@ -37,15 +43,17 @@ export function QuizScreen({
   parashaKey,
   stepNumber,
   verses,
-  totalPearls,
+  saved,
+  onPlace,
   onRecordCompletion,
   onReturnToPath,
   onExit,
 }: QuizScreenProps) {
-  const [questions, setQuestions] = useState<QuizQuestion[]>([]);
-  const [loadingQuestions, setLoadingQuestions] = useState(true);
+  const [questions, setQuestions] = useState<QuizQuestion[]>(saved?.questions ?? []);
+  const [loadingQuestions, setLoadingQuestions] = useState(!saved);
 
   useEffect(() => {
+    if (saved) return;
     let cancelled = false;
     setLoadingQuestions(true);
 
@@ -69,25 +77,39 @@ export function QuizScreen({
     return () => {
       cancelled = true;
     };
-  }, [parashaKey, stepNumber, verses]);
+  }, [parashaKey, stepNumber, verses, saved]);
 
-  const [qIndex, setQIndex] = useState(0);
+  const [qIndex, setQIndex] = useState(saved?.next ?? 0);
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
-  const [pearlsEarned, setPearlsEarned] = useState(0);
+  const [pearlsEarned, setPearlsEarned] = useState(saved?.pearls ?? 0);
   const [correctCombo, setCorrectCombo] = useState(0);
   // The choice is made first, and checked by the button
   const [checked, setChecked] = useState(false);
-  const [showVictory, setShowVictory] = useState(false);
+  const [showVictory, setShowVictory] = useState(
+    saved !== null && saved.next >= saved.questions.length
+  );
 
   // Victory Evaluation State
   const [evaluation, setEvaluation] = useState<CompletionEvaluation | null>(
     null
   );
 
+  const scrollAreaRef = useRef<HTMLElement>(null);
   const recordedRef = useRef(false);
-  const preVictoryPearlsRef = useRef(totalPearls);
+  const preVictoryPearlsRef = useRef(0);
 
   const currentQuestion = questions[qIndex];
+
+  // An answered question is behind: coming back opens the one after it
+  useEffect(() => {
+    if (questions.length === 0 || showVictory) return;
+    onPlace({
+      stage: 'quiz',
+      questions,
+      next: checked ? qIndex + 1 : qIndex,
+      pearls: pearlsEarned,
+    });
+  }, [questions, qIndex, checked, pearlsEarned, showVictory, onPlace]);
 
   useEffect(() => {
     if (!showVictory) return;
@@ -97,8 +119,8 @@ export function QuizScreen({
 
     if (!recordedRef.current) {
       recordedRef.current = true;
-      preVictoryPearlsRef.current = totalPearls;
-      const evalResult = onRecordCompletion(pearlsEarned);
+      const { evaluation: evalResult, pearlsBefore } = onRecordCompletion(pearlsEarned);
+      preVictoryPearlsRef.current = pearlsBefore;
       setEvaluation(evalResult);
 
       if (evalResult.outcome === 'replay-review') {
@@ -138,7 +160,7 @@ export function QuizScreen({
       setQIndex((idx) => idx + 1);
       setSelectedOptionId(null);
       setChecked(false);
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      scrollAreaRef.current?.scrollTo({ top: 0, behavior: 'instant' });
     } else {
       setShowVictory(true);
     }
@@ -200,8 +222,8 @@ export function QuizScreen({
   };
 
   return (
-    <div className="paper-horizon flex min-h-[100dvh] flex-1 select-none flex-col">
-      <header className="pt-safe-3 flex items-center gap-1 px-3.5">
+    <div className="paper-horizon study-screen select-none">
+      <header className="pt-safe-3 flex shrink-0 items-center gap-1 px-3.5">
         {exitButton}
         <ProgressBar
           className="flex-1"
@@ -223,9 +245,13 @@ export function QuizScreen({
         </span>
       </header>
 
-      <main className="flex flex-1 flex-col px-7">
-        {/* The tablets take the room that the question leaves them */}
-        <div className="flex min-h-[120px] flex-1 basis-0 items-center justify-center py-3">
+      <main
+        ref={scrollAreaRef}
+        className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain px-7 pb-6 [&>*]:shrink-0 [mask-image:linear-gradient(black_calc(100%-24px),transparent)]"
+      >
+        {/* A long question fades at the bottom, to show that it goes on. */}
+        {/* The tablets take only the room that the question leaves them, and never lie over it */}
+        <div className="relative my-3 min-h-[96px] flex-1 basis-0">
           <img
             key={isAnswered ? (isSelectedCorrect ? 'right' : 'wrong') : 'ask'}
             src={characterSrc(
@@ -233,8 +259,9 @@ export function QuizScreen({
             )}
             alt=""
             draggable={false}
-            className={`h-full max-h-[260px] min-h-0 object-contain ${isAnswered ? 'animate-pop' : ''}`}
-            style={{ height: 'min(260px, 28dvh)' }}
+            className={`absolute inset-0 m-auto h-full max-h-[260px] w-full object-contain ${
+              isAnswered ? 'animate-pop' : ''
+            }`}
           />
         </div>
 
@@ -266,13 +293,12 @@ export function QuizScreen({
             />
           ))}
         </div>
-
-        <p role="status" className="mt-4 min-h-[28px] text-20 leading-snug">
-          {isAnswered && (isSelectedCorrect ? HE.quiz.correctCaption : HE.quiz.wrongCaption)}
-        </p>
       </main>
 
-      <footer className="pb-safe px-7 pt-3">
+      <footer className="pb-safe shrink-0 px-7 pt-1">
+        <p role="status" className="mb-3 min-h-[28px] text-20 leading-snug">
+          {isAnswered && (isSelectedCorrect ? HE.quiz.correctCaption : HE.quiz.wrongCaption)}
+        </p>
         {isAnswered ? (
           <Button onClick={handleNextQuestion}>
             {isLast ? HE.quiz.finishQuizBtn : HE.quiz.continueBtn}

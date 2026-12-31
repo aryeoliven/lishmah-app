@@ -241,6 +241,43 @@
     padding-top: calc(12px + var(--safe-top));
   }
 
+  /*
+   * A study screen: only its middle scrolls, and the button at the bottom is always in view.
+   * Fixed, and not 100dvh, for the same phones as the mountain below.
+   */
+  .study-screen {
+    position: fixed;
+    inset: 0;
+    margin-inline: auto;
+    display: flex;
+    max-width: 430px;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /*
+   * The mountain fills what is really visible, measured like the menu, which is fixed too. Not in
+   * dvh: on some Android phones it is taller than the visible part, and the button under the
+   * mountain went down onto the menu. Sizes inside are in cqh and cqw, of this box.
+   */
+  .mountain-screen {
+    position: fixed;
+    inset: 0;
+    margin-inline: auto;
+    max-width: 430px;
+    overflow: hidden;
+    container-type: size;
+  }
+
+  /* Too low for the mountain, such as a phone on its side: the page scrolls */
+  @media (max-height: 479px) {
+    .mountain-screen {
+      position: absolute;
+      bottom: auto;
+      height: 480px;
+    }
+  }
+
   /* The mountain takes the stage: a close-up hides what lies over it, and the storm tints it */
   [data-app-header],
   .mountain-title,
@@ -323,6 +360,19 @@
   75% { transform: translateX(-3px); }
 }
 
+/* A like that was just given leans back and lands */
+@keyframes like {
+  30% { transform: translate(-3px, -5px) rotate(-24deg) scale(1.3); }
+  65% { transform: rotate(10deg) scale(1.1); }
+}
+
+/* Pearls that fly out of a prize. Where each one lands: --fly-x and --fly-y */
+@keyframes gem-fly {
+  from { opacity: 1; transform: scale(0.4); }
+  60% { opacity: 1; }
+  to { opacity: 0; transform: translate(var(--fly-x), var(--fly-y)) rotate(24deg); }
+}
+
 @keyframes shkoyach-party {
   0% { opacity: 0; transform: translateY(24px); }
   12%, 86% { opacity: 1; transform: none; }
@@ -339,6 +389,8 @@
 .animate-card-next { animation: card-next 300ms ease-out both; }
 .animate-card-prev { animation: card-prev 300ms ease-out both; }
 .animate-pop { animation: pop 300ms ease-out both; }
+.animate-like { animation: like 300ms ease-out both; }
+.animate-gem-fly { animation: gem-fly 600ms ease-out both; }
 .animate-shake { animation: shake 300ms ease-out both; }
 .animate-shkoyach-party { animation: shkoyach-party 2600ms ease-out both; }
 .animate-shkoyach-rain { animation: shkoyach-rain 1800ms ease-in both; }

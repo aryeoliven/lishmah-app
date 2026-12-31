@@ -3,14 +3,14 @@ import { HE } from '../i18n/he';
 import { Button, Character, Kicker, LinkButton } from './ui';
 
 interface OfflineScreenProps {
-  /** Whether this week's parasha was saved on the device before */
-  hasSavedParasha: boolean;
+  /** This week's parasha is known, but not all of it is saved on the device */
+  isPartlySaved: boolean;
   onContinue: () => void;
   onRetry: () => Promise<void>;
 }
 
-/** Opened without a connection: says what still works */
-export function OfflineScreen({ hasSavedParasha, onContinue, onRetry }: OfflineScreenProps) {
+/** Opened without a connection, before the whole parasha was saved: says what still works */
+export function OfflineScreen({ isPartlySaved, onContinue, onRetry }: OfflineScreenProps) {
   const [trying, setTrying] = useState(false);
   return (
     <main className="pb-safe flex flex-1 flex-col px-7 text-center">
@@ -22,7 +22,7 @@ export function OfflineScreen({ hasSavedParasha, onContinue, onRetry }: OfflineS
       </div>
       <h1 className="mt-4 text-30">{HE.offline.title}</h1>
       <p className="mb-8 mt-3.5 text-20">
-        {hasSavedParasha ? HE.offline.body : HE.offline.bodyNothingSaved}
+        {isPartlySaved ? HE.offline.bodyPartlySaved : HE.offline.bodyNothingSaved}
       </p>
       <Button onClick={onContinue}>{HE.offline.continueBtn}</Button>
       <LinkButton

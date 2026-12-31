@@ -3,27 +3,33 @@ import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { AdminPanel } from './components/AdminPanel';
 import { AuthScreen } from './components/AuthScreen';
 import { BottomNav } from './components/BottomNav';
+import { ChavuraGuest } from './components/ChavuraGuest';
 import { ChavuraScreen } from './components/ChavuraScreen';
 import { AboutModal } from './components/AboutModal';
 import { FeedbackModal } from './components/FeedbackModal';
 import { FirstStudyModal } from './components/FirstStudyModal';
 import { InviteModal } from './components/InviteModal';
+import { ReminderModal } from './components/ReminderModal';
+import { DEFAULT_TIME, describePlan } from './components/ReminderSettings';
 import { InviteRewardNotice } from './components/InviteRewardNotice';
 import { FlyingPearls, type ViewportPoint } from './components/FlyingPearls';
 import { OfflineScreen } from './components/OfflineScreen';
+import { Onboarding } from './components/Onboarding';
 import { ParashaArchiveDrawer } from './components/ParashaArchiveDrawer';
 import { ParashaBanner } from './components/ParashaBanner';
 import { QuizScreen } from './components/QuizScreen';
 import { ShabbatChestModal } from './components/ShabbatChestModal';
+import { Toast } from './components/ui';
 import { ShkoyachPopup } from './components/ShkoyachPopup';
 import { ShopScreen } from './components/ShopScreen';
 import { SteppingPath } from './components/SteppingPath';
+import { SignUpGate, type GateReason } from './components/SignUpGate';
 import { StudyScreen } from './components/StudyScreen';
 import { TopStatsBar } from './components/TopStatsBar';
 import { FALLBACK_CALENDAR } from './data/fallbackParasha';
 import { HE } from './i18n/he';
 import { useTextEdits } from './i18n/textEdits';
-import { isSupabaseConfigured, supabase } from './lib/supabase';
+import { isSupabaseConfigured, readStoredSession, supabase } from './lib/supabase';
 import {
   capturePendingJoinCodeFromUrl,
   clearPendingJoinCode,
@@ -34,17 +40,23 @@ import {
   adminMarkSevenAliyotInCloud,
   adminResetParashaInCloud,
   fetchAndReconcileCloudState,
+  fetchAppSettings,
   removeUserAvatarInCloud,
   syncAliyahCompletionToCloud,
   syncParashaChestClaimToCloud,
   uploadUserAvatarToCloud,
 } from './services/progressService';
+import { continueFromBrowser } from './services/handoffService';
+import { fetchOnboardingSplit, syncOnboarding } from './services/onboardingService';
+import { forgetThisPhone } from './services/reminderService';
 import { logVisit } from './services/usageService';
 import {
   fetchNextParasha,
   fetchStepVerses,
   fetchWeeklyParasha,
+  isParashaSaved,
   normalizeParashaKey,
+  saveParashaForOffline,
 } from './services/sefaria';
 import type {
   AppSettingsConfig,
@@ -53,6 +65,7 @@ import type {
   NavTab,
   ParashaCalendarData,
   StepNumber,
+  TranslationMode,
   UserProgress,
   VerseData,
   VerseFontSizeStep,
@@ -72,24 +85,48 @@ import {
   getPrimaryActiveAliyah,
   loadCachedAppSettings,
   loadUserProgress,
+  readGuestProgress,
   recordAliyahCompletionWithEvaluation,
   saveCachedAppSettings,
   saveUserProgress,
 } from './utils/storage';
 import { setAppBusyCheck } from './utils/appUpdate';
+import { useBackGesture } from './utils/backGesture';
 import { noteStudyCompleted, takeFirstStudyPopup } from './utils/firstStudy';
-import { getTodayIsraelDate } from './utils/streak';
+import {
+  adoptGuest,
+  isGuest,
+  noteGuestStudy,
+  saveSignUpReturn,
+  setGuest,
+  takeGuestOffer,
+  takeSignUpReturn,
+} from './utils/guest';
+import {
+  needsOnboarding,
+  noteGuestStudyDay,
+  readOnboarding,
+  readOnboardingPreview,
+  startOnboarding,
+  updateOnboarding,
+  type OnboardingState,
+  type SignUpReason,
+} from './utils/onboarding';
+import { getCurrentStreak, getTodayIsraelDate } from './utils/streak';
+import { getPushSupport, isPushConfigured, isPushOff } from './utils/push';
+import { useReminder } from './utils/useReminder';
+import { readStudyPlace, saveStudyPlace, type StudyPlace } from './utils/studyPlace';
 
 type AppMode = 'home' | 'study' | 'quiz';
 
 function getSessionDisplayName(session: Session | null): string {
   if (!session?.user) return HE.account.defaultReaderName;
-  const metaName =
-    session.user.user_metadata?.display_name ??
-    session.user.user_metadata?.full_name ??
-    session.user.user_metadata?.name;
-  if (typeof metaName === 'string' && metaName.trim()) {
-    return metaName.trim();
+  const { display_name: chosen, full_name: fullName, name } = session.user.user_metadata ?? {};
+  if (typeof chosen === 'string' && chosen.trim()) return chosen.trim();
+  // From Google comes the full name. Only the first name is shown, as in handle_new_user.
+  const googleName = fullName || name;
+  if (typeof googleName === 'string' && googleName.trim()) {
+    return googleName.trim().split(/\s+/)[0];
   }
   const emailPrefix = session.user.email?.split('@')[0];
   return emailPrefix || HE.account.defaultReaderName;
@@ -97,6 +134,17 @@ function getSessionDisplayName(session: Session | null): string {
 
 /** The stone sinks, the storm passes and the climber reaches the next stone */
 const AFTER_COMPLETION_MS = 9000;
+/** The mountain and today's text come first; the rest of the parasha is saved after them */
+const SAVE_AHEAD_DELAY_MS = 4000;
+/** On a weak connection, how long to wait for the sign-in to be renewed before opening anyway */
+const SESSION_WAIT_MS = 2500;
+/** Opened now from a link to a chavura. Read here, because the app strips it from the address. */
+const cameByInvite = new URLSearchParams(window.location.search).has('join');
+const onboardingPreview = readOnboardingPreview();
+/** Without an account a message can only come from us by mail */
+const mailToUs = () => {
+  window.location.href = `mailto:${HE.legal.contactEmail}`;
+};
 const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'instant' });
 
 export function App() {
@@ -108,6 +156,19 @@ export function App() {
   );
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   const [localPreviewActive, setLocalPreviewActive] = useState(false);
+
+  // Without an account: in the app, in the onboarding, or on the sign-in screen
+  const [guest, setGuestState] = useState(() => isGuest() && !cameByInvite);
+  const [onboarding, setOnboarding] = useState<OnboardingState | null>(null);
+  const [preview, setPreview] = useState(onboardingPreview);
+  /** The form of the sign-in screen, opened over the app or the onboarding */
+  const [authForm, setAuthForm] = useState<'signin' | 'signup' | null>(null);
+  const [gate, setGate] = useState<GateReason | null>(null);
+  /** Chosen before there was an account to send to */
+  const [wantedHour, setWantedHour] = useState(() => readOnboarding()?.hour ?? null);
+  const [chavuraStart, setChavuraStart] = useState<'join' | 'create'>('join');
+  // Signed up to turn on the reminders: their screen opens as soon as it can
+  const [wantsReminder, setWantsReminder] = useState(false);
 
   const [pendingJoinCode, setPendingJoinCode] = useState<string | null>(() =>
     capturePendingJoinCodeFromUrl()
@@ -125,7 +186,10 @@ export function App() {
   appSettingsRef.current = appSettings;
 
   const [progress, setProgress] = useState<UserProgress>(() => {
-    return loadUserProgress(null);
+    const saved = loadUserProgress(null);
+    // On a new home screen app of an iPhone only the cookie knows what was chosen
+    const chosen = readGuestProgress() ? undefined : readOnboarding()?.commentary;
+    return chosen ? { ...saved, translationMode: chosen } : saved;
   });
   const progressRef = useRef<UserProgress>(progress);
   progressRef.current = progress;
@@ -166,10 +230,8 @@ export function App() {
   const handleCloseInvite = useCallback(() => setInviteOpen(false), []);
 
   // Silent auto-update must never reload in the middle of learning, a quiz
-  // writing feedback or reading the About screen
+  // writing feedback, reading the About screen or setting a reminder
   const appBusyRef = useRef(false);
-  appBusyRef.current =
-    mode !== 'home' || feedbackScreen !== null || firstStudyOpen || aboutOpen;
   useEffect(() => {
     setAppBusyCheck(() => appBusyRef.current);
   }, []);
@@ -195,6 +257,16 @@ export function App() {
   const [selectedStep, setSelectedStep] = useState<StepNumber>(1);
   const [stepVerses, setStepVerses] = useState<VerseData[]>([]);
   const [loadingVerses, setLoadingVerses] = useState(false);
+  const [versesFailed, setVersesFailed] = useState(false);
+  const versesRequestRef = useRef(0);
+  // Where the user stopped last time in the aliyah that is open now
+  const [resumeAt, setResumeAt] = useState<StudyPlace | null>(null);
+  // What the reading itself gave, counted before the quiz
+  const readingResultRef = useRef<CompletionEvaluation | null>(null);
+  // An aliyah was opened before we knew which parasha it is
+  const waitingForParashaRef = useRef(false);
+  // Bumped when the connection is back, to send what was studied without it
+  const [syncNonce, setSyncNonce] = useState(0);
 
   const [recentlyCompletedStep, setRecentlyCompletedStep] =
     useState<StepNumber | null>(null);
@@ -215,6 +287,33 @@ export function App() {
   });
 
   const activeUserId = session?.user?.id ?? null;
+  const {
+    reminder,
+    setReminder,
+    isLoaded: isReminderLoaded,
+    open: reminderOpen,
+    setOpen: setReminderOpen,
+    lost: lostReminder,
+    openLost: openLostReminder,
+    wantsStudy,
+    studyOpened,
+  } = useReminder(isPasswordRecovery ? null : activeUserId);
+  const [reminderToast, setReminderToast] = useState<string | null>(null);
+  useEffect(() => {
+    if (!reminderToast) return;
+    const timer = window.setTimeout(() => setReminderToast(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [reminderToast]);
+  appBusyRef.current =
+    mode !== 'home' ||
+    feedbackScreen !== null ||
+    firstStudyOpen ||
+    aboutOpen ||
+    gate !== null ||
+    authForm !== null ||
+    onboarding !== null ||
+    preview !== null ||
+    reminderOpen !== null;
   const isAuthenticatedAdmin = Boolean(
     session?.user && progress.isAdmin === true
   );
@@ -299,11 +398,27 @@ export function App() {
 
     let mounted = true;
 
-    void supabase.auth.getSession().then(({ data }) => {
+    /** What was done without an account moves to it, and the app goes on from the same place */
+    const enterAccount = (user: Session['user']) => {
+      adoptGuest(user);
+      setGuestState(false);
+      setOnboarding(null);
+      setAuthForm(null);
+      setGate(null);
+      const goOn = takeSignUpReturn();
+      if (!goOn) return;
+      setActiveTab(goOn.tab);
+      if (goOn.createChavura) setChavuraStart('create');
+      if (goOn.reason === 'reminder') setWantsReminder(true);
+    };
+
+    let opened = false;
+    const openWith = (currentSession: Session | null) => {
       if (!mounted) return;
-      const currentSession = data.session ?? null;
+      opened = true;
       setSession(currentSession);
       if (currentSession?.user) {
+        enterAccount(currentSession.user);
         const cached = loadUserProgress(currentSession.user.id);
         const withName: UserProgress = {
           ...cached,
@@ -316,11 +431,27 @@ export function App() {
         setProgress(withName);
       }
       setAuthChecking(false);
+    };
+
+    // Without a connection, or with a weak one, whoever is signed in on this device goes in
+    const openWithStored = () => {
+      const stored = readStoredSession();
+      if (stored && !opened) openWith(stored);
+    };
+    if (!navigator.onLine) openWithStored();
+    const waitTimer = window.setTimeout(openWithStored, SESSION_WAIT_MS);
+
+    const auth = supabase.auth;
+    void continueFromBrowser().then(() => auth.getSession()).then(({ data }) => {
+      window.clearTimeout(waitTimer);
+      if (data.session || !opened) openWith(data.session ?? readStoredSession());
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange(
       (event, nextSession) => {
         if (!mounted) return;
+        // The renewal failed for lack of a connection: still signed in on this device
+        if (!nextSession && event !== 'SIGNED_OUT' && readStoredSession()) return;
         setSession(nextSession);
 
         if (event === 'PASSWORD_RECOVERY') {
@@ -328,6 +459,7 @@ export function App() {
         }
 
         if (nextSession?.user) {
+          enterAccount(nextSession.user);
           const cached = loadUserProgress(nextSession.user.id);
           const withName: UserProgress = {
             ...cached,
@@ -339,6 +471,9 @@ export function App() {
           progressRef.current = withName;
           setProgress(withName);
         } else if (event === 'SIGNED_OUT') {
+          const empty = loadUserProgress(null);
+          progressRef.current = empty;
+          setProgress(empty);
           setMode('home');
           setActiveTab('path');
           setIsPasswordRecovery(false);
@@ -350,6 +485,7 @@ export function App() {
           setAboutOpen(false);
           setInviteOpen(false);
           setFirstStudyOpen(false);
+          setWantsReminder(false);
           setActiveChavuraId(null);
           setStudyingUserIds(new Set());
         }
@@ -358,6 +494,7 @@ export function App() {
 
     return () => {
       mounted = false;
+      window.clearTimeout(waitTimer);
       listener.subscription.unsubscribe();
     };
   }, []);
@@ -376,7 +513,7 @@ export function App() {
       const warmStep = getPrimaryActiveAliyah(
         progressRef.current.parashaProgress[key] ?? {}
       );
-      void fetchStepVerses(calendar, warmStep);
+      void fetchStepVerses(calendar, warmStep).catch(() => undefined);
     }
 
     void initParasha();
@@ -395,13 +532,26 @@ export function App() {
 
     let cancelled = false;
 
-    void fetchAndReconcileCloudState({
-      userId,
-      fallbackDisplayName: fallbackName,
-      parashaKey: activeParashaId,
-      localSnapshot: progressRef.current,
-    }).then(({ progress: reconciled, settings }) => {
+    const reconcile = async () => {
+      const snapshot = progressRef.current;
+      const { progress: reconciled, settings } = await fetchAndReconcileCloudState({
+        userId,
+        fallbackDisplayName: fallbackName,
+        parashaKey: activeParashaId,
+        localSnapshot: snapshot,
+      });
       if (cancelled) return;
+      // On a weak connection the answer can arrive after more was studied. It knows
+      // nothing of that, so ask again instead of going back.
+      const now = progressRef.current;
+      if (
+        now.parashaProgress !== snapshot.parashaProgress ||
+        now.claimedChests !== snapshot.claimedChests ||
+        now.lastStudyDate !== snapshot.lastStudyDate
+      ) {
+        void reconcile();
+        return;
+      }
       // Pearls that arrived while this was loading (an invite reward) stay
       const merged: UserProgress = {
         ...reconciled,
@@ -412,12 +562,23 @@ export function App() {
       saveUserProgress(merged, userId);
       appSettingsRef.current = settings;
       setAppSettings(settings);
-    });
+    };
+    void reconcile();
 
     return () => {
       cancelled = true;
     };
-  }, [session, activeParasha, activeParashaId, isPasswordRecovery]);
+  }, [session, activeParasha, activeParashaId, isPasswordRecovery, syncNonce]);
+
+  // Left open overnight: the streak and the aliyah of the day move to the new day
+  const [, setToday] = useState(getTodayIsraelDate);
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') setToday(getTodayIsraelDate());
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
 
   // Usage: log a visit when the app is opened or brought back to the front
   useEffect(() => {
@@ -429,6 +590,80 @@ export function App() {
     document.addEventListener('visibilitychange', log);
     return () => document.removeEventListener('visibilitychange', log);
   }, [activeUserId, isPasswordRecovery]);
+
+  // Without an account: the amounts of pearls, and the counts of the onboarding test
+  const isOutside = isSupabaseConfigured && !authChecking && !session;
+  useEffect(() => {
+    if (!isOutside) return;
+    void fetchAppSettings().then((settings) => {
+      appSettingsRef.current = settings;
+      setAppSettings(settings);
+    });
+  }, [isOutside]);
+  useEffect(() => {
+    if (authChecking) return;
+    // Also once after signing up, to tie the phone to the account
+    const send = () => {
+      if (document.visibilityState === 'visible') void syncOnboarding();
+    };
+    send();
+    document.addEventListener('visibilitychange', send);
+    return () => document.removeEventListener('visibilitychange', send);
+  }, [authChecking, activeUserId]);
+
+  // The first opening ever: which of the two versions of the onboarding this phone gets
+  const wantsOnboarding = isOutside && !guest && !preview && needsOnboarding();
+  useEffect(() => {
+    if (!wantsOnboarding) return;
+    let left = false;
+    void (readOnboarding() ? Promise.resolve('both' as const) : fetchOnboardingSplit()).then(
+      (split) => {
+        if (left) return;
+        setOnboarding(startOnboarding(split));
+        void syncOnboarding();
+      }
+    );
+    return () => {
+      left = true;
+    };
+  }, [wantsOnboarding]);
+
+  const enterAsGuest = useCallback(() => {
+    setGuest(true);
+    setGuestState(true);
+    setOnboarding(null);
+    setAuthForm(null);
+    setActiveTab('path');
+  }, []);
+
+  /** Going to sign up: what for, and where to go on afterwards */
+  const leaveToSignUp = useCallback(
+    (reason: SignUpReason, createChavura = false) => {
+      updateOnboarding({ from: reason });
+      void syncOnboarding();
+      saveSignUpReturn({ tab: activeTab, reason, createChavura });
+    },
+    [activeTab]
+  );
+  const openAuthForm = useCallback(
+    (form: 'signin' | 'signup', reason: SignUpReason, createChavura = false) => {
+      leaveToSignUp(reason, createChavura);
+      setGate(null);
+      setAuthForm(form);
+      scrollToTop();
+    },
+    [leaveToSignUp]
+  );
+
+  const handleChangeTranslation = useCallback(
+    (translationMode: TranslationMode) => {
+      const next = { ...progressRef.current, translationMode };
+      progressRef.current = next;
+      setProgress(next);
+      saveUserProgress(next, activeUserId);
+    },
+    [activeUserId]
+  );
 
   // Pearls for friends who joined through this user's invite
   const handleInviteRewards = useCallback(
@@ -453,14 +688,21 @@ export function App() {
       return;
     }
 
+    setActiveChavuraId(null); // Never the chavura of whoever was signed in before
     let cancelled = false;
-    void fetchMyChavuraMembership(activeUserId).then((membership) => {
-      if (cancelled) return;
-      setActiveChavuraId(membership?.chavura.id ?? null);
-    });
+    const discover = () => {
+      fetchMyChavuraMembership(activeUserId)
+        .then((membership) => {
+          if (!cancelled) setActiveChavuraId(membership?.chavura.id ?? null);
+        })
+        .catch((err) => console.error(err)); // Not loaded is not "no chavura"
+    };
+    discover();
+    window.addEventListener('online', discover);
 
     return () => {
       cancelled = true;
+      window.removeEventListener('online', discover);
     };
   }, [activeUserId, isPasswordRecovery]);
 
@@ -619,6 +861,7 @@ export function App() {
 
   const handleSignOut = useCallback(async () => {
     if (supabase && session) {
+      await forgetThisPhone();
       await supabase.auth.signOut();
       return;
     }
@@ -678,7 +921,7 @@ export function App() {
           ALL_SEVEN_STEPS.find(
             (s) => !progressRef.current.parashaProgress[key]?.[s]?.completed
           ) ?? 1;
-        void fetchStepVerses(chosen, firstUnfinished);
+        void fetchStepVerses(chosen, firstUnfinished).catch(() => undefined);
       }
     },
     []
@@ -709,28 +952,123 @@ export function App() {
   // Fills the cache while the mountain comes close to the stone
   const handlePrepareStep = useCallback(
     (stepNumber: StepNumber) => {
-      void fetchStepVerses(activeParasha ?? FALLBACK_CALENDAR, stepNumber);
+      if (activeParasha) void fetchStepVerses(activeParasha, stepNumber).catch(() => undefined);
     },
     [activeParasha]
+  );
+
+  const loadVerses = useCallback((parasha: ParashaCalendarData, stepNumber: StepNumber) => {
+    const request = ++versesRequestRef.current;
+    setStepVerses([]);
+    setVersesFailed(false);
+    setLoadingVerses(true);
+    fetchStepVerses(parasha, stepNumber)
+      .then(
+        (verses) => {
+          if (request === versesRequestRef.current) setStepVerses(verses);
+        },
+        () => {
+          if (request === versesRequestRef.current) setVersesFailed(true);
+        }
+      )
+      .finally(() => {
+        if (request === versesRequestRef.current) setLoadingVerses(false);
+      });
+  }, []);
+
+  // Goes on from where the user stopped: a verse, or a question in the quiz
+  const openStep = useCallback(
+    (parasha: ParashaCalendarData, stepNumber: StepNumber) => {
+      const place = readStudyPlace(
+        activeUserId,
+        normalizeParashaKey(parasha.englishName),
+        stepNumber
+      );
+      setResumeAt(place);
+      if (place?.stage === 'quiz') {
+        versesRequestRef.current++;
+        setStepVerses([]);
+        setVersesFailed(false);
+        setMode('quiz');
+      } else {
+        setMode('study');
+        loadVerses(parasha, stepNumber);
+      }
+    },
+    [activeUserId, loadVerses]
+  );
+
+  const handlePlace = useCallback(
+    (place: StudyPlace | null) =>
+      saveStudyPlace(activeUserId, activeParashaId, selectedStep, place),
+    [activeUserId, activeParashaId, selectedStep]
   );
 
   const handleSelectStep = useCallback(
     (stepNumber: StepNumber) => {
-      const targetParasha = activeParasha ?? FALLBACK_CALENDAR;
-
       setSelectedStep(stepNumber);
-      setStepVerses([]);
-      setLoadingVerses(true);
-      setMode('study');
+      readingResultRef.current = null;
       scrollToTop();
 
-      void fetchStepVerses(targetParasha, stepNumber).then((verses) => {
-        setStepVerses(verses);
-        setLoadingVerses(false);
-      });
+      if (activeParasha) {
+        openStep(activeParasha, stepNumber);
+      } else {
+        versesRequestRef.current++;
+        waitingForParashaRef.current = true;
+        setMode('study');
+        setStepVerses([]);
+        setVersesFailed(false);
+        setLoadingVerses(true);
+      }
     },
-    [activeParasha]
+    [activeParasha, openStep]
   );
+
+  useEffect(() => {
+    if (!activeParasha || !waitingForParashaRef.current) return;
+    waitingForParashaRef.current = false;
+    if (mode !== 'study') return;
+    // Nothing is saved and there is no connection: the screen at home explains
+    if (activeParasha.isFallback) setMode('home');
+    else openStep(activeParasha, selectedStep);
+  }, [activeParasha, openStep, mode, selectedStep]);
+
+  const handleRetryVerses = useCallback(() => {
+    if (activeParasha) loadVerses(activeParasha, selectedStep);
+  }, [activeParasha, loadVerses, selectedStep]);
+
+  // The connection is back: what was missing arrives by itself
+  useEffect(() => {
+    const onOnline = () => {
+      setSyncNonce((n) => n + 1);
+      // Not in the middle of a study: the parasha it is counted for must not change
+      if (mode === 'home') void handleRetryConnection();
+      if (versesFailed && mode === 'study') handleRetryVerses();
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [handleRetryConnection, handleRetryVerses, mode, versesFailed]);
+
+  // Saves the whole parasha on the device, and then next week's
+  useEffect(() => {
+    if (!activeParasha || (!activeUserId && !guest)) return;
+    let running = false;
+    const save = () => {
+      if (running || !navigator.onLine) return;
+      running = true;
+      void saveParashaForOffline(activeParasha)
+        .catch(() => undefined) // Goes on at the next opening, or when the connection is back
+        .finally(() => {
+          running = false;
+        });
+    };
+    const timer = window.setTimeout(save, SAVE_AHEAD_DELAY_MS);
+    window.addEventListener('online', save);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('online', save);
+    };
+  }, [activeParasha, activeUserId, guest]);
 
   const handleToggleTaamim = useCallback(() => {
     setProgress((prev) => {
@@ -753,13 +1091,7 @@ export function App() {
     [activeUserId]
   );
 
-  const handleFinishRounds = useCallback((studiedVerses: VerseData[]) => {
-    setStepVerses(studiedVerses);
-    setMode('quiz');
-    scrollToTop();
-  }, []);
-
-  const handleRecordCompletion = useCallback(
+  const recordCompletion = useCallback(
     (earnedPearls: number): CompletionEvaluation => {
       const targetParasha = activeParasha ?? FALLBACK_CALENDAR;
       const stepDef = targetParasha.steps.find(
@@ -792,11 +1124,50 @@ export function App() {
           evaluation,
           nextProgress,
         });
+      } else if (evaluation.outcome === 'first-completion') {
+        noteGuestStudy(nextProgress);
+        noteGuestStudyDay();
+        void syncOnboarding();
       }
 
       return evaluation;
     },
     [activeParasha, selectedStep, activeParashaId, activeUserId]
+  );
+
+  // The aliyah is done once it was read twice; the quiz only adds pearls to it
+  const handleFinishRounds = useCallback(
+    (studiedVerses: VerseData[]) => {
+      readingResultRef.current = recordCompletion(0);
+      setStepVerses(studiedVerses);
+      setResumeAt(null);
+      setMode('quiz');
+      scrollToTop();
+    },
+    [recordCompletion]
+  );
+
+  const handleFinishQuiz = useCallback(
+    (earnedPearls: number) => {
+      const pearlsBefore = progressRef.current.pearls;
+      const quiz = recordCompletion(earnedPearls);
+      handlePlace(null);
+      const first = readingResultRef.current;
+      if (!first) return { evaluation: quiz, pearlsBefore };
+      // One celebration for both
+      return {
+        pearlsBefore: pearlsBefore - first.totalPearlsAwarded,
+        evaluation: {
+          ...quiz,
+          outcome: first.outcome === 'first-completion' ? first.outcome : quiz.outcome,
+          baseAwarded: first.baseAwarded + quiz.baseAwarded,
+          totalPearlsAwarded: first.totalPearlsAwarded + quiz.totalPearlsAwarded,
+          prevBestQuizPearls: first.prevBestQuizPearls,
+          earnedFlameToday: first.earnedFlameToday || quiz.earnedFlameToday,
+        },
+      };
+    },
+    [handlePlace, recordCompletion]
   );
 
   const handleReturnFromVictory = useCallback(
@@ -829,14 +1200,29 @@ export function App() {
     scrollToTop();
   }, []);
 
+  // Leaving the quiz: the aliyah that was read now is celebrated on the mountain
+  const handleExitQuiz = useCallback(() => {
+    const reading = readingResultRef.current;
+    if (reading?.outcome === 'first-completion') {
+      handleReturnFromVictory(selectedStep, reading.allSevenNowCompleted);
+      scrollToTop();
+    } else {
+      handleReturnHome();
+    }
+  }, [handleReturnFromVictory, handleReturnHome, selectedStep]);
+
   const handleOpenParashaChest = useCallback(() => {
+    if (isSupabaseConfigured && !activeUserId) {
+      setGate('chest');
+      return;
+    }
     setChestModalState({
       open: true,
       kind: 'parasha',
       initialPearls: progressRef.current.pearls,
       bonusPearls: appSettingsRef.current.chestBonusPearls,
     });
-  }, []);
+  }, [activeUserId]);
 
   const handleOpenChavuraChestCelebration = useCallback(
     (opts: {
@@ -960,32 +1346,128 @@ export function App() {
     return true;
   }, [activeUserId, isAuthenticatedAdmin, activeParashaId]);
 
-  const showAuthGate =
+  /** Something else fills the screen: the sign-in screen or the onboarding */
+  const isAppHidden =
+    preview !== null ||
+    authForm !== null ||
     (!isSupabaseConfigured && !localPreviewActive) ||
-    (isSupabaseConfigured && (!session || isPasswordRecovery));
+    (isSupabaseConfigured && ((!session && !guest) || isPasswordRecovery));
+  const isGuestInApp = isSupabaseConfigured && !session && !isAppHidden;
+  const canHaveReminders = isPushConfigured && getPushSupport() !== 'unsupported';
+
+  // The phone's back gesture: study to the mountain, a tab to the path tab, and another
+  // parasha to this week's. Only from there it leaves the app.
+  useBackGesture(!isAppHidden && selectedPastParasha !== null, handleReturnToCurrentWeek);
+  useBackGesture(!isAppHidden && activeTab !== 'path', () => handleChangeNavTab('path'));
+  useBackGesture(!isAppHidden && mode !== 'home', () =>
+    mode === 'quiz' ? handleExitQuiz() : handleReturnHome()
+  );
 
   // After the first studies something opens by itself, once the celebration on
   // the mountain is over and nothing else is on the screen
   const canOpenByItself =
     mode === 'home' &&
     activeTab === 'path' &&
-    !showAuthGate &&
+    !isAppHidden &&
     recentlyCompletedStep === null &&
     !chestModalState.open &&
     !archiveOpen &&
     !adminOpen &&
     !aboutOpen &&
     !inviteOpen &&
-    feedbackScreen === null;
+    gate === null &&
+    feedbackScreen === null &&
+    reminderOpen === null;
   useEffect(() => {
     if (!activeUserId || !canOpenByItself) return;
-    const popup = takeFirstStudyPopup(activeUserId);
+    if (wantsReminder) {
+      if (!isReminderLoaded) return;
+      setWantsReminder(false);
+      if (reminder && !reminder.on) {
+        // Not again by itself after the first study
+        takeFirstStudyPopup(activeUserId, true);
+        setReminderOpen('asked');
+        return;
+      }
+    }
+    // Someone who came to learn learns first
+    if (wantsStudy) return;
+    if (lostReminder) {
+      openLostReminder();
+      return;
+    }
+    // Without the server's answer it is not known whether to offer reminders, so all wait for it
+    if (isPushConfigured && !reminder) return;
+    const support = getPushSupport();
+    const canOfferReminder =
+      reminder !== null && !reminder.on && (support === 'ready' || support === 'home-screen');
+    const popup = takeFirstStudyPopup(activeUserId, canOfferReminder);
+    if (popup === 'reminder') setReminderOpen('first');
     if (popup === 'feedback') setFirstStudyOpen(true);
     if (popup === 'invite') setInviteOpen(true);
-  }, [activeUserId, canOpenByItself]);
+  }, [
+    activeUserId,
+    canOpenByItself,
+    wantsStudy,
+    lostReminder,
+    openLostReminder,
+    reminder,
+    setReminderOpen,
+    wantsReminder,
+    isReminderLoaded,
+  ]);
 
+  // Without an account, only one thing opens by itself: the offer to keep what was studied
+  useEffect(() => {
+    if (!isGuestInApp || !canOpenByItself) return;
+    const studies = takeGuestOffer();
+    if (studies) setGate(studies === 1 ? 'firstStudy' : 'study');
+  }, [isGuestInApp, canOpenByItself]);
+
+  const currentWeekRecords = progress.parashaProgress[currentWeekKey] ?? {};
+  const todayStep = getPrimaryActiveAliyah(currentWeekRecords);
+  const isTodayStudied = currentWeekRecords[todayStep]?.completed === true;
+
+  // A tapped reminder goes straight to the study. Once a week, it begins with whatever is first.
+  useEffect(() => {
+    if (!wantsStudy || !currentWeekParasha || isAppHidden) return;
+    // Without the calendar it would open the wrong parasha
+    if (mode !== 'home' || currentWeekParasha.isFallback) {
+      studyOpened();
+      return;
+    }
+    if (activeTab !== 'path') setActiveTab('path');
+    if (selectedPastParasha) setSelectedPastParasha(null);
+    if (activeTab !== 'path' || selectedPastParasha || !canOpenByItself || !isReminderLoaded) return;
+    studyOpened();
+    const step =
+      (reminder?.weekday ?? null) === null
+        ? todayStep
+        : ALL_SEVEN_STEPS.find((s) => s <= maxUnlockedStep && !currentWeekRecords[s]?.completed);
+    if (step && !currentWeekRecords[step]?.completed) handleSelectStep(step);
+  }, [
+    wantsStudy,
+    studyOpened,
+    currentWeekParasha,
+    isAppHidden,
+    mode,
+    activeTab,
+    selectedPastParasha,
+    canOpenByItself,
+    isReminderLoaded,
+    reminder,
+    todayStep,
+    maxUnlockedStep,
+    currentWeekRecords,
+    handleSelectStep,
+  ]);
+
+  // A parasha that is saved whole simply opens, with or without a connection
   const showOffline =
-    offline && activeTab === 'path' && currentWeekParasha !== null;
+    offline &&
+    activeTab === 'path' &&
+    currentWeekParasha !== null &&
+    !isParashaSaved(currentWeekParasha);
 
   return (
     <div className="min-h-[100dvh] isolate w-full max-w-full overflow-x-clip bg-sand flex justify-center">
@@ -994,7 +1476,7 @@ export function App() {
         userId={activeUserId}
         activeTab={activeTab}
         mode={mode}
-        enabled={!showAuthGate && isSupabaseConfigured}
+        enabled={!isAppHidden && isSupabaseConfigured}
       />
 
       {/* Flying Pearls overlay for inline rewards on Home/Chavura (e.g. +3 Shabbat Note publish) */}
@@ -1037,7 +1519,7 @@ export function App() {
         }}
       />
 
-      {chestModalState.open && !showAuthGate && (
+      {chestModalState.open && !isAppHidden && (
         <ShabbatChestModal
           initialPearls={chestModalState.initialPearls}
           bonusPearls={chestModalState.bonusPearls}
@@ -1047,7 +1529,7 @@ export function App() {
         />
       )}
 
-      {archiveOpen && !showAuthGate && (
+      {archiveOpen && !isAppHidden && (
         <ParashaArchiveDrawer
           currentWeekParasha={currentWeekParasha ?? FALLBACK_CALENDAR}
           activeParashaId={activeParashaId}
@@ -1059,7 +1541,7 @@ export function App() {
         />
       )}
 
-      {feedbackScreen && activeUserId && !showAuthGate && (
+      {feedbackScreen && activeUserId && !isAppHidden && (
         <FeedbackModal
           userId={activeUserId}
           screen={feedbackScreen}
@@ -1067,10 +1549,26 @@ export function App() {
         />
       )}
 
-      {aboutOpen && activeUserId && !showAuthGate && (
+      {gate && isGuestInApp && (
+        <SignUpGate
+          reason={gate}
+          hour={wantedHour ?? DEFAULT_TIME}
+          isHourChosen={wantedHour !== null}
+          onChangeHour={(hour) => {
+            setWantedHour(hour);
+            updateOnboarding({ hour });
+          }}
+          onLeave={() => leaveToSignUp(gate === 'firstStudy' ? 'study' : gate)}
+          onEmail={() => openAuthForm('signup', gate === 'firstStudy' ? 'study' : gate)}
+          onClose={() => setGate(null)}
+        />
+      )}
+
+      {aboutOpen && !isAppHidden && (
         <AboutModal
           userId={activeUserId}
           onOpenFeedback={() => {
+            if (!activeUserId) return mailToUs();
             setAboutOpen(false);
             setFeedbackScreen('about');
           }}
@@ -1078,11 +1576,11 @@ export function App() {
         />
       )}
 
-      {firstStudyOpen && activeUserId && !showAuthGate && (
+      {firstStudyOpen && activeUserId && !isAppHidden && (
         <FirstStudyModal userId={activeUserId} onClose={handleCloseFirstStudy} />
       )}
 
-      {inviteOpen && activeUserId && !showAuthGate && (
+      {inviteOpen && activeUserId && !isAppHidden && (
         <InviteModal
           userId={activeUserId}
           pearls={appSettings.invitePearls}
@@ -1090,7 +1588,23 @@ export function App() {
         />
       )}
 
-      {activeUserId && !showAuthGate && mode === 'home' && (
+      {activeUserId && reminder && reminderOpen && !isAppHidden && (
+        <ReminderModal
+          userId={activeUserId}
+          reminder={reminder.time || !wantedHour ? reminder : { ...reminder, time: wantedHour }}
+          opening={reminderOpen}
+          studiedToday={isTodayStudied}
+          onChange={setReminder}
+          onSaved={setReminderToast}
+          onClose={() => setReminderOpen(null)}
+        />
+      )}
+
+      {reminderToast && (
+        <Toast onClose={() => setReminderToast(null)}>{reminderToast}</Toast>
+      )}
+
+      {activeUserId && !isAppHidden && mode === 'home' && (
         <InviteRewardNotice
           key={activeUserId}
           getKnownPearls={getKnownPearls}
@@ -1098,7 +1612,7 @@ export function App() {
         />
       )}
 
-      {isAuthenticatedAdmin && adminOpen && !showAuthGate && (
+      {isAuthenticatedAdmin && adminOpen && !isAppHidden && (
         <AdminPanel
           open={adminOpen}
           activeParasha={activeParasha ?? FALLBACK_CALENDAR}
@@ -1128,8 +1642,49 @@ export function App() {
         />
         {authChecking ? (
           <div className="paper min-h-[100dvh] flex-1" />
-        ) : showAuthGate ? (
+        ) : preview && !isPasswordRecovery ? (
+          <Onboarding
+            variant={preview}
+            onProgress={() => undefined}
+            onFinish={() => {
+              window.history.replaceState({}, '', window.location.pathname);
+              setPreview(null);
+            }}
+            onSignIn={() => setPreview(null)}
+          />
+        ) : wantsOnboarding && !authForm ? (
+          onboarding ? (
+            <Onboarding
+              variant={onboarding.variant}
+              startAt={readOnboarding()?.step}
+              onProgress={(step, answers) => {
+                updateOnboarding({
+                  ...answers,
+                  step: Math.max(step, readOnboarding()?.step ?? 1),
+                });
+                if (answers.commentary) handleChangeTranslation(answers.commentary);
+                if (answers.hour !== undefined) setWantedHour(answers.hour);
+                void syncOnboarding();
+              }}
+              onFinish={() => {
+                updateOnboarding({ finished: true });
+                void syncOnboarding();
+                enterAsGuest();
+              }}
+              onSignIn={() => openAuthForm('signin', 'onboarding')}
+            />
+          ) : (
+            <div className="paper min-h-[100dvh] flex-1" />
+          )
+        ) : isAppHidden ? (
           <AuthScreen
+            key={authForm}
+            startAt={authForm ?? undefined}
+            onClose={() => {
+              takeSignUpReturn();
+              setAuthForm(null);
+            }}
+            onContinueAsGuest={enterAsGuest}
             isConfigured={isSupabaseConfigured}
             forceRecoveryMode={isPasswordRecovery}
             hasPendingInvite={Boolean(pendingJoinCode)}
@@ -1148,7 +1703,11 @@ export function App() {
             {mode === 'home' && (
               <>
                 <TopStatsBar
-                  streak={progress.streak}
+                  streak={getCurrentStreak(
+                    progress.streak,
+                    progress.lastStudyDate,
+                    appSettings.shabbatSafeStreak
+                  )}
                   longestStreak={progress.longestStreak}
                   studiedToday={
                     progress.lastStudyDate === getTodayIsraelDate()
@@ -1161,18 +1720,44 @@ export function App() {
                     isAuthenticatedAdmin ? () => setAdminOpen(true) : undefined
                   }
                   onOpenFeedback={
-                    activeUserId ? () => setFeedbackScreen(activeTab) : undefined
+                    activeUserId
+                      ? () => setFeedbackScreen(activeTab)
+                      : isGuestInApp
+                        ? mailToUs
+                        : undefined
                   }
                   onOpenAbout={
-                    activeUserId ? () => setAboutOpen(true) : undefined
+                    activeUserId || isGuestInApp ? () => setAboutOpen(true) : undefined
                   }
                   onOpenInvite={
-                    activeUserId ? () => setInviteOpen(true) : undefined
+                    activeUserId
+                      ? () => setInviteOpen(true)
+                      : isGuestInApp
+                        ? () => setGate('invite')
+                        : undefined
+                  }
+                  onOpenReminders={
+                    reminder
+                      ? () => setReminderOpen('asked')
+                      : isGuestInApp && canHaveReminders
+                        ? () => setGate('reminder')
+                        : undefined
+                  }
+                  reminderNote={
+                    isGuestInApp && wantedHour
+                      ? HE.guest.remindersNote(wantedHour)
+                      : !reminder?.on || !reminder.time
+                      ? HE.reminders.menuOff
+                      : isPushOff()
+                        ? HE.reminders.menuLost
+                        : describePlan({ time: reminder.time, weekday: reminder.weekday })
                   }
                   invitePearls={appSettings.invitePearls}
                   onUploadAvatar={handleUploadAvatar}
                   onRemoveAvatar={handleRemoveAvatar}
                   onSignOut={handleSignOut}
+                  onSignIn={isGuestInApp ? () => openAuthForm('signin', 'menu') : undefined}
+                  onKeepPearls={isGuestInApp ? () => setGate('pearls') : undefined}
                   pearlCounterRef={homePearlCounterRef}
                   impactNonce={homePearlImpactNonce}
                   closeSignal={navChangeNonce}
@@ -1181,7 +1766,7 @@ export function App() {
 
                 {showOffline && currentWeekParasha ? (
                   <OfflineScreen
-                    hasSavedParasha={!currentWeekParasha.isFallback}
+                    isPartlySaved={!currentWeekParasha.isFallback}
                     onContinue={() => setOffline(false)}
                     onRetry={handleRetryConnection}
                   />
@@ -1214,15 +1799,28 @@ export function App() {
                     onPrepareStep={handlePrepareStep}
                     onSelectStep={handleSelectStep}
                     onOpenParashaChest={handleOpenParashaChest}
+                    isFirstTime={isGuestInApp && progress.lastStudyDate === null}
+                    onOfferReminder={
+                      reminder && !reminder.on
+                        ? () => setReminderOpen('asked')
+                        : undefined
+                    }
                   />
                 ) : activeTab === 'shop' ? (
                   <ShopScreen
                     pearls={progress.pearls}
                     onReturnToPath={() => handleChangeNavTab('path')}
+                    onSignUp={isGuestInApp ? () => setGate('shop') : undefined}
+                  />
+                ) : isGuestInApp ? (
+                  <ChavuraGuest
+                    isInvited={pendingJoinCode !== null}
+                    onSignUp={(goal) => openAuthForm('signup', 'chavura', goal === 'create')}
                   />
                 ) : (
                   <ChavuraScreen
                     key={chavuraRefreshKey}
+                    startAt={chavuraStart}
                     userId={activeUserId}
                     isLocalMode={!isSupabaseConfigured}
                     currentWeekParasha={currentWeekParasha ?? FALLBACK_CALENDAR}
@@ -1250,14 +1848,26 @@ export function App() {
 
             {mode === 'study' && (
               <StudyScreen
+                // Starts anew when the verses arrive, at the place that was kept
+                key={stepVerses.length > 0 ? 'open' : 'waiting'}
+                startAt={resumeAt?.stage === 'reading' ? resumeAt : null}
+                onPlace={handlePlace}
                 verses={stepVerses}
                 loading={loadingVerses}
+                failed={versesFailed}
+                onRetry={handleRetryVerses}
                 showTaamim={progress.showTaamim}
                 fontSizeStep={progress.fontSizeStep}
+                translationMode={progress.translationMode}
+                onChangeTranslation={handleChangeTranslation}
                 onToggleTaamim={handleToggleTaamim}
                 onChangeFontSize={handleChangeFontSize}
                 onOpenFeedback={
-                  activeUserId ? () => setFeedbackScreen('study') : undefined
+                  activeUserId
+                    ? () => setFeedbackScreen('study')
+                    : isGuestInApp
+                      ? mailToUs
+                      : undefined
                 }
                 onExit={handleReturnHome}
                 onFinishRounds={handleFinishRounds}
@@ -1269,10 +1879,11 @@ export function App() {
                 parashaKey={activeParashaId}
                 stepNumber={selectedStep}
                 verses={stepVerses}
-                totalPearls={progress.pearls}
-                onRecordCompletion={handleRecordCompletion}
+                saved={resumeAt?.stage === 'quiz' ? resumeAt : null}
+                onPlace={handlePlace}
+                onRecordCompletion={handleFinishQuiz}
                 onReturnToPath={handleReturnFromVictory}
-                onExit={handleReturnHome}
+                onExit={handleExitQuiz}
               />
             )}
           </>

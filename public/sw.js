@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lishmah-shell-v6';
+const CACHE_NAME = 'lishmah-shell-v7';
 // The app page is always stored under '/'. Never '/index.html': Cloudflare
 // redirects it to '/', and browsers refuse a redirected response for a page.
 const APP_PAGE = '/';
@@ -13,7 +13,41 @@ const SHELL_ASSETS = [
   '/illustrations/characters/hiker.webp',
   '/illustrations/mountain/poster.webp',
   '/illustrations/characters/thanks.webp',
+  '/illustrations/characters/idea.webp',
+  '/illustrations/characters/thumbs-up.webp',
+  '/illustrations/characters/oops.webp',
+  '/illustrations/characters/gem.webp',
+  '/illustrations/characters/juggler.webp',
+  '/illustrations/characters/torch.webp',
+  '/illustrations/characters/chest.webp',
 ];
+
+// A stored file is the same file for every kind of request, whatever the server says in Vary
+const ANY_ORIGIN = { ignoreVary: true };
+
+// On a weak connection a request can hang for a minute. After this long the stored copy is shown.
+const MAX_WAIT_MS = 3000;
+
+// The network's answer, or the stored copy when it fails or takes too long
+async function networkFirst(event, key) {
+  const fromNetwork = fetch(event.request).then((response) => {
+    if (response.ok && response.type === 'basic') {
+      const copy = response.clone();
+      event.waitUntil(
+        caches
+          .open(CACHE_NAME)
+          .then((cache) => cache.put(key, copy))
+          .catch(() => undefined)
+      );
+    }
+    return response;
+  });
+  event.waitUntil(fromNetwork.catch(() => undefined));
+
+  const tooLong = new Promise((resolve) => setTimeout(resolve, MAX_WAIT_MS));
+  const response = await Promise.race([fromNetwork.catch(() => undefined), tooLong]);
+  return response || (await caches.match(key, ANY_ORIGIN)) || fromNetwork;
+}
 
 // For a moment after a release some files are not there yet, and the server answers with the app
 // page instead. Such an answer is never stored as a file.
@@ -103,28 +137,19 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navigation requests: network-first with the stored app page as offline fallback
+  // Asked for to learn whether there is a new version: an old answer would be wrong
+  if (url.pathname === '/version.json') return;
+
+  // The app page
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response && response.ok && response.type === 'basic') {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(APP_PAGE, copy).catch(() => undefined);
-            });
-          }
-          return response;
-        })
-        .catch(() => caches.match(APP_PAGE))
-    );
+    event.respondWith(networkFirst(event, APP_PAGE));
     return;
   }
 
   // Built files carry a hash of their content in the name, so a stored one is always right
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith(
-      caches.match(request).then(
+      caches.match(request, ANY_ORIGIN).then(
         (stored) =>
           stored ||
           fetch(request).then((response) => {
@@ -141,18 +166,44 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Other same-origin files: network-first with cache fallback
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        if (response && response.ok && response.type === 'basic') {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(request, copy).catch(() => undefined);
-          });
-        }
-        return response;
+  // Other same-origin files
+  event.respondWith(networkFirst(event, request));
+});
+
+// The daily study reminder, sent by supabase/functions/send-reminders. Its words come with it.
+self.addEventListener('push', (event) => {
+  let text = {};
+  try {
+    text = event.data ? event.data.json() : {};
+  } catch {
+    // Something has to be shown anyway: a silent push costs the app its permission
+  }
+  event.waitUntil(
+    self.registration.showNotification(text.title || 'לשמה', {
+      body: text.body,
+      icon: '/icons/icon-192.png',
+      lang: 'he',
+      dir: 'rtl',
+      // Yesterday's reminder, if it is still there, gives its place to this one
+      tag: 'daily-reminder',
+      data: { id: text.id || '' },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  // Only a trial, sent from the app to see that notifications appear
+  if (event.notification.tag === 'trial') return;
+  const id = event.notification.data?.id ?? '';
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: 'window', includeUncontrolled: true })
+      .then((windows) => {
+        // An open app only comes to the front, because it may be in the middle of learning
+        if (windows.length === 0) return self.clients.openWindow(`/?from=reminder&text=${encodeURIComponent(id)}`);
+        windows[0].postMessage({ type: 'reminder-opened', text: id });
+        return windows[0].focus();
       })
-      .catch(() => caches.match(request))
   );
 });

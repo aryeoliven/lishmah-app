@@ -84,6 +84,62 @@ export function getCalendarDayDiff(
   return Math.round((toMs - fromMs) / 86_400_000);
 }
 
+/** Does studying today go on from the last study? Yesterday, or Friday when today is Sunday. */
+function continuesStreak(
+  lastStudyDate: string,
+  todayIsrael: string,
+  shabbatSafeStreak: boolean
+): boolean {
+  const diffDays = getCalendarDayDiff(lastStudyDate, todayIsrael);
+  if (diffDays === 1) return true;
+  return (
+    shabbatSafeStreak &&
+    diffDays === 2 &&
+    getWeekdayFromDateKey(lastStudyDate) === 5 &&
+    getWeekdayFromDateKey(todayIsrael) === 0
+  );
+}
+
+/** The streak to show now. The saved one is from the last study, and may have ended since. */
+export function getCurrentStreak(
+  streak: number,
+  lastStudyDate: string | null,
+  shabbatSafeStreak: boolean,
+  todayIsrael = getTodayIsraelDate()
+): number {
+  if (!lastStudyDate) return 0;
+  // Later than today: the clock of the device was changed
+  if (lastStudyDate >= todayIsrael) return streak;
+  return continuesStreak(lastStudyDate, todayIsrael, shabbatSafeStreak) ? streak : 0;
+}
+
+type Streak = Pick<StreakUpdateResult, 'longestStreak' | 'flamesBalance'> & {
+  streak: number;
+  lastStudyDate: string | null;
+};
+
+/** One streak out of two that were counted apart: on this phone and elsewhere */
+export function joinStreaks(mine: Streak, other: Streak, shabbatSafeStreak = true): Streak {
+  const [before, after] =
+    (mine.lastStudyDate ?? '') <= (other.lastStudyDate ?? '') ? [mine, other] : [other, mine];
+  const goesOn =
+    before.lastStudyDate !== null &&
+    after.lastStudyDate !== null &&
+    before.lastStudyDate !== after.lastStudyDate &&
+    continuesStreak(before.lastStudyDate, after.lastStudyDate, shabbatSafeStreak);
+  const isSameDay = before.lastStudyDate === after.lastStudyDate;
+  const streak = Math.max(
+    after.streak,
+    goesOn ? before.streak + 1 : isSameDay ? before.streak : 0
+  );
+  return {
+    streak,
+    longestStreak: Math.max(before.longestStreak, after.longestStreak, streak),
+    flamesBalance: Math.max(before.flamesBalance, after.flamesBalance),
+    lastStudyDate: after.lastStudyDate,
+  };
+}
+
 /**
  * Evaluates Shabbat-safe daily streak & separate spendable Flame wallet update:
  * - Same day (lastStudyDate === todayIsrael): no change to streak or flames.
@@ -116,27 +172,10 @@ export function calculateShabbatSafeStreak(
     };
   }
 
-  let newStreak = 1;
-
-  if (lastStudyDate) {
-    const diffDays = getCalendarDayDiff(lastStudyDate, todayIsrael);
-    const prevWeekday = getWeekdayFromDateKey(lastStudyDate);
-    const todayWeekday = getWeekdayFromDateKey(todayIsrael);
-
-    if (diffDays === 1) {
-      newStreak = Math.max(1, currentStreak + 1);
-    } else if (
-      diffDays === 2 &&
-      prevWeekday === 5 &&
-      todayWeekday === 0 &&
-      shabbatSafeStreak
-    ) {
-      // Skipped day was Saturday (Shabbat) — streak is protected!
-      newStreak = Math.max(1, currentStreak + 1);
-    } else {
-      newStreak = 1;
-    }
-  }
+  const newStreak =
+    lastStudyDate && continuesStreak(lastStudyDate, todayIsrael, shabbatSafeStreak)
+      ? Math.max(1, currentStreak + 1)
+      : 1;
 
   const newLongestStreak = Math.max(longestStreak, newStreak);
   const newFlamesBalance = flamesBalance + 1;

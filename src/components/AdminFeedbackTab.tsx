@@ -6,6 +6,7 @@ import type { AdminUsage, UsageFrequency } from '../types';
 import { addDays } from '../utils/dateKey';
 import { playClick } from '../utils/sound';
 import { getTodayIsraelDate } from '../utils/streak';
+import { AdminTestsView } from './AdminTestsView';
 import { AdminShopCard } from './AdminShopCard';
 import { AdminUsageView } from './AdminUsageView';
 import { AdminUserContext } from './AdminUserContext';
@@ -31,7 +32,7 @@ const timeFormat = new Intl.DateTimeFormat('he-IL', {
 const FIELD_CLASS =
   'rounded-control bg-white border border-line px-2 py-1.5 text-14 text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink';
 
-function Choices<K extends string>({
+export function Choices<K extends string>({
   options,
   labels,
   value,
@@ -129,6 +130,10 @@ export function AdminFeedbackTab() {
         onChange={setView}
       />
 
+      {view === 'tests' ? (
+        <AdminTestsView />
+      ) : (
+      <>
       <div className="flex flex-col gap-2.5">
         <Choices
           options={RANGES}
@@ -282,6 +287,8 @@ export function AdminFeedbackTab() {
             </ul>
           )}
         </div>
+      )}
+      </>
       )}
     </div>
   );

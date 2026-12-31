@@ -45,9 +45,11 @@ export function InviteModal({ userId, pearls, onClose }: InviteModalProps) {
 
   useEffect(() => {
     let cancelled = false;
-    void fetchMyChavuraMembership(userId).then((membership) => {
-      if (!cancelled) setChavura(membership?.chavura ?? null);
-    });
+    fetchMyChavuraMembership(userId)
+      .then((membership) => {
+        if (!cancelled) setChavura(membership?.chavura ?? null);
+      })
+      .catch((err) => console.error(err)); // The invite to the app still works
     return () => {
       cancelled = true;
     };

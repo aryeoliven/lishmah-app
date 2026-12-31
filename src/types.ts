@@ -19,6 +19,8 @@ export interface VerseData {
   onkelosWithTaamim: string;
   onkelosClean: string;
   rashi: string;
+  /** Rashi did not load, which is not the same as no Rashi on this verse */
+  rashiMissing?: boolean;
   english: string;
 }
 
@@ -94,6 +96,8 @@ export interface UserProgress {
   muted: boolean;
   showTaamim: boolean;
   fontSizeStep: VerseFontSizeStep;
+  /** What opens after reading the verse twice */
+  translationMode: TranslationMode;
 }
 
 export type QuizQuestionType = 'fill-blank' | 'multiple-choice' | 'binary-order';
@@ -254,6 +258,7 @@ export interface AdminUsageUser {
 
 /** The answers after the first study. Keep in sync with the checks on `feedback`. */
 export type StudyLiked = 'yes' | 'okay' | 'no';
+/** Asked until 31.12.2026. Since then the onboarding asks how to study. */
 export type LearningWay = 'verse' | 'all' | 'rashi' | 'app' | 'other';
 
 export interface FirstStudyAnswers {
@@ -269,6 +274,42 @@ export interface AdminFeedbackItem {
   name: string;
   /** The author as they were when writing */
   context: UserContext;
+}
+
+/** Who gets which onboarding: half and half, or one version for everyone */
+export type OnboardingSplit = 'both' | 'short' | 'long';
+
+/** One version of the onboarding. Every number is of people, unless it says otherwise. */
+export interface OnboardingNumbers {
+  people: number;
+  /** Reached screen 1 to 5 */
+  reached: number[];
+  finished: number;
+  studied: number;
+  /** Aliyot of all of them together */
+  aliyot: number;
+  signedUp: number;
+  studiedSignedUp: number;
+  /** Out of those who began at least a day ago, and at least a week ago */
+  couldReturn: number;
+  returned: number;
+  couldStay: number;
+  stayed: number;
+  /** Averages for one person; null while there is nobody */
+  daysPerWeek: number | null;
+  visitsPerWeek: number | null;
+  rashi: number;
+  onkelos: number;
+  reminder: number;
+}
+
+/** Built by the `get_admin_onboarding` database function. Dates are YYYY-MM-DD. */
+export interface AdminOnboarding {
+  split: OnboardingSplit;
+  startedOn: string | null;
+  today: string;
+  variants: Record<'short' | 'long', OnboardingNumbers>;
+  signupFrom: Record<string, number>;
 }
 
 /** Built by the `get_admin_usage` database function. */
@@ -289,11 +330,36 @@ export interface AdminUsage {
   encouragements: number;
   /** From `get_admin_about_usage`; null when it could not be loaded */
   about: { people: number; opens: number } | null;
+  /** From `get_admin_reminders`; null when it could not be loaded */
+  reminders: AdminReminderStats | null;
   invites: { shared: number; sharers: number; joined: number; pearls: number };
   users: AdminUsageUser[];
   feedback: AdminFeedbackItem[];
   /** One for each user who answered; null when they could not be loaded */
   firstStudy: FirstStudyAnswers[] | null;
+}
+
+/** Built by the `get_admin_reminders` database function. `sent`, `opened` and `studied` count reminders, the rest people. */
+export interface AdminReminderStats {
+  onNow: number;
+  weekly: number;
+  /** How many have a reminder on now at each hour, and on each day for the weekly ones. Missing until the database is updated. */
+  hours?: { hour: number; users: number }[];
+  days?: { weekday: number; users: number }[];
+  offered: number;
+  turnedOn: number;
+  turnedOff: number;
+  blocked: number;
+  /** Turned notifications off outside the app, and turned them on again */
+  lost: number;
+  regained: number;
+  homeScreen: number;
+  resumed: number;
+  sent: number;
+  opened: number;
+  studied: number;
+  /** By text, a key of PUSH_TEXTS */
+  texts: { id: string; sent: number; opened: number; studied: number }[];
 }
 
 /** Built by the `get_admin_shop` database function. */

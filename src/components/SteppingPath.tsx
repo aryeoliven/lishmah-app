@@ -13,7 +13,7 @@ import {
   getLockedAliyahToast,
 } from '../utils/storage';
 import { MountainOpening } from './MountainOpening';
-import { Button, HitArea, Icon, Kicker, Modal, Toast } from './ui';
+import { Button, HitArea, Icon, InlineLink, Kicker, Modal, Toast } from './ui';
 
 interface SteppingPathProps {
   /** The parasha title, over the sky */
@@ -34,6 +34,10 @@ interface SteppingPathProps {
   onPrepareStep: (stepNumber: StepNumber) => void;
   onSelectStep: (stepNumber: StepNumber) => void;
   onOpenParashaChest: () => void;
+  /** Left out when reminders are already on, or cannot be offered */
+  onOfferReminder?: () => void;
+  /** Before the very first study, without an account: one line that invites to begin */
+  isFirstTime?: boolean;
 }
 
 /** `loading` shows the opening, `still` a picture, and `live` the 3D scene. */
@@ -43,7 +47,7 @@ type StageMode = 'loading' | 'live' | 'still';
 const PRESS_DELAY_MS = 500;
 
 /** Pixels for one unit of the scene, the same as the camera of `framing.ts` gives */
-const UNIT = `min(100dvh / ${SCENE_HEIGHT.toFixed(3)}, min(100vw, 430px) / ${FRAME.width})`;
+const UNIT = `min(100cqh / ${SCENE_HEIGHT.toFixed(3)}, 100cqw / ${FRAME.width})`;
 
 /** Where something sits on the still picture */
 function restingPlace(point: [number, number, number]) {
@@ -87,6 +91,8 @@ export function SteppingPath({
   onPrepareStep,
   onSelectStep,
   onOpenParashaChest,
+  onOfferReminder,
+  isFirstTime = false,
 }: SteppingPathProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<MountainScene | null>(null);
@@ -138,11 +144,13 @@ export function SteppingPath({
     }
     const { label } = HE.steps.aliyot[nextStep];
     if (!isActiveOpen) return HE.steps.catchUpBtn(label);
-    return isPastParasha ? HE.steps.studyDayBtn(label) : HE.steps.studyTodayBtn;
+    if (isPastParasha) return HE.steps.studyDayBtn(label);
+    return isFirstTime ? HE.steps.firstStudyBtn : HE.steps.studyTodayBtn;
   };
 
   /** After today's study: what opens tomorrow, or a good word when the whole parasha is done */
   const doneText = () => {
+    if (isFirstTime && isActiveOpen && !isPastParasha) return HE.steps.firstStudyLine;
     if (isWeekDone) return HE.steps.doneWithParasha;
     if (isActiveOpen || isPastParasha || maxUnlockedStep === 7) return null;
     const opens = HE.steps.dayOpensTomorrow(
@@ -270,118 +278,139 @@ export function SteppingPath({
   };
 
   return (
-    <main className="absolute inset-0 h-[100dvh] min-h-[480px] overflow-hidden">
-      <div ref={stageRef} dir="ltr" className="absolute inset-0 select-none overflow-hidden">
-        {mode === 'still' && <MountainOpening unit={UNIT} />}
-        {mode === 'loading' && opening !== null && (
-          <MountainOpening unit={UNIT} play={opening} isReady={isAttached} onLanded={handleLanded} />
-        )}
+    <main>
+      <div className="mountain-screen">
+        <div ref={stageRef} dir="ltr" className="absolute inset-0 select-none overflow-hidden">
+          {mode === 'still' && <MountainOpening unit={UNIT} />}
+          {mode === 'loading' && opening !== null && (
+            <MountainOpening unit={UNIT} play={opening} isReady={isAttached} onLanded={handleLanded} />
+          )}
 
-        {ALL_SEVEN_STEPS.map((stepNumber, i) => {
-          const isActive = stepNumber === nextStep;
-          const isCompleted = Boolean(stepRecords[stepNumber]?.completed);
-          return (
-            // On the 3D scene the stones themselves take the taps, and this serves keyboards and
-            // screen readers
-            <HitArea
-              key={stepNumber}
-              ref={(element) => {
-                buttonRefs.current[i] = element;
-              }}
-              dir="rtl"
-              aria-label={stoneName(stepNumber, isActive)}
-              aria-disabled={isStepLocked(stepNumber)}
-              aria-current={isActive ? 'step' : undefined}
-              onFocus={() => sceneRef.current?.resetView()}
-              onClick={() => handleStoneTap(stepNumber)}
-              style={isLive ? undefined : restingPlace(stoneCenter(i))}
-              className={`absolute z-10 ${
-                isLive
-                  ? 'pointer-events-none left-0 top-0 h-8 w-16'
-                  : mode === 'still'
-                  ? `flex h-[34px] min-w-[72px] items-center justify-center gap-1 px-2 text-16 leading-none ${
-                      isCompleted ? 'bg-ink text-white' : isActive ? 'bg-today text-ink' : 'bg-white'
-                    }`
-                  : 'invisible'
-              }`}
-            >
-              {mode === 'still' && (
-                <>
-                  {isCompleted && <Icon name="check" size={18} />}
-                  {isStepLocked(stepNumber) && <Icon name="lock" size={18} />}
-                  {HE.steps.aliyot[stepNumber].label}
-                </>
-              )}
-            </HitArea>
-          );
-        })}
+          {ALL_SEVEN_STEPS.map((stepNumber, i) => {
+            const isActive = stepNumber === nextStep;
+            const isCompleted = Boolean(stepRecords[stepNumber]?.completed);
+            return (
+              // On the 3D scene the stones themselves take the taps, and this serves keyboards and
+              // screen readers
+              <HitArea
+                key={stepNumber}
+                ref={(element) => {
+                  buttonRefs.current[i] = element;
+                }}
+                dir="rtl"
+                aria-label={stoneName(stepNumber, isActive)}
+                aria-disabled={isStepLocked(stepNumber)}
+                aria-current={isActive ? 'step' : undefined}
+                onFocus={() => sceneRef.current?.resetView()}
+                onClick={() => handleStoneTap(stepNumber)}
+                style={isLive ? undefined : restingPlace(stoneCenter(i))}
+                className={`absolute z-10 ${
+                  isLive
+                    ? 'pointer-events-none left-0 top-0 h-8 w-16'
+                    : mode === 'still'
+                    ? `flex h-[34px] min-w-[72px] items-center justify-center gap-1 px-2 text-16 leading-none ${
+                        isCompleted ? 'bg-ink text-white' : isActive ? 'bg-today text-ink' : 'bg-white'
+                      }`
+                    : 'invisible'
+                }`}
+              >
+                {mode === 'still' && (
+                  <>
+                    {isCompleted && <Icon name="check" size={18} />}
+                    {isStepLocked(stepNumber) && <Icon name="lock" size={18} />}
+                    {HE.steps.aliyot[stepNumber].label}
+                  </>
+                )}
+              </HitArea>
+            );
+          })}
 
-        {/* The tablets hold the parasha treasure */}
-        <div
-          ref={summitRef}
-          style={isLive ? undefined : restingPlace(SUMMIT)}
-          className={`absolute z-20 ${isLive ? 'pointer-events-none left-0 top-0' : ''} ${
-            mode === 'loading' ? 'invisible' : ''
-          }`}
-        >
-          <HitArea
-            dir="rtl"
-            aria-label={isChestReady ? HE.steps.treasureTapCallout : HE.steps.treasureTitle}
-            onFocus={() => sceneRef.current?.resetView()}
-            onClick={handleSummitTap}
-            className={`flex h-16 w-20 items-center justify-center ${
-              isChestReady ? 'pointer-events-auto' : ''
+          {/* The tablets hold the parasha treasure */}
+          <div
+            ref={summitRef}
+            style={isLive ? undefined : restingPlace(SUMMIT)}
+            className={`absolute z-20 ${isLive ? 'pointer-events-none left-0 top-0' : ''} ${
+              mode === 'loading' ? 'invisible' : ''
             }`}
           >
-            {isChestReady && (
-              <span className="blue-grain flex h-11 shrink-0 translate-y-11 items-center gap-2 whitespace-nowrap rounded-control px-4 text-16 leading-none shadow-soft">
-                <Icon name="gem" size={22} />
-                {HE.steps.treasureTapCallout}
-              </span>
-            )}
-          </HitArea>
+            <HitArea
+              dir="rtl"
+              aria-label={isChestReady ? HE.steps.treasureTapCallout : HE.steps.treasureTitle}
+              onFocus={() => sceneRef.current?.resetView()}
+              onClick={handleSummitTap}
+              className={`flex h-16 w-20 items-center justify-center ${
+                isChestReady ? 'pointer-events-auto' : ''
+              }`}
+            >
+              {isChestReady && (
+                <span className="blue-grain flex h-11 shrink-0 translate-y-11 items-center gap-2 whitespace-nowrap rounded-control px-4 text-16 leading-none shadow-soft">
+                  <Icon name="gem" size={22} />
+                  {HE.steps.treasureTapCallout}
+                </span>
+              )}
+            </HitArea>
+          </div>
         </div>
-      </div>
 
-      <div
-        // In the film the tablets come down through this place, and the title follows them
-        className={`mountain-title pointer-events-none absolute inset-x-0 z-20 [&_button]:pointer-events-auto ${
-          opening === 'film' ? 'animate-fade-in' : ''
-        }`}
-        style={{
-          top: 'calc(13.74dvh - 28px + var(--safe-top))',
-          animationDelay: opening === 'film' ? '1500ms' : undefined,
-        }}
-      >
-        {header}
-      </div>
-
-      {(doneLine || buttonLabel) && (
         <div
-          className={`mountain-next pointer-events-none absolute inset-x-0 z-20 mx-auto flex max-w-[430px] flex-col px-7 ${
+          // In the film the tablets come down through this place, and the title follows them
+          className={`mountain-title pointer-events-none absolute inset-x-0 z-20 [&_button]:pointer-events-auto ${
             opening === 'film' ? 'animate-fade-in' : ''
           }`}
-          style={{ animationDelay: opening === 'film' ? '2100ms' : undefined }}
+          style={{
+            top: 'calc(13.74% - 28px + var(--safe-top))',
+            animationDelay: opening === 'film' ? '1500ms' : undefined,
+          }}
         >
-          {doneLine && <p className="text-center text-20">{doneLine}</p>}
-          {buttonLabel && (
-            <Button
-              variant="today"
-              className="pointer-events-auto"
-              onClick={() => {
-                if (nextStep !== null) {
-                  handleEnter(nextStep, true);
-                } else {
-                  playNavigate();
-                  onOpenNextParasha();
-                }
-              }}
-            >
-              {buttonLabel}
-            </Button>
-          )}
+          {header}
         </div>
-      )}
+
+        {(doneLine || buttonLabel) && (
+          <div
+            className={`mountain-next pointer-events-none absolute inset-x-0 z-20 mx-auto flex max-w-[430px] flex-col px-7 ${
+              opening === 'film' ? 'animate-fade-in' : ''
+            }`}
+            style={{ animationDelay: opening === 'film' ? '2100ms' : undefined }}
+          >
+            {doneLine && (
+              // Over the button the offer shares the line, so on a short phone both stay below the
+              // mountain. The link's padding is its touch area, and takes no room.
+              <p className="-mx-5 text-center text-20">
+                {doneLine}{' '}
+                {onOfferReminder && (
+                  <InlineLink
+                    className={`pointer-events-auto -my-3 whitespace-nowrap px-1 py-3 ${
+                      buttonLabel ? '' : 'mx-auto block'
+                    }`}
+                    onClick={() => {
+                      playClick();
+                      onOfferReminder();
+                    }}
+                  >
+                    {HE.reminders.offerBtn}
+                  </InlineLink>
+                )}
+              </p>
+            )}
+            {buttonLabel && (
+              <Button
+                variant="today"
+                className="pointer-events-auto"
+                onClick={() => {
+                  if (nextStep !== null) {
+                    handleEnter(nextStep, true);
+                  } else {
+                    playNavigate();
+                    onOpenNextParasha();
+                  }
+                }}
+              >
+                {buttonLabel}
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
 
       {toast && <Toast onClose={() => setToast(null)}>{toast}</Toast>}
 
