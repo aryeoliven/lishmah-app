@@ -47,6 +47,9 @@ import {
   Toast,
 } from './ui';
 
+/** A normal load is shorter than this, so the waiting text does not flash */
+const SHOW_WAITING_AFTER_MS = 1200;
+
 const ALIYOT = [1, 2, 3, 4, 5, 6, 7];
 
 interface ChavuraScreenProps {
@@ -87,6 +90,9 @@ export function ChavuraScreen({
   const currentParashaKey = normalizeParashaKey(currentWeekParasha.englishName);
 
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const [slowLoad, setSlowLoad] = useState(false);
   const [dashboard, setDashboard] = useState<ChavuraWeeklyDashboard | null>(
     null
   );
@@ -143,13 +149,32 @@ export function ChavuraScreen({
         setLoading(true);
       }
 
-      const dash = await fetchChavuraWeeklyDashboard({
-        userId,
-        parashaKey: currentParashaKey,
-        fallbackGroupChestPearls: appSettings.groupChestPearls,
-      });
+      // Not loaded is not "no chavura": a refresh keeps what is shown, a first load says so
+      const failed = () => {
+        if (!silent) setDashboard(null);
+        setLoadFailed(true);
+        setLoading(false);
+      };
+
+      if (!navigator.onLine) {
+        failed();
+        return;
+      }
+
+      let dash: ChavuraWeeklyDashboard | null;
+      try {
+        dash = await fetchChavuraWeeklyDashboard({
+          userId,
+          parashaKey: currentParashaKey,
+          fallbackGroupChestPearls: appSettings.groupChestPearls,
+        });
+      } catch {
+        failed();
+        return;
+      }
 
       if (!dash) {
+        setLoadFailed(false);
         setDashboard(null);
         setNotes([]);
         onChavuraIdChanged(null);
@@ -157,7 +182,6 @@ export function ChavuraScreen({
         return;
       }
 
-      setDashboard(dash);
       onChavuraIdChanged(dash.chavura.id);
 
       const notesBundle = await fetchChavuraShabbatNotes({
@@ -166,6 +190,13 @@ export function ChavuraScreen({
         currentUserId: userId,
       });
 
+      if (!notesBundle) {
+        failed();
+        return;
+      }
+
+      setLoadFailed(false);
+      setDashboard(dash);
       setNotes(notesBundle.notes);
       setHasClaimedNoteReward(notesBundle.hasClaimedWeeklyNoteReward);
       setLoading(false);
@@ -182,6 +213,25 @@ export function ChavuraScreen({
   useEffect(() => {
     void loadAllChavuraData(false);
   }, [loadAllChavuraData]);
+
+  useEffect(() => {
+    setSlowLoad(false);
+    if (!loading) return;
+    const timer = window.setTimeout(() => setSlowLoad(true), SHOW_WAITING_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [loading]);
+
+  const handleRetryLoad = useCallback(() => {
+    setRetrying(true);
+    void loadAllChavuraData(true).finally(() => setRetrying(false));
+  }, [loadAllChavuraData]);
+
+  // The connection is back: what was missing arrives by itself
+  useEffect(() => {
+    if (!loadFailed) return;
+    window.addEventListener('online', handleRetryLoad);
+    return () => window.removeEventListener('online', handleRetryLoad);
+  }, [loadFailed, handleRetryLoad]);
 
   const handleCopyInviteCode = async (code: string) => {
     playClick();
@@ -358,8 +408,10 @@ export function ChavuraScreen({
       parashaKey: currentParashaKey,
       currentUserId: userId,
     });
-    setNotes(refreshed.notes);
-    setHasClaimedNoteReward(refreshed.hasClaimedWeeklyNoteReward);
+    if (refreshed) {
+      setNotes(refreshed.notes);
+      setHasClaimedNoteReward(refreshed.hasClaimedWeeklyNoteReward);
+    }
 
     if (res.pearlsAwarded > 0) {
       void loadAllChavuraData(true);
@@ -374,17 +426,19 @@ export function ChavuraScreen({
   ) => {
     if (!userId) return;
 
-    setNotes((prev) =>
-      prev.map((n) => {
-        if (n.id !== noteId) return n;
-        const delta = currentlyLiked ? -1 : 1;
-        return {
-          ...n,
-          likedByMe: !currentlyLiked,
-          likesCount: Math.max(0, n.likesCount + delta),
-        };
-      })
-    );
+    const showLiked = (liked: boolean) =>
+      setNotes((prev) =>
+        prev.map((n) =>
+          n.id !== noteId || n.likedByMe === liked
+            ? n
+            : {
+                ...n,
+                likedByMe: liked,
+                likesCount: Math.max(0, n.likesCount + (liked ? 1 : -1)),
+              }
+        )
+      );
+    showLiked(!currentlyLiked);
 
     const ok = await toggleShabbatNoteLikeInCloud({
       noteId,
@@ -398,7 +452,8 @@ export function ChavuraScreen({
         parashaKey: currentParashaKey,
         currentUserId: userId,
       });
-      setNotes(refreshed.notes);
+      if (refreshed) setNotes(refreshed.notes);
+      else showLiked(currentlyLiked);
     }
   };
 
@@ -406,7 +461,39 @@ export function ChavuraScreen({
 
   if (isLocalMode || !userId) return <ChavuraEmptyState isLocalMode />;
 
-  if (loading) return <main className="flex-1" aria-busy="true" />;
+  if (loading) {
+    return (
+      <main className="flex flex-1 items-center justify-center px-7 pb-32" aria-busy="true">
+        <p role="status" className="text-20">
+          {slowLoad && HE.chavura.loading}
+        </p>
+      </main>
+    );
+  }
+
+  if (!dashboard && loadFailed) {
+    return (
+      <main className="flex flex-1 flex-col px-7 pb-32 text-center">
+        <div className="flex flex-1 items-center justify-center py-4">
+          <Character name="thanks" width={200} />
+        </div>
+        <div role="alert">
+          <h1 className="text-30">{HE.chavura.failedTitle}</h1>
+          <p className="mb-8 mt-3.5 text-20">{HE.chavura.failedBody}</p>
+        </div>
+        <Button
+          disabled={retrying}
+          onClick={() => {
+            playClick();
+            handleRetryLoad();
+          }}
+        >
+          {HE.offline.retryBtn}
+        </Button>
+        {toastView}
+      </main>
+    );
+  }
 
   if (!dashboard) {
     return (

@@ -101,45 +101,38 @@ function mapRawChavuraInfo(raw: Record<string, unknown> | null): ChavuraInfo | n
   };
 }
 
+/** `null` only when the user has no chavura. Throws when it could not be loaded. */
 export async function fetchMyChavuraMembership(userId: string): Promise<{
   chavura: ChavuraInfo;
   myRole: ChavuraRole;
 } | null> {
   if (!supabase || !userId) return null;
 
-  try {
-    const { data, error } = await supabase
-      .from('chavura_members')
-      .select(
-        'role, chavura_id, chavurot(id, name, invite_code, dedication, study_time, created_by, max_members)'
-      )
-      .eq('user_id', userId)
-      .maybeSingle();
+  const { data, error } = await supabase
+    .from('chavura_members')
+    .select(
+      'role, chavura_id, chavurot(id, name, invite_code, dedication, study_time, created_by, max_members)'
+    )
+    .eq('user_id', userId)
+    .maybeSingle();
 
-    if (error) {
-      console.error('fetchMyChavuraMembership error:', error.message);
-      return null;
-    }
-    if (!data) return null;
+  if (error) throw new Error(`fetchMyChavuraMembership: ${error.message}`);
+  if (!data) return null;
 
-    const record = data as Record<string, unknown>;
-    const rawGroup = Array.isArray(record.chavurot)
-      ? (record.chavurot[0] as Record<string, unknown> | undefined) ?? null
-      : (record.chavurot as Record<string, unknown> | null);
+  const record = data as Record<string, unknown>;
+  const rawGroup = Array.isArray(record.chavurot)
+    ? (record.chavurot[0] as Record<string, unknown> | undefined) ?? null
+    : (record.chavurot as Record<string, unknown> | null);
 
-    const chavura = mapRawChavuraInfo(rawGroup);
-    if (!chavura) return null;
+  const chavura = mapRawChavuraInfo(rawGroup);
+  if (!chavura) throw new Error('fetchMyChavuraMembership: the chavura is missing');
 
-    const myRole: ChavuraRole =
-      record.role === 'leader' || chavura.createdBy === userId
-        ? 'leader'
-        : 'member';
+  const myRole: ChavuraRole =
+    record.role === 'leader' || chavura.createdBy === userId
+      ? 'leader'
+      : 'member';
 
-    return { chavura, myRole };
-  } catch (err) {
-    console.error('fetchMyChavuraMembership exception:', err);
-    return null;
-  }
+  return { chavura, myRole };
 }
 
 export async function joinChavuraByCode(rawCode: string): Promise<
@@ -300,6 +293,7 @@ export async function leaveChavuraInCloud(chavuraId: string): Promise<boolean> {
   }
 }
 
+/** `null` only when the user has no chavura. Throws when it could not be loaded. */
 export async function fetchChavuraWeeklyDashboard(options: {
   userId: string;
   parashaKey: string;
@@ -335,10 +329,7 @@ export async function fetchChavuraWeeklyDashboard(options: {
     ]);
 
     if (rpcRes.error) {
-      console.error(
-        'get_chavura_weekly_dashboard error:',
-        rpcRes.error.message
-      );
+      throw new Error(`get_chavura_weekly_dashboard: ${rpcRes.error.message}`);
     }
 
     const rosterMap = new Map<
@@ -507,7 +498,7 @@ export async function fetchChavuraWeeklyDashboard(options: {
     };
   } catch (err) {
     console.error('fetchChavuraWeeklyDashboard exception:', err);
-    return null;
+    throw err;
   }
 }
 
@@ -777,6 +768,7 @@ export async function sendChavuraInteractionInCloud(options: {
   }
 }
 
+/** `null` when the ideas could not be loaded, so what is already shown can stay */
 export async function fetchChavuraShabbatNotes(options: {
   chavuraId: string;
   parashaKey: string;
@@ -784,10 +776,8 @@ export async function fetchChavuraShabbatNotes(options: {
 }): Promise<{
   notes: ShabbatNoteItem[];
   hasClaimedWeeklyNoteReward: boolean;
-}> {
-  if (!supabase) {
-    return { notes: [], hasClaimedWeeklyNoteReward: false };
-  }
+} | null> {
+  if (!supabase) return null;
 
   const normalizedKey = normalizeParashaKey(options.parashaKey);
 
@@ -812,6 +802,7 @@ export async function fetchChavuraShabbatNotes(options: {
 
     if (notesRes.error) {
       console.error('fetchChavuraShabbatNotes error:', notesRes.error.message);
+      return null;
     }
 
     const notes: ShabbatNoteItem[] = [];
@@ -882,7 +873,7 @@ export async function fetchChavuraShabbatNotes(options: {
     };
   } catch (err) {
     console.error('fetchChavuraShabbatNotes exception:', err);
-    return { notes: [], hasClaimedWeeklyNoteReward: false };
+    return null;
   }
 }
 
